@@ -30,6 +30,15 @@ static func prop(pai: Node3D, nome: String, pos: Vector3, rot_y: float = 0.0, co
 	if m == null:
 		return null
 	m.scale = Vector3.ONE * escala
+	# objetos pequenos: sem sombra e somem de longe (mais leve)
+	var pequeno := col == Vector3.ZERO or col.length() < 1.2
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		var g := mi as GeometryInstance3D
+		g.visibility_range_end = 35.0 if pequeno else 90.0
+		g.visibility_range_end_margin = 4.0
+		g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		if pequeno:
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if col == Vector3.ZERO:
 		m.position = pos
 		m.rotation.y = rot_y
@@ -286,7 +295,8 @@ static func ambiente(pai: Node3D) -> Dictionary:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 0.9
 	env.glow_enabled = true
-	env.glow_intensity = 0.35
+	env.glow_intensity = 0.3
+	env.glow_hdr_threshold = 1.3
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.78, 0.88, 0.98)
 	env.fog_density = 0.003
@@ -313,7 +323,14 @@ static func chao(pai: Node3D, tamanho: float, cor: Color) -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(tamanho, tamanho)
 	mi.mesh = pm
-	mi.material_override = Toon.material(cor, 0.0, Color(0.5, 0.56, 0.74))
+	# chão muito claro (areia, neve) estoura no sol: limita o brilho
+	var c := cor
+	if c.v > 0.66:
+		c = Color.from_hsv(c.h, minf(c.s * 1.15, 1.0), 0.66)
+	var mat := Toon.material(c * 0.92, 0.0, Color(0.5, 0.56, 0.74))
+	mat.set_shader_parameter("brilho_borda", 0.0)
+	mat.set_shader_parameter("manchas", 0.45)
+	mi.material_override = mat
 	corpo.add_child(mi)
 	pai.add_child(corpo)
 

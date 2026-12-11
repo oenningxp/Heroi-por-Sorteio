@@ -55,28 +55,43 @@ func espalhar(nomes: Array, posicoes: Array, esc_min: float, esc_max: float, sem
 		add_child(mmi)
 
 ## Modelos soltos com colisão (pedras grandes, arbustos).
+## Árvores e pedras: desenhadas com MultiMesh (uma chamada por modelo, bem mais leve)
+## e colisão num único corpo com um cilindro por objeto.
 func objetos(nomes: Array, posicoes: Array, esc_min: float, esc_max: float, raio_col: float, semente: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = semente
+	var grupos := {}
+	var corpo := StaticBody3D.new()
+	add_child(corpo)
 	for p in posicoes:
-		var m := Modelos.natureza(nomes[rng.randi() % nomes.size()])
-		if m == null:
-			continue
+		var nome: String = nomes[rng.randi() % nomes.size()]
 		var esc := rng.randf_range(esc_min, esc_max)
-		var corpo := StaticBody3D.new()
-		corpo.position = p
-		corpo.rotation.y = rng.randf() * TAU
-		m.scale = Vector3.ONE * esc
-		corpo.add_child(m)
+		var t := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * esc), p)
+		if not grupos.has(nome):
+			grupos[nome] = []
+		grupos[nome].append(t)
 		if raio_col > 0.0:
 			var col := CollisionShape3D.new()
 			var cs := CylinderShape3D.new()
 			cs.radius = raio_col * esc
 			cs.height = 2.0 * esc
 			col.shape = cs
-			col.position.y = esc
+			col.position = p + Vector3(0, esc, 0)
 			corpo.add_child(col)
-		add_child(corpo)
+	for nome in grupos:
+		var malhas := Modelos.malha_natureza(nome)
+		if malhas.is_empty():
+			continue
+		var lista: Array = grupos[nome]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = malhas[0]
+		mm.instance_count = lista.size()
+		for i in range(lista.size()):
+			mm.set_instance_transform(i, lista[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		add_child(mmi)
 
 func grama_e_flores(areas: Array, evitar: Array, semente: int = 1) -> void:
 	var rng := RandomNumberGenerator.new()

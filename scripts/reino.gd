@@ -55,7 +55,28 @@ func _ready() -> void:
 	Jogo.vida("Dario", jogador.vida, jogador.vida_max, Color(0.5, 0.85, 0.5))
 	Jogo.objetivo("")
 	Jogo.hud_nav.banner(Progresso.REINOS[Progresso.reino]["nome"])
+	if Progresso.flags.has("foto"):
+		_fotos()
+		return
 	capitulo.call("iniciar")
+
+## Modo de captura (-- foto_cap=N): tira fotos do reino em volta da entrada e sai.
+func _fotos() -> void:
+	Dialogo.modo_teste = true
+	Jogo.bloqueado = true
+	var cid = cfg.get("cidade", null)
+	var pontos := [[jogador.global_position, 0.0, "entrada"], [jogador.global_position, PI, "entrada_tras"]]
+	if cid != null:
+		pontos.append([(cid as Vector3) + Vector3(0, 0.3, 12), 0.0, "cidade"])
+	await get_tree().create_timer(6.0).timeout
+	for p in pontos:
+		jogador.teleportar(p[0], p[1])
+		jogador._yaw = p[1]
+		jogador._pitch = -0.1
+		await get_tree().create_timer(2.0).timeout
+		get_viewport().get_texture().get_image().save_png("res://_tmp/reino_%s_%s.png" % [Progresso.reino, p[2]])
+		print("captura reino ", p[2])
+	get_tree().quit()
 
 func _estatua(qual: String, pos: Vector3, yaw: float) -> void:
 	var e := Estatua.new()
@@ -140,17 +161,17 @@ func _decorar() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Progresso.reino) + 3
 	if cfg.get("grama", true):
-		d.grama_e_flores([[Vector3.ZERO, 0.0, raio - 5.0, int(cfg.get("n_grama", 3500))]], evitar, 5)
+		d.grama_e_flores([[Vector3.ZERO, 0.0, raio - 5.0, int(float(cfg.get("n_grama", 3500)) * 1.6)]], evitar, 5)
 	var arvores: Array = cfg.get("arvores", ["CommonTree_1", "CommonTree_2", "CommonTree_3"])
 	if not arvores.is_empty():
-		var area := [[Vector3.ZERO, 0.0, raio - 4.0, int(cfg.get("n_arvores", 70))]]
+		var area := [[Vector3.ZERO, 0.0, raio - 4.0, int(float(cfg.get("n_arvores", 70)) * 2.2)]]
 		d.objetos(arvores, Decoracao.pontos(area, evitar, rng), 0.8 * float(cfg.get("escala_arvores", 1.0)), 1.3 * float(cfg.get("escala_arvores", 1.0)), 0.6, 11)
 	var pedras: Array = cfg.get("pedras", ["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"])
 	if not pedras.is_empty():
-		d.objetos(pedras, Decoracao.pontos([[Vector3.ZERO, 0.0, raio - 4.0, int(cfg.get("n_pedras", 30))]], evitar, rng), 0.6, 1.2, 0.8, 12)
+		d.objetos(pedras, Decoracao.pontos([[Vector3.ZERO, 0.0, raio - 4.0, int(float(cfg.get("n_pedras", 30)) * 2.0)]], evitar, rng), 0.6, 1.2, 0.8, 12)
 	var miudos: Array = cfg.get("miudos", ["Fern_1", "Plant_1_Big", "Mushroom_Common"])
 	if not miudos.is_empty():
-		d.espalhar(miudos, Decoracao.pontos([[Vector3.ZERO, 0.0, raio - 4.0, int(cfg.get("n_miudos", 120))]], evitar, rng), 0.25, 0.5, 13)
+		d.espalhar(miudos, Decoracao.pontos([[Vector3.ZERO, 0.0, raio - 4.0, int(float(cfg.get("n_miudos", 120)) * 3.0)]], evitar, rng), 0.25, 0.5, 13)
 	if cfg.get("nuvens", true):
 		d.nuvens(14, 220.0)
 	if cfg.get("petalas", false):

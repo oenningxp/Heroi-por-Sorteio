@@ -11,6 +11,7 @@ uniform float brilho_borda : hint_range(0.0, 1.0) = 0.18;
 uniform sampler2D textura : source_color, filter_linear_mipmap, repeat_enable;
 uniform float usar_textura = 0.0;
 uniform float escala_tex = 0.5;
+uniform float manchas = 0.0;   // variação de tom no chão (manchas de grama/terra)
 varying vec3 pos_mundo;
 varying vec3 normal_mundo;
 
@@ -34,6 +35,12 @@ void vertex() {
 	normal_mundo = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
+float _h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float _ruido(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(_h(i), _h(i + vec2(1, 0)), f.x), mix(_h(i + vec2(0, 1)), _h(i + vec2(1, 1)), f.x), f.y);
+}
+
 void fragment() {
 	ALBEDO = cor.rgb;
 	if (usar_textura > 1.5) {
@@ -44,6 +51,10 @@ void fragment() {
 		vec3 p = pos_mundo * escala_tex;
 		vec3 t = texture(textura, p.zy).rgb * b.x + texture(textura, p.xz).rgb * b.y + texture(textura, p.xy).rgb * b.z;
 		ALBEDO = cor.rgb * mix(vec3(1.0), t * 1.25, 0.85);
+	}
+	if (manchas > 0.0) {
+		float n = _ruido(pos_mundo.xz * 0.07) * 0.6 + _ruido(pos_mundo.xz * 0.31) * 0.4;
+		ALBEDO *= 1.0 + (n - 0.5) * manchas;
 	}
 	float borda = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	EMISSION = cor.rgb * borda * brilho_borda;
