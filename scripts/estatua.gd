@@ -104,6 +104,7 @@ func _process(delta: float) -> void:
 			lista.append(id)
 		Progresso.flags["estatuas"] = lista
 		_ligar(true)
+		Som.efeito("estatua", 0.0, 0.0)
 		Efeitos.clarao(get_parent(), global_position + Vector3(0, 2.9, 0), 2.5, Color(0.5, 0.85, 1.0))
 		Jogo.grito("Estátua de viagem ativada!", Color(0.6, 0.9, 1.0))
 		Jogo.toast("Abra o mapa (M / Select) e clique numa estátua para viajar até ela.", Color(0.75, 0.9, 1.0))

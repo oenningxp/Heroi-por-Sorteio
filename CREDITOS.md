@@ -1,32 +1,21 @@
-# Herói por Sorteio — Créditos
+# Créditos
 
-Todo asset de terceiros usado no jogo entra aqui, com autor, licença e onde fica no projeto.
-Regra do projeto: só licenças livres (CC0, MIT, OFL ou equivalentes).
+## Música
+"RPG Orchestral Essentials" — composta por Jonathan Shaw (www.jshaw.co.uk).
+Faixas usadas: A Dream of First Flight, Market on the Sea, In Tranquil Spring, A Tale of Wind, A Tale of Water,
+The Tread of War, Heated Lands, A Tale of Peace, A Bitter Hope, Morning Frost, Midnight Creeping, Land of Misdeeds,
+A Fight in the Fields, A Slave To No One, Showdown of Misdeeds, Encounter of Misdeeds, Can't Stop Winning,
+The Fallen, Spinning Tavern, Thoughts, Visions of Freedom, Wipe Away Those Tears, Out Of Time (e outras do pacote).
 
-## Equipe
+## Efeitos sonoros (CC0)
+Kenney (www.kenney.nl) — RPG Audio, Interface Sounds; "80 CC0 RPG SFX" e "RPG Sound Pack" (OpenGameArt).
 
-- **Direção, história e dublagem:** Everaldo Oenning e amigos.
-- **Programação, roteiro e montagem:** Claude (Anthropic), junto com o Everaldo.
+## Modelos 3D (CC0)
+Quaternius (quaternius.com) — Medieval Village MegaKit, Stylized Nature MegaKit, Fantasy Props MegaKit,
+Cute Animated Monsters, Universal Animation Library.
 
-## Motor e addons
+## Fontes (SIL Open Font License)
+Nunito (Vernon Adams, Cyreal), Cinzel (Natanael Gama).
 
-| O quê | Autor | Licença | Pasta |
-| --- | --- | --- | --- |
-| Godot Engine 4.7.2 | Godot Engine contributors | MIT | — |
-| Godot VRM e MToon | V-Sekai / godot-vrm contributors | MIT | `addons/vrm`, `addons/mtoon` |
-| Terrain3D 1.1.0 | Tokisan Games e contributors | MIT | `addons/terrain_3d` |
-| LimboAI 1.8.1 | Serhii Snitsaruk (limbonaut) e contributors | MIT | `addons/limboai` |
-| Phantom Camera 0.12.1.1 | Marcus Skov (ramokz) | MIT | `addons/phantom_camera` |
-
-## Modelos e animações
-
-| O quê | Autor | Licença | Pasta |
-| --- | --- | --- | --- |
-| Universal Animation Library 1 e 2 | Quaternius | CC0 | `assets/animacoes` |
-| Stylized Nature MegaKit | Quaternius | CC0 | `assets/natureza` |
-| Medieval Village MegaKit | Quaternius | CC0 | `assets/vila` |
-| Personagens (Dario, Celestina, Lira, Hilda, Rei, figurantes) | Feitos para o jogo no VRoid Studio (pixiv) | Próprios | `assets/personagens` |
-
-## Texturas, sons, músicas e fontes
-
-(Entram aqui conforme forem adicionados.)
+## Personagens
+Feitos no VRoid Studio.

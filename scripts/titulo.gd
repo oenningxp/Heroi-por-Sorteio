@@ -26,6 +26,7 @@ func _ready() -> void:
 		return
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Jogo.objetivo("")
+	Som.musica("titulo")
 	_fundo()
 	var caixa := VBoxContainer.new()
 	caixa.anchor_left = 0.5
@@ -102,6 +103,7 @@ func _botao(pai: Control, texto: String, acao: Callable) -> Button:
 	b.text = texto
 	b.add_theme_font_size_override("font_size", 23)
 	b.custom_minimum_size = Vector2(0, 52)
+	b.pressed.connect(func(): Som.efeito("ui_confirma", -4.0, 0.0))
 	b.pressed.connect(acao)
 	pai.add_child(b)
 	return b

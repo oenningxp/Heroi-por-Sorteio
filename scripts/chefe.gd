@@ -50,6 +50,7 @@ func _ready() -> void:
 	vida = vida_max
 	montar()
 	Jogo.vida(nome, vida, vida_max, Color(0.9, 0.35, 0.45))
+	Som.musica("chefe_final" if Progresso.reino == "crepusculo" and nome.contains("Rei") else "chefe", false)
 
 ## Visual padrão: um personagem chibi grande. Os filhos podem trocar.
 func montar() -> void:
@@ -150,7 +151,13 @@ func _piscar() -> void:
 			if is_instance_valid(m):
 				(m as MeshInstance3D).material_overlay = null)
 
+func _musica_depois() -> void:
+	if not Jogo.combate:
+		Som.musica_base()
+
 func _morrer() -> void:
+	Som.musica("vitoria", false, 0.4)
+	get_tree().create_timer(9.0).timeout.connect(_musica_depois)
 	morto = true
 	vulneravel = false
 	remove_from_group("inimigo")

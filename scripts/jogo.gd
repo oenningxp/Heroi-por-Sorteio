@@ -503,6 +503,8 @@ func prompt(texto: String) -> void:
 func ganhar_moedas(n: int) -> void:
 	moedas += n
 	_atualizar_moedas()
+	if n > 0:
+		Som.efeito("moedas", -4.0)
 	toast(("+%d moedas" % n) if n >= 0 else ("%d moedas" % n), Color(1, 0.86, 0.45))
 	var tw := create_tween()
 	_moedas_card.pivot_offset = _moedas_card.size / 2.0

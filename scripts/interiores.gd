@@ -113,6 +113,7 @@ func entrar(d: Dictionary) -> void:
 		d["mobiliado"] = true
 		_mobiliar(d)
 	Jogo.bloqueado = true
+	Som.efeito("porta_abre", -3.0)
 	var porta = d["porta_no"]
 	if porta and is_instance_valid(porta):
 		var tw := (porta as Node3D).create_tween()
@@ -125,6 +126,7 @@ func entrar(d: Dictionary) -> void:
 	Jogo.jogador.call("teleportar", b + Vector3(0, 0.3, -PROF / 2.0 + 1.6), PI)
 	Jogo.em_interior = true
 	_trazer_grupo(b + Vector3(0, 0.2, -PROF / 2.0 + 2.4))
+	Som.musica("taverna" if d["tipo"] == "taverna" else "interior", false)
 	await Jogo.carregado()
 	Jogo.bloqueado = false
 
@@ -132,6 +134,8 @@ func sair(d: Dictionary) -> void:
 	if not Jogo.pode_controlar():
 		return
 	Jogo.bloqueado = true
+	Som.efeito("porta_fecha", -3.0)
+	Som.musica_base()
 	await Jogo.carregar(Jogo.nome_lugar)
 	Jogo.jogador.call("teleportar", (d["fora"] as Vector3) + Vector3(0, 0.3, 0), float(d["yaw_fora"]))
 	Jogo.em_interior = false

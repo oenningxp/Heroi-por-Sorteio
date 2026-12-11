@@ -190,6 +190,7 @@ func _physics_process(delta: float) -> void:
 	_regenerar(delta)
 	_buffer_ataque -= delta
 	_buffer_esquiva -= delta
+	_passos(delta)
 	_t_sem_lutar += delta
 
 	var pode := Jogo.pode_controlar() and not morto
@@ -298,6 +299,7 @@ func _combate(delta: float, dir: Vector3, pode: bool) -> bool:
 
 func _iniciar_golpe(nome: String, dir: Vector3, inicio_anim: float = 0.0) -> void:
 	var g: Dictionary = GOLPES[nome]
+	Som.efeito("golpe", -2.0 if nome.begins_with("leve") else 1.0, 0.1)
 	_estado = "golpe"
 	_golpe = nome
 	_t = 0.0
@@ -423,6 +425,7 @@ func _estado_carregar(delta: float, dir: Vector3) -> bool:
 
 func _rolar(dir: Vector3) -> void:
 	_estado = "rolar"
+	Som.efeito("rolar", -4.0)
 	_t = 0.0
 	_dur = ROLAR_DUR
 	_buffer_esquiva = 0.0
@@ -508,6 +511,7 @@ func _acertar(g: Dictionary) -> void:
 		Efeitos.faiscas(get_parent(), ponto, -d.normalized() + Vector3(0, 0.4, 0) + _dir_lateral(), pesado or critico)
 		Efeitos.clarao(get_parent(), ponto, 1.4 if (pesado or critico) else 0.9)
 	if acertos > 0:
+		Som.efeito("critico" if maior_critico else "acerto", 2.0 if (pesado or maior_critico) else 0.0)
 		_critico_garantido = false
 		var fator := 1.5 if maior_critico else 1.0
 		Jogo.congelar(float(g["hitstop"]) * fator * (1.0 + 0.4 * (_mult_dano - 1.0)))
@@ -780,3 +784,15 @@ func reviver() -> void:
 	_ir_livre()
 	Efeitos.cura(get_parent(), global_position)
 	Jogo.vida("Dario", vida, vida_max, Color(0.5, 0.85, 0.5))
+
+var _t_passo := 0.0
+## Barulho de passos enquanto anda no chão (mais rápido correndo).
+func _passos(delta: float) -> void:
+	var v := Vector2(velocity.x, velocity.z).length()
+	if not is_on_floor() or v < 1.0 or _estado != "livre":
+		_t_passo = 0.12
+		return
+	_t_passo -= delta
+	if _t_passo <= 0.0:
+		_t_passo = clampf(1.9 / v, 0.26, 0.5)
+		Som.efeito("passo", -14.0, 0.12)

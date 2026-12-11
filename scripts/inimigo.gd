@@ -547,6 +547,8 @@ func receber_dano(qtd: float, critico: bool = false, empurrao: Vector3 = Vector3
 	_barra_cheia.scale = Vector3(max(r, 0.01), 1, 1)
 	if vida <= 0.0:
 		_morrer()
+	elif randf() < 0.5:
+		Som.efeito("monstro_dor", -6.0, 0.2)
 
 ## Pisca branco por um instante (todo o corpo), dá a sensação de acerto.
 func _piscar_branco() -> void:
@@ -565,6 +567,7 @@ func _piscar_branco() -> void:
 
 func _morrer() -> void:
 	morto = true
+	Som.efeito("monstro_morre", -3.0, 0.15)
 	remove_from_group("inimigo")
 	remove_from_group("atingivel")
 	collision_layer = 0

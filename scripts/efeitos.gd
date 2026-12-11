@@ -48,6 +48,8 @@ static func numero(pai: Node, pos: Vector3, texto: String, cor: Color, tamanho: 
 
 ## Explosão grande do Cataclisma Estrelar.
 static func explosao(pai: Node, pos: Vector3, raio: float) -> void:
+	Som.efeito("magia_fogo", 4.0, 0.0)
+	Som.efeito("rugido", -2.0, 0.0)
 	var cores := [Color(1, 0.98, 0.85, 0.95), Color(1, 0.8, 0.35, 0.85), Color(1, 0.45, 0.25, 0.7), Color(0.75, 0.6, 1.0, 0.6)]
 	for i in range(cores.size()):
 		var s := SphereMesh.new()

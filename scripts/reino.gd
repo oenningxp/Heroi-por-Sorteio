@@ -51,6 +51,7 @@ func _ready() -> void:
 	add_child(capitulo)
 	capitulo.call("preparar", jogador, grupo)
 	capitulo.call("montar")
+	Som.musica(Progresso.reino)
 	_decorar()
 	Jogo.vida("Dario", jogador.vida, jogador.vida_max, Color(0.5, 0.85, 0.5))
 	Jogo.objetivo("")

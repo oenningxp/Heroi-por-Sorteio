@@ -8,6 +8,8 @@ const ARQUIVO := "user://config.cfg"
 
 ## Cada opção: [rótulo, tipo, valores/limites, padrão]. tipo: "lista" (índice) ou "faixa" (min, max, passo).
 const OPCOES := {
+	"vol_musica": ["Volume da música", "faixa", [0.0, 1.0, 0.05], 0.6],
+	"vol_efeitos": ["Volume dos efeitos", "faixa", [0.0, 1.0, 0.05], 0.8],
 	# tela
 	"tela_modo": ["Modo de tela", "lista", ["Janela", "Tela cheia", "Tela cheia exclusiva"], 0],
 	"vsync": ["Sincronização vertical (VSync)", "lista", ["Desligada", "Ligada", "Adaptativa"], 1],
@@ -49,6 +51,7 @@ const GRUPOS := [
 	["Antisserrilhado", ["msaa", "fxaa", "taa"]],
 	["Mundo", ["grama", "distancia", "figurantes", "contorno", "particulas"]],
 	["Câmera e interface", ["fov", "tremor", "numeros_dano", "minimapa"]],
+	["Som", ["vol_musica", "vol_efeitos"]],
 ]
 ## Predefinições: só mexem no que pesa no desempenho.
 const PREDEF := {
@@ -88,6 +91,11 @@ func v(chave: String):
 
 func definir(chave: String, valor) -> void:
 	valores[chave] = valor
+	if chave.begins_with("vol_"):
+		if has_node("/root/Som"):
+			get_node("/root/Som").call("aplicar_volumes")
+		salvar()
+		return
 	aplicar()
 	salvar()
 

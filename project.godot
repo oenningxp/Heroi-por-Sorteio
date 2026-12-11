@@ -23,6 +23,7 @@ Jogo="*res://scripts/jogo.gd"
 Progresso="*res://scripts/progresso.gd"
 Config="*res://scripts/config.gd"
 Menu="*res://scripts/menu.gd"
+Som="*res://scripts/som.gd"
 
 [shader_globals]
 

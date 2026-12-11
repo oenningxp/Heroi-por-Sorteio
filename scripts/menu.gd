@@ -141,6 +141,8 @@ func _estilo_aba(ativa: bool, hover: bool = false) -> StyleBoxFlat:
 	return e
 
 func _ir_aba(i: int) -> void:
+	if _abas.current_tab != i:
+		Som.efeito("ui_seleciona", -6.0, 0.0)
 	_abas.current_tab = i
 	for k in _botoes_abas.size():
 		(_botoes_abas[k] as Button).set_pressed_no_signal(k == i)
@@ -184,6 +186,7 @@ func _botao(pai: Control, t: String, acao: Callable, ativo: bool = true) -> Butt
 	b.text = t
 	b.disabled = not ativo
 	b.add_theme_font_size_override("font_size", 19)
+	b.pressed.connect(func(): Som.efeito("ui_clique", -5.0, 0.0))
 	b.pressed.connect(acao)
 	pai.add_child(b)
 	return b
@@ -206,6 +209,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func abrir(aba: int = 0) -> void:
+	Som.efeito("ui_abre", -4.0, 0.0)
 	aberto = true
 	_raiz.visible = true
 	get_tree().paused = true
@@ -215,6 +219,7 @@ func abrir(aba: int = 0) -> void:
 	(_botoes_abas[aba] as Button).grab_focus()
 
 func fechar() -> void:
+	Som.efeito("ui_fecha", -4.0, 0.0)
 	aberto = false
 	_raiz.visible = false
 	get_tree().paused = false
@@ -454,7 +459,7 @@ func _montar_opcoes() -> void:
 
 func _formatar(chave: String, x: float) -> String:
 	match chave:
-		"escala", "grama", "tremor":
+		"escala", "grama", "tremor", "vol_musica", "vol_efeitos":
 			return "  %d%%" % int(round(x * 100.0))
 		"sombra_dist", "distancia", "figurantes":
 			return "  %d m" % int(x)

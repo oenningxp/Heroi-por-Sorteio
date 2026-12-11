@@ -100,6 +100,7 @@ func ganhar_xp(qtd: int) -> void:
 		xp -= xp_para(nivel)
 		nivel += 1
 		Jogo.nivel = nivel
+		Som.efeito("nivel", 0.0, 0.0)
 		for k in pontos:
 			pontos[k] += 1
 		Jogo.aviso("NÍVEL %d!" % nivel, Color(0.6, 1.0, 0.7), 64, 1.4)

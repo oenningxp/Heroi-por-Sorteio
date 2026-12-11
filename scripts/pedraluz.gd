@@ -56,6 +56,7 @@ func _ready() -> void:
 	_teste = "teste" in OS.get_cmdline_user_args()
 	Dialogo.modo_teste = _teste or Progresso.flags.has("teste_cap")
 	Progresso.reino = "pedraluz"
+	Som.musica("pedraluz")
 	Jogo.limpar_mapa(200.0, Color(0.42, 0.68, 0.34), "Pedraluz")
 	_amb = C.ambiente(self)
 	C.chao(self, 400.0, Color(0.42, 0.68, 0.34))
@@ -266,6 +267,7 @@ func _usar_porta(destino: Vector3, yaw: float, condicao: Callable, bloqueio: Arr
 		nome_dest = "Cartório de Aventureiros"
 	elif destino.distance_to(SALA_TRONO) < 60.0:
 		nome_dest = "Palácio Real"
+	Som.efeito("porta_abre", -3.0)
 	await Jogo.carregar(nome_dest)
 	jogador.teleportar(destino, yaw)
 	await get_tree().physics_frame
