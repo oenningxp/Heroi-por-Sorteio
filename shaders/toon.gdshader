@@ -36,7 +36,9 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = cor.rgb;
-	if (usar_textura > 0.5) {
+	if (usar_textura > 1.5) {
+		ALBEDO = cor.rgb * texture(textura, UV).rgb;
+	} else if (usar_textura > 0.5) {
 		vec3 b = pow(abs(normal_mundo), vec3(4.0));
 		b /= (b.x + b.y + b.z);
 		vec3 p = pos_mundo * escala_tex;

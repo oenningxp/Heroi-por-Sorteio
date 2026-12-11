@@ -18,7 +18,7 @@ const TIPOS := {
 	"sapo_gigante": {"ia": "javali", "vida": 70, "dano": 14, "xp": 30, "visual": "bolota", "cor": Color(0.32, 0.52, 0.25), "olho": Color(1, 0.6, 0.2), "tam": 1.7},
 	"burocrata": {"ia": "atirador", "vida": 24, "dano": 8, "xp": 12, "visual": "humanoide", "cor": Color(0.25, 0.22, 0.3), "detalhe": Color(0.85, 0.8, 0.7), "projetil": Color(0.97, 0.95, 0.88)},
 	"soldado": {"ia": "lobo", "vida": 40, "dano": 10, "xp": 15, "visual": "humanoide", "cor": Color(0.28, 0.12, 0.2), "detalhe": Color(0.6, 0.2, 0.25), "vel": 0.85},
-	"golem": {"ia": "javali", "vida": 60, "dano": 16, "xp": 22, "visual": "bolota", "cor": Color(0.5, 0.45, 0.42), "olho": Color(0.4, 0.9, 1.0), "tam": 1.4},
+	"golem": {"ia": "javali", "vida": 60, "dano": 16, "xp": 22, "visual": "bolota", "tinta": Color(0.55, 0.52, 0.5), "cor": Color(0.5, 0.45, 0.42), "olho": Color(0.4, 0.9, 1.0), "tam": 1.4},
 	"morcego": {"ia": "lobo", "vida": 16, "dano": 6, "xp": 9, "visual": "voador", "cor": Color(0.3, 0.22, 0.35), "olho": Color(1, 0.3, 0.3), "vel": 1.2},
 	"caranguejo": {"ia": "lobo", "vida": 36, "dano": 9, "xp": 13, "visual": "inseto", "cor": Color(0.9, 0.38, 0.28), "vel": 0.75},
 	"pirata": {"ia": "atirador", "vida": 32, "dano": 9, "xp": 14, "visual": "humanoide", "cor": Color(0.2, 0.28, 0.45), "detalhe": Color(0.85, 0.2, 0.2), "projetil": Color(0.2, 0.2, 0.22)},
@@ -26,15 +26,25 @@ const TIPOS := {
 	"mumia": {"ia": "lobo", "vida": 50, "dano": 11, "xp": 17, "visual": "humanoide", "cor": Color(0.88, 0.84, 0.72), "detalhe": Color(0.7, 0.65, 0.5), "vel": 0.6},
 	"copia": {"ia": "lobo", "vida": 14, "dano": 7, "xp": 6, "visual": "humanoide", "cor": Color(0.62, 0.4, 0.85), "detalhe": Color(0.95, 0.75, 1.0), "vel": 1.1},
 	"espirito": {"ia": "atirador", "vida": 28, "dano": 9, "xp": 14, "visual": "voador", "cor": Color(0.6, 0.95, 0.75), "olho": Color(1, 1, 1), "projetil": Color(0.6, 1.0, 0.8)},
-	"salamandra": {"ia": "lobo", "vida": 42, "dano": 12, "xp": 18, "visual": "bolota", "cor": Color(0.95, 0.42, 0.15), "olho": Color(1, 0.95, 0.4), "vel": 1.0},
+	"salamandra": {"ia": "lobo", "vida": 42, "dano": 12, "xp": 18, "visual": "bolota", "tinta": Color(1.0, 0.45, 0.12), "cor": Color(0.95, 0.42, 0.15), "olho": Color(1, 0.95, 0.4), "vel": 1.0},
 	"diabrete": {"ia": "atirador", "vida": 34, "dano": 12, "xp": 18, "visual": "voador", "cor": Color(0.8, 0.2, 0.15), "olho": Color(1, 0.9, 0.2), "projetil": Color(1.0, 0.55, 0.15)},
 	"lobo_neve": {"ia": "lobo", "vida": 52, "dano": 13, "xp": 20, "visual": "lobo", "cor": Color(0.9, 0.93, 0.98), "vel": 1.05},
 	"boneco_neve": {"ia": "atirador", "vida": 46, "dano": 12, "xp": 20, "visual": "bolota", "cor": Color(0.95, 0.97, 1.0), "olho": Color(0.1, 0.1, 0.15), "projetil": Color(0.95, 0.98, 1.0)},
 	"servo": {"ia": "lobo", "vida": 50, "dano": 14, "xp": 22, "visual": "humanoide", "cor": Color(0.15, 0.1, 0.12), "detalhe": Color(0.7, 0.1, 0.15), "vel": 0.95},
-	"morcego_rubro": {"ia": "lobo", "vida": 34, "dano": 13, "xp": 20, "visual": "voador", "cor": Color(0.55, 0.08, 0.12), "olho": Color(1, 0.9, 0.3), "vel": 1.3},
+	"morcego_rubro": {"ia": "lobo", "vida": 34, "dano": 13, "xp": 20, "visual": "voador", "tinta": Color(0.75, 0.08, 0.15), "cor": Color(0.55, 0.08, 0.12), "olho": Color(1, 0.9, 0.3), "vel": 1.3},
 	"morto_vivo": {"ia": "lobo", "vida": 60, "dano": 15, "xp": 24, "visual": "humanoide", "cor": Color(0.55, 0.62, 0.5), "detalhe": Color(0.35, 0.32, 0.3), "vel": 0.65},
-	"sombra": {"ia": "lobo", "vida": 70, "dano": 18, "xp": 30, "visual": "humanoide", "cor": Color(0.12, 0.08, 0.2), "detalhe": Color(0.5, 0.25, 0.8), "vel": 1.0},
+	"sombra": {"ia": "lobo", "vida": 70, "dano": 18, "xp": 30, "visual": "humanoide", "tinta": Color(0.25, 0.12, 0.4), "cor": Color(0.12, 0.08, 0.2), "detalhe": Color(0.5, 0.25, 0.8), "vel": 1.0},
 }
+
+## Modelos animados (Cute Animated Monsters, Quaternius, CC0) usados no lugar das formas simples.
+const MONSTROS := {
+	"golem": "Cyclops", "morcego": "Bat",
+	"caranguejo": "Crab", "espirito": "Ghost", "salamandra": "GreenDemon", "diabrete": "Demon",
+	"morcego_rubro": "Bat", "morto_vivo": "Skull", "sombra": "Alien_Tall",
+}
+var _anim: AnimationPlayer = null
+var _anim_acao := 0.0      # tempo que falta da animação de ataque/dano
+var _escala_base := 1.0
 
 var nivel := 1          # força do inimigo (sobe a cada capítulo)
 var dano := 6.0
@@ -92,6 +102,8 @@ func _ready() -> void:
 	var modelo: Node3D = null
 	if (visual == "javali" or visual == "lobo") and not _dados.has("cor"):
 		modelo = Modelos.instanciar(visual, 0.015)
+	if modelo == null and MONSTROS.has(tipo):
+		modelo = _monstro(MONSTROS[tipo], visual == "voador")
 	if modelo:
 		_corpo.add_child(modelo)
 	else:
@@ -103,6 +115,7 @@ func _ready() -> void:
 			"inseto": _montar_inseto()
 			"voador": _montar_voador()
 	_corpo.scale = Vector3.ONE * tam
+	_escala_base = tam
 	_montar_barra()
 	_estrelas = Efeitos.estrelinhas(self, global_position + Vector3(0, 1.3, 0), 0.0)
 	_estrelas.position = Vector3(0, 1.3, 0)
@@ -147,6 +160,64 @@ func _montar_javali() -> void:
 			perna.bottom_radius = 0.09
 			perna.height = 0.35
 			_parte(perna, Color(0.42, 0.4, 0.4), Vector3(0.25 * lado, 0.17, z))
+
+## Carrega um monstro animado, ajusta o tamanho (~1,1 m) e vira a frente para -Z.
+func _monstro(nome: String, voa: bool) -> Node3D:
+	var m := Modelos.instanciar("monstros/" + nome, 0.012)
+	if m == null:
+		return null
+	var caixa := AABB()
+	var primeiro := true
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		var bb: AABB = (mi as MeshInstance3D).get_aabb()
+		caixa = bb if primeiro else caixa.merge(bb)
+		primeiro = false
+	var alt := maxf(caixa.size.y, 0.01)
+	var esc := (0.95 if voa else 1.15) / alt
+	m.scale = Vector3.ONE * esc
+	m.rotation.y = PI
+	m.position.y = -caixa.position.y * esc + (0.7 if voa else 0.0)
+	if _dados.has("tinta"):
+		var tinta: Color = _dados["tinta"]
+		for mi in m.find_children("*", "MeshInstance3D", true, false):
+			var malha := mi as MeshInstance3D
+			for i in range(malha.mesh.get_surface_count()):
+				var mat := malha.get_surface_override_material(i) as ShaderMaterial
+				if mat:
+					var novo := mat.duplicate() as ShaderMaterial
+					var c: Color = mat.get_shader_parameter("cor")
+					novo.set_shader_parameter("cor", c.lerp(tinta, 0.55))
+					malha.set_surface_override_material(i, novo)
+	_anim = m.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if _anim:
+		for a in ["Idle", "Walk", "Flying"]:
+			if _anim.has_animation(a):
+				_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+		_anim.play("Flying" if _anim.has_animation("Flying") else "Idle")
+	return m
+
+func _tocar_acao(nome: String, dur: float) -> void:
+	if _anim and _anim.has_animation(nome) and not morto:
+		_anim.play(nome, 0.08)
+		_anim_acao = dur
+
+func _animar(delta: float) -> void:
+	if _anim == null:
+		return
+	if _anim_acao > 0.0:
+		_anim_acao -= delta
+		return
+	var quer := "Idle"
+	if _anim.has_animation("Flying"):
+		quer = "Flying"
+	elif Vector2(velocity.x, velocity.z).length() > 0.6:
+		quer = "Walk"
+	if _anim.current_animation != quer:
+		_anim.play(quer, 0.15)
+	if quer == "Walk":
+		_anim.speed_scale = clampf(Vector2(velocity.x, velocity.z).length() / 3.5, 0.8, 2.0)
+	else:
+		_anim.speed_scale = 1.0
 
 func _montar_bolota() -> void:
 	var cor: Color = _dados["cor"]
@@ -295,6 +366,7 @@ func _physics_process(delta: float) -> void:
 		_: _ia_lobo(delta, alvo, dist, dirn)
 	if _humanoide:
 		_humanoide.set("andando", clampf(Vector2(velocity.x, velocity.z).length() / 6.0, 0.0, 1.0))
+	_animar(delta)
 	move_and_slide()
 	_estrelas.visible = estado == "atordoado"
 	if _estrelas.visible:
@@ -384,6 +456,7 @@ func _ia_lobo(delta: float, alvo: Node3D, dist: float, dirn: Vector3) -> void:
 			tw.tween_property(_corpo, "position:z", 0.0, 0.25)
 			if _humanoide:
 				_humanoide.call("golpe")
+			_tocar_acao("Bite_Front", 0.6)
 			if alvo.has_method("receber_dano"):
 				alvo.call("receber_dano", dano, self)
 
@@ -406,6 +479,7 @@ func _ia_atirador(delta: float, alvo: Node3D, dist: float, dirn: Vector3) -> voi
 
 ## Arremesso em arco: sai do inimigo e cai onde o alvo ESTAVA (dá para sair da frente).
 func _atirar(alvo: Node3D) -> void:
+	_tocar_acao("Bite_Front", 0.6)
 	if _humanoide:
 		_humanoide.call("golpe")
 	var s := SphereMesh.new()
@@ -463,9 +537,10 @@ func receber_dano(qtd: float, critico: bool = false, empurrao: Vector3 = Vector3
 	if critico:
 		texto = "CRÍTICO! " + texto
 	Efeitos.numero(get_parent(), global_position + Vector3(0, 1.4, 0), texto, Color(1, 0.95, 0.5) if critico else Color(1, 1, 1), 72 if critico else 56)
-	_corpo.scale = Vector3(1.2, 0.85, 1.2)
+	_corpo.scale = Vector3(1.2, 0.85, 1.2) * _escala_base
 	var tw := create_tween()
-	tw.tween_property(_corpo, "scale", Vector3.ONE, 0.18)
+	tw.tween_property(_corpo, "scale", Vector3.ONE * _escala_base, 0.18)
+	_tocar_acao("HitRecieve", 0.35)
 	_barra.visible = true
 	_barra_cheia.visible = true
 	var r := clampf(vida / vida_max, 0.0, 1.0)
@@ -502,7 +577,11 @@ func _morrer() -> void:
 	_estrelas.visible = false
 	morreu.emit()
 	var tw := create_tween()
-	tw.tween_property(_corpo, "rotation:z", PI / 2.0, 0.3)
-	tw.tween_interval(0.6)
+	if _anim and _anim.has_animation("Death"):
+		_anim.play("Death", 0.1)
+		tw.tween_interval(1.1)
+	else:
+		tw.tween_property(_corpo, "rotation:z", PI / 2.0, 0.3)
+		tw.tween_interval(0.6)
 	tw.tween_property(_corpo, "scale", Vector3.ONE * 0.01, 0.3)
 	tw.tween_callback(queue_free)

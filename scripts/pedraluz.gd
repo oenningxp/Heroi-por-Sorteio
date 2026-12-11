@@ -1292,12 +1292,25 @@ func _capturas() -> void:
 
 ## Capturas da interface (HUD, menu, carregamento) para conferir o visual.
 func _capturas_ui() -> void:
+	var pedido := FileAccess.get_file_as_string("res://_tmp/capturar.txt").strip_edges()
 	var foto := func(nome: String):
 		await get_tree().process_frame
 		await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png("res://_tmp/ui_%s.png" % nome)
 		print("captura ui ", nome)
 	Dialogo.modo_teste = true
+	if pedido == "ui_monstros":
+		Jogo.bloqueado = true
+		var tipos := ["sapo", "golem", "morcego", "caranguejo", "espirito", "salamandra", "diabrete", "boneco_neve", "morcego_rubro", "morto_vivo", "sombra", "javali"]
+		for i in tipos.size():
+			var e := _novo_inimigo(tipos[i], Vector3(-6.0 + (i % 6) * 2.4, 0.5, 21.0 + (i / 6) * 3.0))
+			e.rotation.y = PI
+		jogador.teleportar(Vector3(0, 0.2, 31.0), 0.0)
+		jogador._yaw = 0.0
+		jogador._pitch = -0.2
+		await get_tree().create_timer(3.0).timeout
+		await foto.call("monstros")
+		return
 	Jogo.membros = ["Celestina", "Lira", "Hilda"]
 	Jogo.objetivo("Vá ao Palácio Real (norte da praça): o sorteio é ao meio-dia")
 	Jogo.objetivo_pos = PALACIO

@@ -67,7 +67,15 @@ static func _toonificar(n: Node, contorno: float) -> void:
 				tex_nome = "T_WoodTrim"
 				esc = 0.8
 				cor = cor.lightened(0.3)
-			if nm == "agua":
+			var tex_uv: Texture2D = null
+			if m is BaseMaterial3D and (m as BaseMaterial3D).albedo_texture:
+				tex_uv = (m as BaseMaterial3D).albedo_texture
+			if tex_uv:
+				var mt := Toon.material(Color(1, 1, 1), ct)
+				mt.set_shader_parameter("textura", tex_uv)
+				mt.set_shader_parameter("usar_textura", 2.0)
+				mi.set_surface_override_material(i, mt)
+			elif nm == "agua":
 				mi.set_surface_override_material(i, material_agua(cor))
 			elif tex_nome != "":
 				mi.set_surface_override_material(i, Toon.material_textura(cor, _textura("res://assets/vila/%s_BaseColor.png" % tex_nome), esc, ct))
