@@ -310,6 +310,91 @@ func _coletavel(pos: Vector3, rotulo: String, item: String, cor: Color, faltam: 
 			if objetivo_txt != "":
 				Jogo.objetivo("%s (%d/%d)" % [objetivo_txt, total - faltam[0], total]))
 
+# ------------------------------------------------------------------ minijogos
+## Minijogo de tempo (pesca, dança, valsa): aparece "AGORA!" e o jogador aperta [E] a tempo.
+## Precisa acertar "precisa" de "rodadas". Devolve se ganhou.
+func minigame_tempo(titulo: String, rodadas: int, precisa: int, janela: float = 0.7) -> bool:
+	Jogo.bloqueado = true
+	Jogo.aviso(titulo, Color(1, 0.9, 0.5), 52, 1.2)
+	var acertos := 0
+	for i in range(rodadas):
+		Jogo.prompt("Prepare-se... (%d/%d)" % [acertos, precisa])
+		await espera(randf_range(1.0, 2.4))
+		Jogo.prompt("AGORA! Aperte [E] / A")
+		var t := 0.0
+		var ok := testando
+		var antes := Input.is_action_pressed("interagir")
+		while t < janela and not ok:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+			var agora := Input.is_action_pressed("interagir")
+			if agora and not antes:
+				ok = true
+			antes = agora
+		if ok:
+			acertos += 1
+			Jogo.toast("Acertou! (%d/%d)" % [acertos, precisa], Color(0.7, 1, 0.7))
+		else:
+			Jogo.toast("Errou o tempo!", Color(1, 0.6, 0.5))
+		if acertos >= precisa:
+			break
+	Jogo.prompt("")
+	Jogo.bloqueado = false
+	return acertos >= precisa
+
+## Corrida: passar por todos os pontos antes do tempo acabar. Devolve se conseguiu.
+func corrida(pontos: Array, tempo: float, titulo: String) -> bool:
+	Jogo.aviso(titulo, Color(1, 0.9, 0.5), 52, 1.0)
+	var inicio := Time.get_ticks_msec()
+	for i in pontos.size():
+		marcar(pontos[i])
+		if testando:
+			jogador.call("teleportar", pontos[i] + Vector3(0, 0.3, 0), 0.0)
+		while jogador.global_position.distance_to(pontos[i]) > 4.0:
+			var resta := tempo - (Time.get_ticks_msec() - inicio) / 1000.0
+			Jogo.objetivo("%s — ponto %d/%d — %ds" % [titulo, i + 1, pontos.size(), int(ceil(resta))])
+			if resta <= 0.0:
+				desmarcar()
+				Jogo.aviso("Tempo esgotado!", Color(1, 0.5, 0.4), 48, 1.2)
+				return false
+			await get_tree().create_timer(0.1).timeout
+	desmarcar()
+	return true
+
+## Escolta: o "alvo" (carrinho, caravana, fugitivo) anda pelo caminho só quando o Dario está perto.
+func escolta(alvo: Node3D, caminho: Array, vel: float = 3.0, perto: float = 9.0) -> void:
+	for p in caminho:
+		while alvo.global_position.distance_to(p) > 0.6:
+			var d: Vector3 = p - alvo.global_position
+			d.y = 0.0
+			var passo := vel * 0.05 * (6.0 if testando else 1.0)
+			if testando or jogador.global_position.distance_to(alvo.global_position) < perto:
+				alvo.global_position += d.normalized() * minf(passo, d.length())
+				if d.length() > 0.1:
+					alvo.rotation.y = atan2(-d.x, -d.z)
+			await get_tree().create_timer(0.05).timeout
+
+## Algo simples para escoltar (carrinho, carroça, camelo): caixas coloridas.
+func veiculo(pos: Vector3, cor: Color, tam: Vector3 = Vector3(1.6, 1.0, 2.4)) -> Node3D:
+	var n := Node3D.new()
+	mundo.add_child(n)
+	n.global_position = pos
+	C.visual(n, _caixa_mesh(tam), cor, Vector3(0, 0.6 + tam.y / 2.0, 0), 0.03)
+	for x in [-1.0, 1.0]:
+		for z in [-1.0, 1.0]:
+			var r := CylinderMesh.new()
+			r.top_radius = 0.35
+			r.bottom_radius = 0.35
+			r.height = 0.15
+			var roda := C.visual(n, r, Color(0.35, 0.25, 0.15), Vector3(x * (tam.x / 2.0 + 0.05), 0.35, z * tam.z * 0.32), 0.02)
+			roda.rotation.z = PI / 2.0
+	return n
+
+static func _caixa_mesh(tam: Vector3) -> BoxMesh:
+	var b := BoxMesh.new()
+	b.size = tam
+	return b
+
 # ------------------------------------------------------------------ missões secundárias
 var _secundarias: Array = []
 
