@@ -12,6 +12,7 @@ config_version=5
 
 config/name="Herói por Sorteio"
 run/main_scene="res://cenas/titulo.tscn"
+config/icon="res://icone.png"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
