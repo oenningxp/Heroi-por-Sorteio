@@ -327,7 +327,7 @@ static func chao(pai: Node3D, tamanho: float, cor: Color) -> void:
 	var c := cor
 	if c.v > 0.66:
 		c = Color.from_hsv(c.h, minf(c.s * 1.15, 1.0), 0.66)
-	var mat := Toon.material(c * 0.92, 0.0, Color(0.5, 0.56, 0.74))
+	var mat := Toon.material_novo(c * 0.92, 0.0, Color(0.5, 0.56, 0.74))
 	mat.set_shader_parameter("brilho_borda", 0.0)
 	mat.set_shader_parameter("manchas", 0.45)
 	mi.material_override = mat

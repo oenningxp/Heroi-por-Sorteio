@@ -66,7 +66,7 @@ func _ready() -> void:
 	_banner = UI.rotulo(38, Color(1, 0.95, 0.84), true, 10)
 	_banner.anchor_left = 0.5
 	_banner.anchor_right = 0.5
-	_banner.anchor_top = 0.17
+	_banner.anchor_top = 0.23
 	_banner.offset_left = -500
 	_banner.offset_right = 500
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
