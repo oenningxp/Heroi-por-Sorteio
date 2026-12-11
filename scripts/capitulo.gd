@@ -1,0 +1,358 @@
+extends Node
+## Base dos capítulos. Cada capítulo (scripts/capitulos/<reino>.gd) estende isto e define:
+##   config()  -> céu, chão, vegetação, vila, entrada (lido pela cena de reino)
+##   montar()  -> lugares especiais (ponte, forja, navio...) e moradores
+##   historia() -> as missões principais, em ordem (com await)
+## Os ajudantes abaixo (ir_ate, derrotar, coletar, falar_com...) também funcionam no teste automático:
+## quando "testando", eles se resolvem sozinhos para o teste correr o capítulo do começo ao fim.
+
+const Npc = preload("res://scripts/npc.gd")
+const Inimigo = preload("res://scripts/inimigo.gd")
+const Efeitos = preload("res://scripts/efeitos.gd")
+const C = preload("res://scripts/construtor.gd")
+const Modelos = preload("res://scripts/modelos.gd")
+const Toon = preload("res://scripts/toon.gd")
+
+signal _coletou
+
+var mundo: Node3D
+var jogador: Node3D
+var grupo: Node
+var cap := 0
+var testando := false
+var _marcador: Node3D = null
+var _livres: Array = []
+
+# ------------------------------------------------------------------ para sobrescrever
+func config() -> Dictionary:
+	return {}
+
+func montar() -> void:
+	pass
+
+func historia() -> void:
+	pass
+
+## Já terminou este capítulo antes? (voltou para passear): só monta moradores e lojas.
+func pos_capitulo() -> void:
+	pass
+
+# ------------------------------------------------------------------ começo
+func preparar(j: Node3D, g: Node) -> void:
+	jogador = j
+	grupo = g
+	cap = Progresso.capitulo_atual() if cap == 0 else cap
+	testando = Progresso.flags.has("teste_cap")
+
+func areas_livres() -> Array:
+	return _livres
+
+## Marca uma área para a decoração não colocar árvore/pedra em cima.
+func livre(pos: Vector3, raio: float) -> void:
+	_livres.append([pos, raio])
+
+func iniciar() -> void:
+	if Progresso.cap_feito(cap) and not testando:
+		pos_capitulo()
+		Jogo.objetivo("Capítulo concluído. Abra o mapa (Esc → Mapa) para viajar.")
+		return
+	if testando:
+		print("TESTE CAP %d: início em %s" % [cap, Progresso.reino])
+	await historia()
+	if testando:
+		await _testar_secundarias()
+		print("TESTE CAP %d: FIM, nível %d, moedas %d" % [cap, Progresso.nivel, Jogo.moedas])
+		get_tree().quit()
+
+func nivel_inimigo() -> int:
+	return maxi(1, cap)
+
+# ------------------------------------------------------------------ fala
+static func L(quem: String, texto: String, id: String = "") -> Dictionary:
+	return {"quem": quem, "texto": texto, "id": id}
+
+## Diálogo que para o jogo (cena).
+func falar(linhas: Array) -> void:
+	Jogo.bloqueado = true
+	await Dialogo.falar(linhas)
+	Jogo.bloqueado = false
+
+## Fala rápida no canto, sem parar.
+func fala(quem: String, texto: String) -> void:
+	Jogo.fala_rapida(quem, texto)
+
+func titulo_capitulo() -> void:
+	Jogo.bloqueado = true
+	Jogo.aviso("CAPÍTULO %d" % cap, Color(1, 0.86, 0.45), 72, 1.4)
+	await espera(2.0)
+	Jogo.aviso(Progresso.TITULOS.get(cap, ""), Color(1, 1, 1), 44, 1.6)
+	await espera(1.8)
+	Jogo.bloqueado = false
+
+func espera(seg: float) -> void:
+	await get_tree().create_timer(seg if not testando else minf(seg, 0.1)).timeout
+
+# ------------------------------------------------------------------ gente
+## Visual rápido para moradores: cor da roupa, do cabelo e extras.
+static func visual(roupa: Color, cabelo: Color = Color(0.3, 0.2, 0.15), extras: Dictionary = {}) -> Dictionary:
+	var v := {"cor_roupa": roupa, "cor_cabelo": cabelo, "cor_detalhe": roupa.darkened(0.3)}
+	v.merge(extras, true)
+	return v
+
+func npc(nome: String, cfg: Dictionary, pos: Vector3, yaw: float = 0.0, falas: Array = []) -> Npc:
+	var n := Npc.new()
+	n.nome = nome
+	n.cfg = cfg
+	n.position = pos
+	n.virado = yaw
+	n.falas = falas
+	mundo.add_child(n)
+	livre(pos, 2.0)
+	return n
+
+## Espera o jogador falar com o npc (com marcador em cima dele).
+func falar_com(n: Npc, objetivo_txt: String = "") -> void:
+	if objetivo_txt != "":
+		Jogo.objetivo(objetivo_txt)
+	marcar(n.global_position)
+	var sinal := [false]
+	var antiga: Callable = n.acao
+	n.conversavel = true
+	if not n.is_in_group("interagivel"):
+		n.add_to_group("interagivel")
+	n.acao = func(): sinal[0] = true
+	if testando:
+		sinal[0] = true
+	while not sinal[0]:
+		await get_tree().create_timer(0.1).timeout
+	n.acao = antiga
+	desmarcar()
+
+## Lojinha: mercador que abre o menu de compra.
+func mercador(nome: String, cfg: Dictionary, pos: Vector3, yaw: float, itens: Array, fala_inicial: String = "") -> Npc:
+	var n := npc(nome, cfg, pos, yaw)
+	n.acao = func():
+		if fala_inicial != "":
+			await Dialogo.falar([L(nome, fala_inicial)])
+		Menu.abrir_loja(nome, itens)
+	return n
+
+## Pousada / fogueira: descansar passa o dia (a Lira recupera a magia) e salva.
+func pousada(nome: String, cfg: Dictionary, pos: Vector3, yaw: float, preco: int = 10) -> Npc:
+	var n := npc(nome, cfg, pos, yaw)
+	n.acao = func():
+		var r: int = await Menu.escolha("Descansar até amanhã por %d moedas?" % preco, ["Descansar", "Agora não"])
+		if r == 0:
+			if Jogo.moedas < preco:
+				await Dialogo.falar([L(nome, "Sem moedas, sem cama. Regra da casa.")])
+				return
+			Jogo.ganhar_moedas(-preco)
+			await dormir()
+	return n
+
+func dormir() -> void:
+	Jogo.bloqueado = true
+	await Jogo.escurecer(0.6)
+	Progresso.descansar()
+	Jogo.aviso("Dia %d" % Progresso.dia, Color(1, 0.95, 0.8), 52, 1.2)
+	await espera(1.0)
+	await Jogo.clarear(0.6)
+	Jogo.bloqueado = false
+
+## Placa de viagem: abre o mapa.
+func placa_viagem(pos: Vector3, yaw: float = 0.0) -> void:
+	C.cilindro(mundo, 0.1, 0.1, 2.2, pos + Vector3(0, 1.1, 0), Color(0.5, 0.35, 0.22), 0.02)
+	C.caixa(mundo, Vector3(1.6, 0.7, 0.1), pos + Vector3(0, 2.0, 0), Color(0.68, 0.5, 0.3), yaw, 0.02)
+	C.placa(mundo, "VIAGEM", pos + Vector3(0, 2.0, 0.07).rotated(Vector3.UP, yaw), yaw, 40)
+	var n := Npc.new()
+	n.nome = "Placa"
+	n.cfg = {}
+	n.position = pos
+	mundo.add_child(n)
+	n.modelo.visible = false
+	n.set("texto_override", "[E] Abrir o mapa de viagem")
+	n.acao = func(): Menu.abrir(4)
+
+# ------------------------------------------------------------------ objetivos
+## Coluna de luz no destino da missão.
+func marcar(pos: Vector3) -> void:
+	desmarcar()
+	_marcador = Node3D.new()
+	mundo.add_child(_marcador)
+	_marcador.global_position = Vector3(pos.x, 0.0, pos.z)
+	var c := CylinderMesh.new()
+	c.top_radius = 0.35
+	c.bottom_radius = 0.6
+	c.height = 40.0
+	var mi := MeshInstance3D.new()
+	mi.mesh = c
+	var m := Efeitos._mat_brilho(Color(1.0, 0.85, 0.35, 0.22))
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mi.material_override = m
+	mi.position.y = 20.0
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_marcador.add_child(mi)
+
+func desmarcar() -> void:
+	if _marcador and is_instance_valid(_marcador):
+		_marcador.queue_free()
+	_marcador = null
+
+## Espera o jogador chegar perto de pos.
+func ir_ate(pos: Vector3, objetivo_txt: String = "", raio: float = 4.0) -> void:
+	if objetivo_txt != "":
+		Jogo.objetivo(objetivo_txt)
+	marcar(pos)
+	if testando:
+		jogador.call("teleportar", pos + Vector3(0, 0.3, 0), 0.0)
+		await get_tree().create_timer(0.1).timeout
+	while jogador.global_position.distance_to(pos) > raio:
+		await get_tree().create_timer(0.15).timeout
+	desmarcar()
+
+# ------------------------------------------------------------------ luta
+func inimigo(tipo: String, pos: Vector3, nv: int = -1) -> Node3D:
+	var e := Inimigo.new()
+	e.tipo = tipo
+	e.nivel = nv if nv > 0 else nivel_inimigo()
+	e.position = pos + Vector3(0, 0.4, 0)
+	mundo.add_child(e)
+	return e
+
+## Um bando em volta de um ponto.
+func bando(tipos: Array, n: int, centro: Vector3, raio: float = 6.0) -> Array:
+	var lista := []
+	for i in range(n):
+		var a := TAU * i / float(n) + randf_range(-0.3, 0.3)
+		lista.append(inimigo(tipos[i % tipos.size()], centro + Vector3(cos(a), 0, sin(a)) * randf_range(raio * 0.5, raio)))
+	return lista
+
+## Luta até todos caírem.
+func derrotar(lista: Array, objetivo_txt: String = "") -> void:
+	if objetivo_txt != "":
+		Jogo.objetivo(objetivo_txt)
+	Jogo.combate = true
+	if testando:
+		await get_tree().create_timer(0.4).timeout
+		for e in lista:
+			if is_instance_valid(e) and not bool(e.get("morto")):
+				e.call("receber_dano", 99999.0, false)
+	while true:
+		var vivos := 0
+		for e in lista:
+			if is_instance_valid(e) and not bool(e.get("morto")):
+				vivos += 1
+		if vivos == 0:
+			break
+		await get_tree().create_timer(0.3).timeout
+	Jogo.combate = false
+
+## Luta de chefe: espera ele cair.
+func lutar_chefe(ch: Node3D, objetivo_txt: String) -> void:
+	Jogo.objetivo(objetivo_txt)
+	Jogo.combate = true
+	if jogador.get("alvo_travado") == null:
+		jogador.set("alvo_travado", ch)
+	if testando:
+		await get_tree().create_timer(1.5).timeout
+		await ch.call("forcar_vitoria")
+	while not bool(ch.get("morto")):
+		await get_tree().create_timer(0.3).timeout
+	Jogo.combate = false
+	await get_tree().create_timer(1.5).timeout
+	Jogo.remover_vida(String(ch.get("nome")))
+
+# ------------------------------------------------------------------ coletar
+## Coisas brilhando no chão para pegar. Devolve quando pegou todas.
+func coletar(posicoes: Array, rotulo: String, objetivo_txt: String = "", item: String = "", cor: Color = Color(1, 0.9, 0.4)) -> void:
+	var faltam := [posicoes.size()]
+	for p in posicoes:
+		_coletavel(p, rotulo, item, cor, faltam, posicoes.size(), objetivo_txt)
+	if objetivo_txt != "":
+		Jogo.objetivo("%s (0/%d)" % [objetivo_txt, posicoes.size()])
+	if testando:
+		for p in posicoes:
+			jogador.call("teleportar", p + Vector3(0, 0.3, 0), 0.0)
+			await get_tree().create_timer(0.15).timeout
+	while faltam[0] > 0:
+		await get_tree().create_timer(0.2).timeout
+
+func _coletavel(pos: Vector3, rotulo: String, item: String, cor: Color, faltam: Array, total: int, objetivo_txt: String) -> void:
+	var a := Area3D.new()
+	a.collision_mask = 1
+	var col := CollisionShape3D.new()
+	var s := SphereShape3D.new()
+	s.radius = 1.2
+	col.shape = s
+	a.add_child(col)
+	var l := Label3D.new()
+	l.text = "✦"
+	l.font_size = 120
+	l.pixel_size = 0.005
+	l.modulate = cor
+	l.outline_size = 14
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.position.y = 0.8
+	a.add_child(l)
+	var tw := l.create_tween().set_loops()
+	tw.tween_property(l, "position:y", 1.1, 0.6).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(l, "position:y", 0.8, 0.6).set_trans(Tween.TRANS_SINE)
+	mundo.add_child(a)
+	a.global_position = pos
+	a.body_entered.connect(func(corpo):
+		if corpo == jogador and is_instance_valid(a):
+			a.queue_free()
+			faltam[0] -= 1
+			if item != "":
+				Progresso.dar_item(item)
+			else:
+				Jogo.toast("Pegou: " + rotulo, Color(1, 0.95, 0.7))
+			if objetivo_txt != "":
+				Jogo.objetivo("%s (%d/%d)" % [objetivo_txt, total - faltam[0], total]))
+
+# ------------------------------------------------------------------ missões secundárias
+var _secundarias: Array = []
+
+## Missão secundária de um morador: começa quando o jogador fala com ele e roda sozinha
+## (tarefa é uma função com await que termina quando a missão acaba).
+func secundaria(n: Npc, id: String, titulo: String, objetivo_txt: String, fala_inicio: Array, tarefa: Callable) -> void:
+	_secundarias.append([n, id])
+	n.acao = func():
+		if Progresso.feita(_id(id)):
+			await Dialogo.falar([L(n.nome, "Obrigado de novo, Herói!")])
+			return
+		if Progresso.ativa(_id(id)):
+			await Dialogo.falar([L(n.nome, "E aí? " + objetivo_txt)])
+			return
+		await Dialogo.falar(fala_inicio)
+		Progresso.missao(_id(id), titulo, objetivo_txt, false)
+		await tarefa.call()
+
+## No teste: roda todas as secundárias do capítulo.
+func _testar_secundarias() -> void:
+	for par in _secundarias:
+		var n: Npc = par[0]
+		print("TESTE CAP %d: secundária %s" % [cap, par[1]])
+		await n.acao.call()
+		print("TESTE CAP %d: secundária %s feita: %s" % [cap, par[1], Progresso.feita(_id(par[1]))])
+
+# ------------------------------------------------------------------ fim
+func fim_capitulo(proximo: String = "") -> void:
+	Progresso.concluir(_id("principal"), 150 + cap * 30, 40 + cap * 15)
+	Progresso.concluir_capitulo(cap)
+	Jogo.aviso("FIM DO CAPÍTULO %d" % cap, Color(1, 0.86, 0.45), 72, 3.0)
+	await espera(3.5)
+	if proximo != "":
+		Jogo.objetivo(proximo)
+	else:
+		Jogo.objetivo("Abra o mapa (Esc → Mapa) e escolha o próximo reino.")
+
+func _id(sufixo: String) -> String:
+	return "cap%d_%s" % [cap, sufixo]
+
+## Missão principal do capítulo (uma só, com o objetivo atualizado a cada passo).
+func principal(objetivo_txt: String) -> void:
+	if not Progresso.missoes.has(_id("principal")):
+		Progresso.missao(_id("principal"), "Cap. %d — %s" % [cap, Progresso.TITULOS.get(cap, "")], objetivo_txt, true, cap)
+	else:
+		Progresso.objetivo(_id("principal"), objetivo_txt)

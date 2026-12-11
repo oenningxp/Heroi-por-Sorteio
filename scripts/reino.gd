@@ -1,0 +1,137 @@
+extends Node3D
+## Cena genérica de reino: monta o céu, o chão, a vegetação e a vila a partir da config do capítulo,
+## põe o Dario e o grupo, e entrega a história para o script do capítulo
+## (res://scripts/capitulos/<reino>.gd).
+
+const C = preload("res://scripts/construtor.gd")
+const Jogador = preload("res://scripts/jogador.gd")
+const Decoracao = preload("res://scripts/decoracao.gd")
+const Grupo = preload("res://scripts/grupo.gd")
+const Modelos = preload("res://scripts/modelos.gd")
+const Toon = preload("res://scripts/toon.gd")
+
+var jogador: Jogador
+var grupo: Grupo
+var capitulo: Node
+var cfg: Dictionary
+var amb: Dictionary
+
+func _ready() -> void:
+	var caminho := "res://scripts/capitulos/%s.gd" % Progresso.reino
+	capitulo = (load(caminho) as GDScript).new()
+	capitulo.set("mundo", self)
+	cfg = capitulo.call("config")
+	Dialogo.modo_teste = Progresso.flags.has("teste_cap")
+	amb = C.ambiente(self)
+	_ceu()
+	C.chao(self, 700.0, cfg.get("chao", Color(0.42, 0.68, 0.34)))
+	_bordas()
+	if cfg.has("cidade"):
+		_vila()
+	jogador = Jogador.new()
+	var entrada: Vector3 = cfg.get("entrada", Vector3.ZERO)
+	jogador.position = (Progresso.chegada if Progresso.chegada != null else entrada) + Vector3(0, 0.3, 0)
+	add_child(jogador)
+	jogador._yaw = cfg.get("entrada_yaw", 0.0)
+	jogador.modelo.rotation.y = jogador._yaw
+	Jogo.ponto_seguro = entrada + Vector3(0, 0.3, 0)
+	grupo = Grupo.new()
+	add_child(grupo)
+	grupo.montar(self, jogador)
+	add_child(capitulo)
+	capitulo.call("preparar", jogador, grupo)
+	capitulo.call("montar")
+	_decorar()
+	Jogo.vida("Dario", jogador.vida, jogador.vida_max, Color(0.5, 0.85, 0.5))
+	Jogo.objetivo("")
+	capitulo.call("iniciar")
+
+func _ceu() -> void:
+	var ceu: ProceduralSkyMaterial = amb["ceu"]
+	var env: Environment = amb["env"]
+	var sol: DirectionalLight3D = amb["sol"]
+	ceu.sky_top_color = cfg.get("ceu_topo", ceu.sky_top_color)
+	ceu.sky_horizon_color = cfg.get("ceu_horizonte", ceu.sky_horizon_color)
+	ceu.ground_horizon_color = ceu.sky_horizon_color
+	ceu.ground_bottom_color = cfg.get("chao", Color(0.4, 0.5, 0.4)).darkened(0.2)
+	env.fog_light_color = cfg.get("neblina_cor", ceu.sky_horizon_color)
+	env.fog_density = cfg.get("neblina", 0.003)
+	env.ambient_light_energy = cfg.get("ambiente", 0.25)
+	env.ssao_enabled = false
+	env.adjustment_enabled = true
+	env.adjustment_saturation = cfg.get("saturacao", 1.12)
+	env.adjustment_contrast = 1.05
+	sol.light_color = cfg.get("sol_cor", Color(1.0, 0.94, 0.84))
+	sol.light_energy = cfg.get("sol_energia", 0.9)
+	sol.rotation_degrees = cfg.get("sol_angulo", Vector3(-48, -35, 0))
+
+## Montanhas ao longe e uma parede invisível no limite da área.
+func _bordas() -> void:
+	var raio: float = cfg.get("raio", 110.0)
+	var cor_morro: Color = cfg.get("morros", cfg.get("chao", Color(0.4, 0.55, 0.35)).darkened(0.25))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Progresso.reino)
+	for i in range(28):
+		var a := TAU * i / 28.0 + rng.randf_range(-0.05, 0.05)
+		var d := raio + rng.randf_range(12.0, 30.0)
+		var alt := rng.randf_range(25.0, 60.0) * float(cfg.get("altura_morros", 1.0))
+		var cone := CylinderMesh.new()
+		cone.top_radius = rng.randf_range(2.0, 6.0)
+		cone.bottom_radius = rng.randf_range(22.0, 34.0)
+		cone.height = alt
+		cone.radial_segments = 10
+		C.visual(self, cone, cor_morro.lerp(cfg.get("ceu_horizonte", Color.WHITE), rng.randf_range(0.0, 0.25)), Vector3(cos(a) * d, alt / 2.0 - 2.0, sin(a) * d), 0.0)
+	# parede invisível
+	for i in range(36):
+		var a := TAU * i / 36.0
+		C.colisao(self, Vector3(raio * TAU / 36.0 + 2.0, 12.0, 2.0), Vector3(cos(a) * raio, 6.0, sin(a) * raio), -a + PI / 2.0)
+
+## Vila: casas do kit em volta de uma praça.
+func _vila() -> void:
+	var centro: Vector3 = cfg["cidade"]
+	var n: int = cfg.get("casas", 7)
+	var raio: float = cfg.get("raio_cidade", 20.0)
+	var praca := C.piso(self, Vector2(raio * 1.4, raio * 1.4), centro + Vector3(0, 0.02, 0), cfg.get("piso", Color(0.62, 0.58, 0.52)))
+	C.calcada(praca, 0.33, cfg.get("piso_tom", Color(1.0, 0.96, 0.9)))
+	var opc: Dictionary = cfg.get("casa_opc", {})
+	var livre: Array = cfg.get("vila_livre", [])   # ângulos (rad) sem casa: entradas
+	for i in range(n):
+		var a := TAU * (i + 0.5) / n
+		var pular := false
+		for l in livre:
+			if absf(angle_difference(a, float(l))) < 0.45:
+				pular = true
+		if pular:
+			continue
+		var pos := centro + Vector3(cos(a), 0, sin(a)) * raio
+		var rot := C.direcao_para_yaw(centro - pos)
+		if C.casa_vila(self, pos, rot, 3 + (i % 2), 3, 1 + (1 if i % 3 == 0 else 0), 100 + i + hash(Progresso.reino) % 50, opc) == null:
+			C.predio(self, pos, rot, Vector3(6, 5, 6), cfg.get("parede", Color(0.9, 0.85, 0.75)), cfg.get("telhado", Color(0.6, 0.3, 0.25)))
+
+func _decorar() -> void:
+	var d := Decoracao.new()
+	d.alvo = jogador
+	add_child(d)
+	var raio: float = cfg.get("raio", 110.0)
+	var evitar: Array = capitulo.call("areas_livres")
+	if cfg.has("cidade"):
+		evitar.append([cfg["cidade"], float(cfg.get("raio_cidade", 20.0)) + 6.0])
+	evitar.append([cfg.get("entrada", Vector3.ZERO), 5.0])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Progresso.reino) + 3
+	if cfg.get("grama", true):
+		d.grama_e_flores([[Vector3.ZERO, 0.0, raio - 5.0, int(cfg.get("n_grama", 3500))]], evitar, 5)
+	var arvores: Array = cfg.get("arvores", ["CommonTree_1", "CommonTree_2", "CommonTree_3"])
+	if not arvores.is_empty():
+		var area := [[Vector3.ZERO, 0.0, raio - 4.0, int(cfg.get("n_arvores", 70))]]
+		d.objetos(arvores, Decoracao.pontos(area, evitar, rng), 0.8 * float(cfg.get("escala_arvores", 1.0)), 1.3 * float(cfg.get("escala_arvores", 1.0)), 0.6, 11)
+	var pedras: Array = cfg.get("pedras", ["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"])
+	if not pedras.is_empty():
+		d.objetos(pedras, Decoracao.pontos([[Vector3.ZERO, 0.0, raio - 4.0, int(cfg.get("n_pedras", 30))]], evitar, rng), 0.6, 1.2, 0.8, 12)
+	var miudos: Array = cfg.get("miudos", ["Fern_1", "Plant_1_Big", "Mushroom_Common"])
+	if not miudos.is_empty():
+		d.espalhar(miudos, Decoracao.pontos([[Vector3.ZERO, 0.0, raio - 4.0, int(cfg.get("n_miudos", 120))]], evitar, rng), 0.25, 0.5, 13)
+	if cfg.get("nuvens", true):
+		d.nuvens(14, 220.0)
+	if cfg.get("petalas", false):
+		d.petalas()

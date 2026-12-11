@@ -39,6 +39,7 @@ var jogador: Node3D = null
 var magia_estado := "bloqueada"
 var magia_t := 0.0
 var tempo_carga := 15.0
+var tempo_carga_base := 15.0
 var alvo_forcado = null            # Vector3 do tutorial; null = a Lira escolhe
 var _circulo: MeshInstance3D = null
 var _aviso_chao: MeshInstance3D = null
@@ -188,6 +189,8 @@ func carregar() -> void:
 		return
 	magia_estado = "carregando"
 	magia_t = 0.0
+	if alvo_forcado == null:
+		tempo_carga = tempo_carga_base * (0.7 if Progresso.tem("Lira", "carga_veloz") else 1.0)
 	_falou_meio = false
 	lira.parado = true
 	_circulo = Efeitos.circulo_magico(lira)
@@ -239,10 +242,11 @@ func lancar() -> void:
 	Jogo.piscar(Color(1, 1, 0.95), 0.6)
 	if jogador:
 		jogador.call("tremer", 1.0)
-	Efeitos.explosao(get_parent(), alvo, 22.0 if alvo_forcado != null else 14.0)
+	var raio := 20.0 if Progresso.tem("Lira", "cataclisma_maior") else 15.0
+	Efeitos.explosao(get_parent(), alvo, 22.0 if alvo_forcado != null else raio - 1.0)
 	for e in _inimigos():
 		var e3 := e as Node3D
-		if e3.global_position.distance_to(alvo) < 15.0:
+		if e3.global_position.distance_to(alvo) < raio:
 			var dano := 300.0 if e3.is_in_group("chefe") else 999.0
 			e3.call("receber_dano", dano, true)
 	alvo_forcado = null
@@ -274,8 +278,8 @@ func _hilda() -> void:
 		roncar()
 
 func roncar() -> void:
-	ronco_cd = 16.0
-	hilda.roncar(ronco_duracao)
+	ronco_cd = 11.0 if Progresso.tem("Hilda", "sono_leve") else 16.0
+	hilda.roncar(ronco_duracao + (3.0 if Progresso.tem("Hilda", "ronco_profundo") else 0.0))
 	Dialogo.tocar_rapida("HIL_P_005")
 	ronco_comecou.emit()
 	if not _ronco_usado:
@@ -306,6 +310,8 @@ func _dario_caiu() -> void:
 		Efeitos.cura(get_parent(), jogador.global_position)
 		await get_tree().create_timer(0.8).timeout
 		var preco := 10 + Jogo.nivel * 2
+		if Progresso.tem("Celestina", "ressurreicao_expressa"):
+			preco = int(preco / 2.0)
 		Jogo.fala_rapida("Celestina", "Ressurreição com desconto de colega: %d moedas." % preco)
 		Jogo.ganhar_moedas(-mini(preco, Jogo.moedas))
 		celestina.parado = false

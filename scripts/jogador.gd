@@ -128,6 +128,7 @@ func _ready() -> void:
 	camera.current = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_criar_marcador()
+	Progresso.aplicar_status.call_deferred()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -146,11 +147,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			_ignorar_mouse = 3
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	elif event.is_action_pressed("pausar"):
-		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		else:
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 # ------------------------------------------------------------------ comandos (o teste automático também usa)
 func comando_atacar() -> void:
@@ -191,6 +187,7 @@ func _physics_process(delta: float) -> void:
 		var g := gravidade * (mult_queda if velocity.y < 0.0 else 1.0)
 		velocity.y -= g * delta
 	_invulneravel -= delta
+	_regenerar(delta)
 	_buffer_ataque -= delta
 	_buffer_esquiva -= delta
 	_t_sem_lutar += delta
@@ -402,7 +399,7 @@ func _estado_carregar(delta: float, dir: Vector3) -> bool:
 	velocity.z = move_toward(velocity.z, dir.z * 1.2, 20.0 * delta)
 	if dir.length() > 0.1:
 		modelo.rotation.y = lerp_angle(modelo.rotation.y, atan2(-dir.x, -dir.z), 6.0 * delta)
-	_carga = minf(_carga + delta / TEMPO_CARGA, 1.0)
+	_carga = minf(_carga + delta / (TEMPO_CARGA * (0.6 if Progresso.tem("Dario", "carga_rapida") else 1.0)), 1.0)
 	modelo.brilho_lamina(0.25 + _carga * 0.75)
 	# tremidinha da espada carregando
 	modelo.position.x = sin(_t * 70.0) * 0.012 * _carga
@@ -447,7 +444,7 @@ func _rolar(dir: Vector3) -> void:
 		else:
 			_dir_rolar = frente()
 	modelo.rotation.y = atan2(-_dir_rolar.x, -_dir_rolar.z)
-	_invulneravel = 0.42
+	_invulneravel = 0.55 if Progresso.tem("Dario", "rolamento_agil") else 0.42
 	if modelo.acao("rolar", ROLAR_VEL, 0.04) <= 0.0:
 		_dur = 0.5
 	Efeitos.poeira(get_parent(), global_position, 6)
@@ -498,7 +495,11 @@ func _acertar(g: Dictionary) -> void:
 		if d.length() > 0.5 and f.dot(d.normalized()) < cone:
 			continue
 		var critico := _critico_garantido or randf() < chance_critico
-		var dano: float = float(g["dano"]) * _mult_dano * (2.0 if critico else 1.0)
+		var dano: float = float(g["dano"]) * _mult_dano * (2.0 if critico else 1.0) * Progresso.mult_dano()
+		if _golpe.begins_with("leve") and Progresso.tem("Dario", "corte_duplo"):
+			dano *= 1.15
+		if _golpe == "estocada" and Progresso.tem("Dario", "estocada_relampago"):
+			dano *= 1.3
 		var empurra: Vector3 = (d.normalized() if d.length() > 0.1 else f) * float(g["empurrao"])
 		e3.call("receber_dano", dano, critico, empurra, pesado)
 		acertos += 1
@@ -717,6 +718,7 @@ func receber_dano(qtd: float, origem: Node3D = null) -> void:
 		Efeitos.numero(get_parent(), global_position + Vector3(0, 1.8, 0), "ERROU!", Color(0.6, 1.0, 0.7), 56)
 		_invulneravel = 0.3
 		return
+	qtd *= Progresso.mult_defesa()
 	vida = max(vida - qtd, 0.0)
 	_invulneravel = 0.6
 	_t_sem_lutar = 0.0
@@ -747,6 +749,17 @@ func receber_dano(qtd: float, origem: Node3D = null) -> void:
 		var forte := qtd >= 10.0
 		var d := modelo.acao("recuo" if forte else "dano", 1.3, 0.04)
 		_dur = minf(d, 0.55) if d > 0.0 else 0.3
+
+## Primeiros Socorros: fora de luta, a vida volta aos poucos.
+var _t_regen := 0.0
+func _regenerar(delta: float) -> void:
+	if morto or Jogo.combate or vida >= vida_max or not Progresso.tem("Dario", "primeiros_socorros"):
+		return
+	vida = minf(vida + 3.0 * delta, vida_max)
+	_t_regen += delta
+	if _t_regen > 0.5:
+		_t_regen = 0.0
+		Jogo.vida("Dario", vida, vida_max, Color(0.5, 0.85, 0.5))
 
 func curar(qtd: float) -> void:
 	vida = min(vida + qtd, vida_max)

@@ -53,7 +53,8 @@ static func L(quem: String, texto: String, id: String = "") -> Dictionary:
 
 func _ready() -> void:
 	_teste = "teste" in OS.get_cmdline_user_args()
-	Dialogo.modo_teste = _teste
+	Dialogo.modo_teste = _teste or Progresso.flags.has("teste_cap")
+	Progresso.reino = "pedraluz"
 	_amb = C.ambiente(self)
 	C.chao(self, 400.0, Color(0.42, 0.68, 0.34))
 	_cidade()
@@ -63,7 +64,7 @@ func _ready() -> void:
 	_treino()
 	_campos()
 	jogador = Jogador.new()
-	jogador.position = Vector3(4, 0.2, 9)
+	jogador.position = Progresso.chegada if Progresso.chegada != null else Vector3(4, 0.2, 9)
 	add_child(jogador)
 	grupo = Grupo.new()
 	add_child(grupo)
@@ -73,7 +74,9 @@ func _ready() -> void:
 	Jogo.ponto_seguro = Vector3(4, 0.2, 9)
 	_decorar()
 	Jogo.vida("Dario", jogador.vida, jogador.vida_max, Color(0.5, 0.85, 0.5))
-	if _teste:
+	if Jogo.etapa >= 10:
+		_pos_prologo()
+	elif _teste:
 		_rodar_teste()
 	else:
 		_historia()
@@ -905,6 +908,9 @@ func _cena_acampamento() -> void:
 	hilda.modelo.dormindo = false
 	grupo.novo_dia()
 	Jogo.etapa = 10
+	_hub()
+	Progresso.missao("viagem", "Os cinco reinos", "Abra o mapa (Esc → Mapa) e escolha um dos cinco reinos livres", true, 0)
+	Progresso.salvar(0)
 	Jogo.objetivo("Prólogo concluído! Explore à vontade.")
 	Jogo.bloqueado = false
 	print("TESTE: prologo concluido")
@@ -925,6 +931,43 @@ func _coruja() -> Node3D:
 	carta.size = Vector3(0.35, 0.03, 0.25)
 	C.visual(c, carta, Color(0.96, 0.92, 0.8), Vector3(0, -0.4, 0), 0.01)
 	return c
+
+# ------------------------------------------------------------------ depois do prólogo
+## Voltou para Pedraluz (ou carregou um save): grupo pronto, cidade com loja, pousada e placa de viagem.
+func _pos_prologo() -> void:
+	grupo.montar(self, jogador)
+	_hub()
+	if Progresso.flags.get("epilogo", "") != "" or (Progresso.cap_feito(10) and Progresso.cap_feito(11)):
+		_capitulo_aqui("epilogo")
+	elif Progresso.cap_feito(1) and Progresso.cap_feito(2) and Progresso.cap_feito(3) and Progresso.cap_feito(4) and Progresso.cap_feito(5) and not Progresso.cap_feito(6):
+		_capitulo_aqui("cap6")
+	else:
+		Jogo.objetivo("Abra o mapa (Esc → Mapa) e escolha para onde ir.")
+
+var _hub_feito := false
+func _hub() -> void:
+	if _hub_feito:
+		return
+	_hub_feito = true
+	var Cap = load("res://scripts/capitulo.gd")
+	var aux: Node = Cap.new()
+	aux.mundo = self
+	add_child(aux)
+	aux.preparar(jogador, grupo)
+	aux.mercador("Mercadora Dalva", {"cor_roupa": Color(0.55, 0.4, 0.6), "cor_cabelo": Color(0.6, 0.35, 0.2), "acessorios": ["coque"]}, Vector3(-9, 0, -4), PI / 2.0,
+		["pocao", "pao", "espada_ferro", "gibao", "trevo"], "Preços justos! Mais ou menos justos. Justos pra mim.")
+	aux.pousada("Taverneiro", {"cor_roupa": Color(0.7, 0.55, 0.35), "cor_cabelo": Color(0.25, 0.18, 0.12)}, TAVERNA + Vector3(-9, 0, 2), PI / 2.0, 8)
+	aux.placa_viagem(Vector3(6, 0, 12), PI)
+
+## Capítulo que acontece em Pedraluz (cap. 6 e o epílogo).
+func _capitulo_aqui(qual: String) -> void:
+	var cap: Node = (load("res://scripts/capitulos/pedraluz.gd") as GDScript).new()
+	cap.mundo = self
+	cap.set("modo", qual)
+	add_child(cap)
+	cap.preparar(jogador, grupo)
+	cap.montar()
+	cap.iniciar()
 
 # ------------------------------------------------------------------ habilidades do grupo
 func _process(_delta: float) -> void:
@@ -1002,7 +1045,7 @@ func _rodar_teste() -> void:
 	for k in range(4):
 		bando.append(_novo_inimigo("lobo", jogador.global_position + Vector3(8 + k, 0.5, 6)))
 	Jogo.combate = true
-	grupo.tempo_carga = 1.5
+	grupo.tempo_carga_base = 1.5
 	var tl := 0.0
 	while grupo.magia_estado != "usada" and tl < 8.0:
 		await get_tree().create_timer(0.2).timeout

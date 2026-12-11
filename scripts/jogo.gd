@@ -203,6 +203,12 @@ func vida(nome: String, atual: float, maximo: float, cor: Color = Color(0.45, 0.
 	barra.max_value = maximo
 	barra.value = atual
 
+## Tira uma barra de vida do canto (ex.: chefe derrotado).
+func remover_vida(nome: String) -> void:
+	if _vidas.has(nome):
+		(_vidas[nome] as Control).get_parent().queue_free()
+		_vidas.erase(nome)
+
 func habilidades(texto: String) -> void:
 	_habilidades.text = texto
 

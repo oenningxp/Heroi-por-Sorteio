@@ -42,7 +42,11 @@ func _ready() -> void:
 	if conversavel:
 		add_to_group("interagivel")
 
+var texto_override := ""
+
 func texto_prompt() -> String:
+	if texto_override != "":
+		return texto_override
 	return "[E] Falar com " + nome
 
 func interagir() -> void:
@@ -118,16 +122,20 @@ func _curar_grupo() -> void:
 	if _cd > 0.0 or not Jogo.pode_controlar():
 		return
 	var j: Node3D = Jogo.jogador
+	var forca := 1.5 if Progresso.tem("Celestina", "cura_maior") else 1.0
+	var espera := 4.9 if Progresso.tem("Celestina", "bencao_rapida") else 7.0
 	if j and not bool(j.get("morto")) and float(j.get("vida")) < float(j.get("vida_max")) * 0.55:
-		_cd = 7.0
-		j.call("curar", 40.0)
+		_cd = espera
+		modelo.magia()
+		j.call("curar", 40.0 * forca + 4.0 * Jogo.nivel)
 		Jogo.ganhar_moedas(-2)
 		Jogo.fala_rapida("Celestina", "Luz sagrada, cure este pobre coitado! ...São duas moedas.", "CEL_P_007")
 		return
 	var h: Node3D = Jogo.tanque
 	if h and float(h.get("vida")) < float(h.get("vida_max")) * 0.4:
-		_cd = 7.0
-		h.call("curar", 80.0)
+		_cd = espera
+		modelo.magia()
+		h.call("curar", 80.0 * forca)
 		Jogo.ganhar_moedas(-2)
 		Jogo.fala_rapida("Celestina", "Cura de armadura amassada: duas moedas.")
 
@@ -161,7 +169,7 @@ func _maga() -> void:
 		_cd = 2.2
 		olhar_para(e.global_position)
 		modelo.golpe()
-		e.call("receber_dano", 4.0, false)
+		e.call("receber_dano", 12.0 if Progresso.tem("Lira", "cajadada_arcana") else 4.0, false)
 
 func roncar(tempo: float) -> void:
 	roncando = tempo
