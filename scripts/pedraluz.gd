@@ -52,6 +52,7 @@ static func L(quem: String, texto: String, id: String = "") -> Dictionary:
 	return {"quem": quem, "texto": texto, "id": id}
 
 func _ready() -> void:
+	Jogo.visible = true
 	_teste = "teste" in OS.get_cmdline_user_args()
 	Dialogo.modo_teste = _teste or Progresso.flags.has("teste_cap")
 	Progresso.reino = "pedraluz"

@@ -19,6 +19,7 @@ var cfg: Dictionary
 var amb: Dictionary
 
 func _ready() -> void:
+	Jogo.visible = true
 	var caminho := "res://scripts/capitulos/%s.gd" % Progresso.reino
 	capitulo = (load(caminho) as GDScript).new()
 	capitulo.set("mundo", self)

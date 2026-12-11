@@ -5,7 +5,9 @@ extends Control
 const PAPEL := Color(0.96, 0.91, 0.76)
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	size = get_viewport_rect().size
+	Jogo.visible = false   # sem HUD (moedas, objetivo) na tela inicial
 	var args := OS.get_cmdline_user_args()
 	for a in args:
 		if a.begins_with("teste_cap="):
