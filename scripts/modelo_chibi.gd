@@ -432,6 +432,16 @@ func _montar_modelo() -> bool:
 		_acessorios()
 	return true
 
+## Gesto de magia (cura, reza). Volta sozinho para o normal.
+func magia() -> void:
+	var d := acao("magia", 1.2, 0.1)
+	if d > 0.0:
+		get_tree().create_timer(d).timeout.connect(func():
+			if _acao == "magia":
+				soltar_acao())
+	else:
+		golpe()
+
 ## Animação de ataque (balança o braço direito).
 func golpe() -> void:
 	_golpe = 0.55 if _vrm else 0.28

@@ -74,6 +74,8 @@ func _physics_process(delta: float) -> void:
 		_curar_grupo()
 	if papel == "tanque":
 		_tanque(delta)
+	if papel == "maga":
+		_maga()
 	if roncando > 0.0 or parado:
 		modelo.andando = 0.0
 		return
@@ -149,6 +151,17 @@ func _tanque(delta: float) -> void:
 			_cd = 1.4
 			modelo.golpe()
 			e.call("receber_dano", 8.0, false)
+
+## Lira sem magia: dá cajadada em quem chegar perto (fraquinha).
+func _maga() -> void:
+	if _cd > 0.0 or not Jogo.combate or parado or not Jogo.pode_controlar():
+		return
+	var e := _inimigo_mais_perto(2.2)
+	if e:
+		_cd = 2.2
+		olhar_para(e.global_position)
+		modelo.golpe()
+		e.call("receber_dano", 4.0, false)
 
 func roncar(tempo: float) -> void:
 	roncando = tempo

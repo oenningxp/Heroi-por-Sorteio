@@ -11,8 +11,6 @@ func _ready() -> void:
 	_acao("interagir", [KEY_E, KEY_F], [JOY_BUTTON_Y], [])
 	_acao("atacar", [KEY_J], [JOY_BUTTON_X], [], [MOUSE_BUTTON_LEFT])
 	_acao("esquivar", [KEY_K], [JOY_BUTTON_B], [], [MOUSE_BUTTON_RIGHT])
-	_acao("magia_lira", [KEY_Q], [JOY_BUTTON_LEFT_SHOULDER], [])
-	_acao("ronco_hilda", [KEY_R], [JOY_BUTTON_RIGHT_SHOULDER], [])
 	_acao("travar_alvo", [KEY_TAB], [JOY_BUTTON_RIGHT_STICK], [], [MOUSE_BUTTON_MIDDLE])
 	_acao("camera_esquerda", [], [], [[JOY_AXIS_RIGHT_X, -1.0]])
 	_acao("camera_direita", [], [], [[JOY_AXIS_RIGHT_X, 1.0]])

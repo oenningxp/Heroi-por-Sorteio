@@ -10,6 +10,7 @@ const Efeitos = preload("res://scripts/efeitos.gd")
 const Toon = preload("res://scripts/toon.gd")
 const Decoracao = preload("res://scripts/decoracao.gd")
 const Boneco = preload("res://scripts/boneco.gd")
+const Grupo = preload("res://scripts/grupo.gd")
 
 const CAMPO := Vector3(-26, 0, 78)
 const TAVERNA := Vector3(22, 0, 75)
@@ -44,15 +45,8 @@ var colina: Node3D = null
 var _amb := {}
 var _teste := false
 
-# Cataclisma Estrelar (Lira): pronta / carregando / aguardando / usada
-var magia_estado := "bloqueada"
-var magia_t := 0.0
-var magia_tempo_carga := 30.0
-var _circulo: MeshInstance3D = null
-var _falou_meio_carga := false
-# Ronco (Hilda)
-var ronco_cd := 0.0
-var _ronco_usado := false
+## O grupo: as companheiras decidem sozinhas (cura, Cataclisma, ronco).
+var grupo: Grupo
 
 static func L(quem: String, texto: String, id: String = "") -> Dictionary:
 	return {"quem": quem, "texto": texto, "id": id}
@@ -71,7 +65,12 @@ func _ready() -> void:
 	jogador = Jogador.new()
 	jogador.position = Vector3(4, 0.2, 9)
 	add_child(jogador)
-	jogador.caiu.connect(_dario_caiu)
+	grupo = Grupo.new()
+	add_child(grupo)
+	grupo.jogador = jogador
+	jogador.caiu.connect(grupo._dario_caiu)
+	grupo.cataclisma_lancado.connect(_cataclisma_caiu)
+	Jogo.ponto_seguro = Vector3(4, 0.2, 9)
 	_decorar()
 	Jogo.vida("Dario", jogador.vida, jogador.vida_max, Color(0.5, 0.85, 0.5))
 	if _teste:
@@ -467,6 +466,7 @@ func _cena_celestina() -> void:
 	Jogo.fechar_quadro(tabela)
 	Jogo.aviso("Celestina entrou no grupo!", Color(0.96, 0.8, 0.35), 48, 1.6)
 	celestina.entrar_no_grupo(jogador, 2.2)
+	grupo.registrar("Celestina", celestina)
 	Jogo.etapa = 4
 	Jogo.objetivo("Saia da cidade pelo Portão Sul")
 	Jogo.bloqueado = false
@@ -713,16 +713,21 @@ func _cena_lira() -> void:
 		L("Lira", "Um pequeno incidente na prova final. A ala leste da Academia não existe mais. A oeste está bem. Quase toda.", "LIR_P_003"),
 		L("Lira", "Meu poder é o mais devastador do reino, mas só posso usar uma vez por dia. Quer ver?", "LIR_P_004"),
 		L("Dario", "Aqui dentro, não!", "DAR_P_026"),
-		L("", "Cataclisma Estrelar: aperte [Q] / LB pra Lira começar a carregar (30 segundos). Quando ficar pronta, aperte de novo pra lançar onde a câmera mira. Se demorar mais de 10 segundos, ela solta sozinha!"),
+		L("Lira", "Lá fora, então! Tá vendo aquela colina? Ninguém mora nela. Ainda.", "LIR_P_013"),
+		L("", "A Lira decide sozinha quando usar o Cataclisma Estelar: ela carrega, marca o chão em vermelho e lança no maior grupo de inimigos. Depois fica muda até o dia seguinte."),
 	])
 	lira.entrar_no_grupo(jogador, 3.2)
-	lira.papel = "maga"
+	grupo.registrar("Lira", lira)
 	Jogo.aviso("Lira entrou no grupo!", Color(0.67, 0.63, 1.0), 48, 1.6)
-	magia_estado = "pronta"
-	magia_tempo_carga = 5.0   # no tutorial a gente pula os 30 segundos
 	Jogo.bloqueado = false
 	Jogo.etapa = 7
-	Jogo.objetivo("Mande a Lira carregar [Q] e mire o Cataclisma Estrelar na colina atrás da taverna")
+	Jogo.objetivo("Fique longe da colina atrás da taverna: a Lira vai mostrar o Cataclisma")
+	# no tutorial ela mira na colina e carrega rápido
+	grupo.tempo_carga = 5.0
+	grupo.alvo_forcado = Vector3(COLINA.x, 6.0, COLINA.z)
+	await get_tree().create_timer(1.0).timeout
+	grupo.carregar()
+	Jogo.fala_rapida("Dario", "Lira, espera, a gente nem combinou— ...tá bom, mira na colina!", "DAR_P_027")
 
 func _apos_cataclisma() -> void:
 	await get_tree().create_timer(2.6).timeout
@@ -735,7 +740,7 @@ func _apos_cataclisma() -> void:
 		L("Lira", "(só sons) HM! Hm-hm-hmmm!", "LIR_P_010"),
 		L("Dario", "Ninguém entendeu nada. Bem-vinda ao grupo.", "DAR_P_030"),
 	])
-	magia_tempo_carga = 30.0
+	grupo.tempo_carga = 15.0
 	Jogo.bloqueado = false
 	Jogo.etapa = 8
 	Jogo.objetivo("Vá ao Quartel de Pedraluz (oeste da estrada, depois dos campos)")
@@ -767,23 +772,20 @@ func _cena_hilda() -> void:
 		L("Hilda", "Acontece toda semana. Semana passada acordei de padeira. Fiz pão por três dias.", "HIL_P_004"),
 	])
 	hilda.entrar_no_grupo(jogador, 3.8)
-	hilda.papel = "tanque"
-	hilda.vida_max = 260.0
-	hilda.vida = 260.0
-	Jogo.tanque = hilda
-	Jogo.vida("Hilda", hilda.vida, hilda.vida_max, Color(0.95, 0.6, 0.4))
+	grupo.registrar("Hilda", hilda)
 	Jogo.aviso("Hilda entrou no grupo!", Color(0.96, 0.57, 0.39), 48, 1.6)
 	var lobos := []
 	for p in [QUARTEL + Vector3(12, 0.5, -3), QUARTEL + Vector3(12, 0.5, 3), QUARTEL + Vector3(15, 0.5, 0), QUARTEL + Vector3(16, 0.5, -5)]:
 		lobos.append(_novo_inimigo("lobo", p))
 	await Dialogo.falar([
 		L("", "Lobos invadem o pátio!"),
-		L("", "Ronco da Hilda: aperte [R] / RB. Ela cochila na hora e o ronco puxa todos os inimigos pra cima dela por 8 segundos."),
+		L("Hilda", "Muitos lobos... Ótimo. Vou tirar um cochilo bem no meio deles.", "HIL_P_010"),
+		L("", "Quando o grupo fica cercado, a Hilda cochila sozinha: o ronco puxa os inimigos pra cima dela por 8 segundos. Aproveite pra atacar pelas costas."),
 	])
-	ronco_cd = 0.0
+	grupo.ronco_cd = 0.0
 	Jogo.bloqueado = false
 	Jogo.combate = true
-	Jogo.objetivo("Use o ronco da Hilda [R] e derrote os lobos")
+	Jogo.objetivo("Derrote os lobos (a Hilda ronca sozinha e segura eles)")
 	await _esperar_todos(lobos)
 	Jogo.combate = false
 	await get_tree().create_timer(1.0).timeout
@@ -901,6 +903,7 @@ func _cena_acampamento() -> void:
 	for membro in [celestina, lira, hilda]:
 		membro.parado = false
 	hilda.modelo.dormindo = false
+	grupo.novo_dia()
 	Jogo.etapa = 10
 	Jogo.objetivo("Prólogo concluído! Explore à vontade.")
 	Jogo.bloqueado = false
@@ -924,84 +927,11 @@ func _coruja() -> Node3D:
 	return c
 
 # ------------------------------------------------------------------ habilidades do grupo
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	_checar_celestina()
-	ronco_cd -= delta
-	_magia(delta)
-	_ronco()
-	_mostrar_habilidades()
 
-func _mira() -> Vector3:
-	var cam := jogador.camera
-	var de := cam.global_position
-	var ate := de + (-cam.global_transform.basis.z) * 90.0
-	var q := PhysicsRayQueryParameters3D.create(de, ate)
-	q.exclude = [jogador.get_rid()]
-	var r := get_world_3d().direct_space_state.intersect_ray(q)
-	if r.is_empty():
-		return jogador.global_position + jogador.frente() * 15.0
-	return r["position"]
-
-func _magia(delta: float) -> void:
-	if lira == null:
-		return
-	var apertou := Jogo.pode_controlar() and Input.is_action_just_pressed("magia_lira")
-	match magia_estado:
-		"pronta":
-			if apertou:
-				comecar_magia()
-		"carregando":
-			magia_t += delta
-			if _circulo:
-				_circulo.rotation.y += delta * 2.0
-				_circulo.scale = Vector3.ONE * (1.0 + 0.25 * magia_t / magia_tempo_carga)
-			if not _falou_meio_carga and magia_t > magia_tempo_carga * 0.5:
-				_falou_meio_carga = true
-				Jogo.fala_rapida("Lira", "Ainda não tá pronta! Para de olhar pra mim!", "LIR_P_006")
-			if magia_t >= magia_tempo_carga:
-				magia_estado = "aguardando"
-				magia_t = 0.0
-				Jogo.fala_rapida("Lira", "Pronta! Manda logo, não consigo segurar muito!", "LIR_P_007")
-		"aguardando":
-			magia_t += delta
-			if _circulo:
-				_circulo.rotation.y += delta * 6.0
-			if apertou:
-				Jogo.fala_rapida("Dario", "Agora!", "DAR_P_028")
-				lancar_magia()
-			elif magia_t >= 10.0:
-				Jogo.fala_rapida("Lira", "Não aguento mais segurar!")
-				lancar_magia()
-
-func comecar_magia() -> void:
-	magia_estado = "carregando"
-	magia_t = 0.0
-	_falou_meio_carga = false
-	lira.parado = true
-	_circulo = Efeitos.circulo_magico(lira)
-	Jogo.fala_rapida("Dario", "Lira, começa a carregar! Mira naquela colina vazia!" if Jogo.etapa == 7 else "Lira, carrega o Cataclisma!", "DAR_P_027" if Jogo.etapa == 7 else "")
-	Jogo.fala_rapida("Lira", "Ó forças primordiais, rasguem o céu e ouçam o meu chamado!", "LIR_P_005")
-	if Jogo.etapa == 7:
-		Jogo.toast("(30 segundos depois...)", Color(0.85, 0.82, 0.95))
-
-func lancar_magia() -> void:
-	magia_estado = "usada"
-	var alvo := _mira()
-	if Jogo.etapa == 7:
-		alvo = Vector3(COLINA.x, 6.0, COLINA.z)
-	Jogo.aviso("CATACLISMA ESTRELAR!", Color(1, 0.94, 0.6), 76, 1.4)
-	Dialogo.tocar_rapida("LIR_P_008")
-	if _circulo:
-		_circulo.queue_free()
-		_circulo = null
-	lira.parado = false
-	Jogo.piscar(Color(1, 1, 0.95), 0.6)
-	jogador.tremer(1.0)
-	Efeitos.explosao(self, alvo, 22.0 if Jogo.etapa == 7 else 14.0)
-	for e in get_tree().get_nodes_in_group("inimigo"):
-		var e3 := e as Node3D
-		if e3.global_position.distance_to(alvo) < 15.0:
-			e3.call("receber_dano", 999.0, true)
+## O Cataclisma caiu: no tutorial, some com a colina.
+func _cataclisma_caiu(_alvo: Vector3) -> void:
 	if Jogo.etapa == 7 and colina:
 		var tw := create_tween()
 		tw.tween_interval(0.4)
@@ -1010,50 +940,6 @@ func lancar_magia() -> void:
 		C.disco(self, 14.0, Vector3(COLINA.x, 0.0, COLINA.z), Color(0.36, 0.28, 0.22))
 		Jogo.etapa = 71
 		_apos_cataclisma()
-
-func _ronco() -> void:
-	if hilda == null or hilda.papel != "tanque":
-		return
-	if Jogo.pode_controlar() and Input.is_action_just_pressed("ronco_hilda"):
-		if ronco_cd > 0.0:
-			Jogo.toast("Hilda ainda está acordando... (%ds)" % int(ceil(ronco_cd)), Color(0.96, 0.57, 0.39))
-			return
-		ronco_cd = 15.0
-		if not _ronco_usado:
-			Jogo.fala_rapida("Dario", "Hilda, segura eles!", "DAR_P_034")
-		hilda.roncar(8.0)
-		Dialogo.tocar_rapida("HIL_P_005")
-		if not _ronco_usado:
-			_ronco_usado = true
-			await get_tree().create_timer(1.6).timeout
-			Jogo.fala_rapida("Dario", "Ela dormiu... e os lobos foram todos pra cima dela?!", "DAR_P_035")
-			await get_tree().create_timer(2.0).timeout
-			Jogo.fala_rapida("Hilda", "Mais cinco minutinhos, mãe...", "HIL_P_006")
-
-func _mostrar_habilidades() -> void:
-	var partes := []
-	if lira:
-		match magia_estado:
-			"pronta": partes.append("[Q] Lira: Cataclisma Estrelar PRONTO")
-			"carregando": partes.append("[Q] Lira: carregando... %ds" % int(ceil(magia_tempo_carga - magia_t)))
-			"aguardando": partes.append("[Q] LANÇAR AGORA! (%ds)" % int(ceil(10.0 - magia_t)))
-			"usada": partes.append("[Q] Lira: sem mana (só amanhã)")
-	if hilda and hilda.papel == "tanque":
-		if hilda.roncando > 0.0:
-			partes.append("[R] Hilda: RONCANDO (%ds)" % int(ceil(hilda.roncando)))
-		elif ronco_cd > 0.0:
-			partes.append("[R] Hilda: %ds" % int(ceil(ronco_cd)))
-		else:
-			partes.append("[R] Hilda: Ronco PRONTO")
-	Jogo.habilidades("     ".join(partes))
-
-# ------------------------------------------------------------------ quando o Dario cai
-func _dario_caiu() -> void:
-	await get_tree().create_timer(1.2).timeout
-	if celestina and celestina.seguir:
-		Jogo.fala_rapida("Celestina", "Ressurreição com desconto de colega: dez moedas.")
-		Jogo.ganhar_moedas(-10)
-	jogador.reviver()
 
 # ================================================================== modo de teste automático
 func _rodar_teste() -> void:
@@ -1089,10 +975,6 @@ func _rodar_teste() -> void:
 	while Jogo.etapa != 7:
 		await get_tree().create_timer(0.3).timeout
 	print("TESTE: lira entrou")
-	comecar_magia()
-	while magia_estado != "aguardando":
-		await get_tree().create_timer(0.3).timeout
-	lancar_magia()
 	while Jogo.etapa != 8:
 		await get_tree().create_timer(0.3).timeout
 	print("TESTE: cataclisma ok, colina removida ", not is_instance_valid(colina))
@@ -1100,7 +982,11 @@ func _rodar_teste() -> void:
 	while not Jogo.combate:
 		await get_tree().create_timer(0.3).timeout
 	print("TESTE: hilda entrou, lobos: ", get_tree().get_nodes_in_group("inimigo").size())
-	hilda.roncar(8.0)
+	var t_ronco := 0.0
+	while hilda.roncando <= 0.0 and t_ronco < 6.0:
+		await get_tree().create_timer(0.2).timeout
+		t_ronco += 0.2
+	print("TESTE: hilda roncou sozinha ", hilda.roncando > 0.0, " (", snappedf(t_ronco, 0.1), "s)")
 	await get_tree().create_timer(3.0).timeout
 	print("TESTE: vida hilda ", hilda.vida, " / dario ", jogador.vida)
 	for e in get_tree().get_nodes_in_group("inimigo"):
@@ -1111,6 +997,25 @@ func _rodar_teste() -> void:
 	jogador.teleportar(CLAREIRA + Vector3(0, 0.2, -4), 0.0)
 	while Jogo.etapa != 10:
 		await get_tree().create_timer(0.3).timeout
+	# grupo autônomo numa luta comum: Lira decide o Cataclisma, Celestina revive
+	var bando := []
+	for k in range(4):
+		bando.append(_novo_inimigo("lobo", jogador.global_position + Vector3(8 + k, 0.5, 6)))
+	Jogo.combate = true
+	grupo.tempo_carga = 1.5
+	var tl := 0.0
+	while grupo.magia_estado != "usada" and tl < 8.0:
+		await get_tree().create_timer(0.2).timeout
+		tl += 0.2
+	print("TESTE GRUPO: Lira decidiu e lançou sozinha ", grupo.magia_estado == "usada", " (", snappedf(tl, 0.1), "s), lobos vivos ", bando.filter(func(x): return is_instance_valid(x) and not x.morto).size())
+	var m0 := Jogo.moedas
+	jogador.vida = 1.0
+	jogador._invulneravel = 0.0
+	jogador.chance_esquivar = 0.0
+	jogador.receber_dano(50.0, null)
+	await get_tree().create_timer(3.5).timeout
+	print("TESTE GRUPO: Dario caiu e foi revivido ", not jogador.morto, ", vida ", jogador.vida, ", moedas ", m0, " -> ", Jogo.moedas)
+	Jogo.combate = false
 	print("TESTE: FIM, moedas ", Jogo.moedas)
 	get_tree().quit()
 

@@ -9,6 +9,11 @@ var ultimo_teleporte_ms := 0
 var combate := false
 var isca: Node3D = null      # quem os inimigos atacam (ronco da Hilda)
 var tanque: Node3D = null    # a Hilda, quando está no grupo
+var membros: Array = []      # companheiras no grupo ("Celestina", "Lira", "Hilda")
+var cataclisma_usado := false
+var grupo_no: Node = null    # o nó Grupo do mundo atual
+var nivel := 1
+var ponto_seguro = null      # onde o Dario volta se cair sem a Celestina
 
 # tempo do jogo: congelada no acerto (hitstop) e câmera lenta (esquiva perfeita)
 var _congelar_ate_ms := 0
