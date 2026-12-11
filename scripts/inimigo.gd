@@ -13,7 +13,7 @@ var tipo := "javali"
 var vida := 30.0
 var vida_max := 30.0
 var morto := false
-var estado := "perseguir"   # perseguir / preparar / investida / recuperar / atordoado
+var estado := "perseguir"   # perseguir / preparar / investida / recuperar / atordoado / recuo
 var _t := 0.0
 var _dir_investida := Vector3.ZERO
 var _cd_mordida := 0.0
@@ -26,6 +26,7 @@ var gravidade := 22.0
 
 func _ready() -> void:
 	add_to_group("inimigo")
+	add_to_group("atingivel")
 	collision_layer = 4
 	collision_mask = 1
 	var col := CollisionShape3D.new()
@@ -204,8 +205,21 @@ func _physics_process(delta: float) -> void:
 func _virar(dirn: Vector3, delta: float, rapidez: float = 10.0) -> void:
 	rotation.y = lerp_angle(rotation.y, atan2(-dirn.x, -dirn.z), clampf(delta * rapidez, 0.0, 1.0))
 
+## Empurrado por um golpe: desliza para trás e perde o ritmo por um instante.
+func _recuo(delta: float) -> bool:
+	if estado != "recuo":
+		return false
+	velocity.x = move_toward(velocity.x, 0.0, 26.0 * delta)
+	velocity.z = move_toward(velocity.z, 0.0, 26.0 * delta)
+	if _t > _tempo_recuo:
+		estado = "perseguir"
+		_t = 0.0
+	return true
+
 func _ia_javali(delta: float, alvo: Node3D, dist: float, dirn: Vector3) -> void:
 	_corpo.position.x = 0.0
+	if _recuo(delta):
+		return
 	match estado:
 		"perseguir":
 			_virar(dirn, delta)
@@ -255,6 +269,8 @@ func _ia_javali(delta: float, alvo: Node3D, dist: float, dirn: Vector3) -> void:
 				_t = 0.0
 
 func _ia_lobo(delta: float, alvo: Node3D, dist: float, dirn: Vector3) -> void:
+	if _recuo(delta):
+		return
 	_virar(dirn, delta, 12.0)
 	if dist > 1.5:
 		velocity.x = dirn.x * 6.2
@@ -271,12 +287,34 @@ func _ia_lobo(delta: float, alvo: Node3D, dist: float, dirn: Vector3) -> void:
 			if alvo.has_method("receber_dano"):
 				alvo.call("receber_dano", 6.0, self)
 
-func receber_dano(qtd: float, critico: bool = false) -> void:
+var _tempo_recuo := 0.25
+var _overlay_branco: StandardMaterial3D = null
+
+## empurrao: velocidade do coice. pesado: golpe forte (quebra a investida do javali).
+func receber_dano(qtd: float, critico: bool = false, empurrao: Vector3 = Vector3.ZERO, pesado: bool = false) -> void:
 	if morto:
 		return
 	if estado == "atordoado":
 		qtd *= 2.0
 	vida -= qtd
+	_piscar_branco()
+	if empurrao.length() > 0.01 and estado != "atordoado":
+		# o javali em investida só para com golpe pesado, e aí fica tonto
+		if estado == "investida" and tipo == "javali":
+			if pesado:
+				estado = "atordoado"
+				_t = 0.0
+				velocity.x = empurrao.x
+				velocity.z = empurrao.z
+				Efeitos.numero(get_parent(), global_position + Vector3(0, 1.6, 0), "ATORDOADO!", Color(1, 0.9, 0.3), 56)
+				atordoado.emit()
+		else:
+			estado = "recuo"
+			_t = 0.0
+			_tempo_recuo = 0.45 if pesado else 0.22
+			velocity.x = empurrao.x
+			velocity.z = empurrao.z
+			velocity.y = 3.5 if pesado else 1.2
 	var texto := str(int(qtd))
 	if critico:
 		texto = "CRÍTICO! " + texto
@@ -291,9 +329,25 @@ func receber_dano(qtd: float, critico: bool = false) -> void:
 	if vida <= 0.0:
 		_morrer()
 
+## Pisca branco por um instante (todo o corpo), dá a sensação de acerto.
+func _piscar_branco() -> void:
+	if _overlay_branco == null:
+		_overlay_branco = StandardMaterial3D.new()
+		_overlay_branco.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_overlay_branco.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_overlay_branco.albedo_color = Color(1, 1, 1, 0.85)
+	var malhas := _corpo.find_children("*", "MeshInstance3D", true, false)
+	for m in malhas:
+		(m as MeshInstance3D).material_overlay = _overlay_branco
+	get_tree().create_timer(0.07, false, false, true).timeout.connect(func():
+		for m in malhas:
+			if is_instance_valid(m):
+				(m as MeshInstance3D).material_overlay = null)
+
 func _morrer() -> void:
 	morto = true
 	remove_from_group("inimigo")
+	remove_from_group("atingivel")
 	collision_layer = 0
 	_barra.visible = false
 	_barra_cheia.visible = false

@@ -12,6 +12,15 @@ const ANIMS := {
 	"espada": "Sword_Attack", "soco": "Punch_Jab", "magia": "Spell_Simple_Shoot", "caido": "Death01",
 	"cochilo": "Idle_Tired", "falando": "Idle_Talking", "sentado": "Sitting_Idle",
 }
+## combate de espada (só quem usa espada): golpes, rolamento e reações
+const ANIMS_ESPADA := {
+	"leve_a": "Sword_Light_A", "leve_a_rec": "Sword_Light_A_Rec",
+	"leve_b": "Sword_Light_B", "leve_b_rec": "Sword_Light_B_Rec",
+	"leve_c": "Sword_Light_C", "leve_c_rec": "Sword_Light_C_Rec",
+	"pesado": "Sword_Heavy_A", "pesado_rec": "Sword_Heavy_A_Rec",
+	"estocada": "Sword_Dash", "rolar": "Roll", "dano": "Hit_Chest", "recuo": "Hit_Knockback",
+	"guarda": "Sword_Idle",
+}
 static var _libs := {}
 
 var _vrm: Node3D
@@ -40,6 +49,14 @@ var deitado := false    # caído no chão
 var sentado := false   # sentado (o Rei no trono)
 var dormindo := false   # cochilando em pé (cabeça caída)
 var _golpe := 0.0
+## Ação de combate tocando (golpe, rolamento...). Enquanto tiver, o andar/parado não interfere.
+var _acao := ""
+## Postura de luta: parado com a espada em guarda.
+var em_guarda := false
+## Pontos da lâmina (base e ponta), para o rastro do golpe.
+var lamina_base: Node3D
+var lamina_ponta: Node3D
+var _brilho: MeshInstance3D
 
 var _raiz: Node3D
 var _cabeca: Node3D
@@ -95,11 +112,14 @@ func _montar_vrm() -> bool:
 	_ap.root_node = NodePath("..")
 	var caminho := str(_vrm.get_path_to(esq))
 	var lib: AnimationLibrary
-	var chave := _nome_vrm()
+	var nomes := ANIMS.duplicate()
+	if arma == "espada":
+		nomes.merge(ANIMS_ESPADA)
+	var chave := _nome_vrm() + ("+espada" if arma == "espada" else "")
 	if _libs.has(chave):
 		lib = _libs[chave]
 	else:
-		lib = Retarget.biblioteca(esq, caminho, ANIMS)
+		lib = Retarget.biblioteca(esq, caminho, nomes)
 		_libs[chave] = lib
 	_ap.add_animation_library("", lib)
 	_arma_vrm(esq)
@@ -123,6 +143,28 @@ func _arma_vrm(esq: Skeleton3D) -> void:
 		var lamina := BoxMesh.new()
 		lamina.size = Vector3(0.035, 0.09, 0.8)
 		_parte(lamina, Color(0.82, 0.8, 0.74), Vector3(0, 0, 0.5), segura, 0.006)
+		lamina_base = Node3D.new()
+		lamina_base.position = Vector3(0, 0, 0.16)
+		segura.add_child(lamina_base)
+		lamina_ponta = Node3D.new()
+		lamina_ponta.position = Vector3(0, 0, 0.9)
+		segura.add_child(lamina_ponta)
+		# brilho da lâmina (ataque carregado)
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.09, 0.16, 0.86)
+		_brilho = MeshInstance3D.new()
+		_brilho.mesh = bm
+		var mb := StandardMaterial3D.new()
+		mb.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mb.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mb.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mb.albedo_color = Color(1.0, 0.8, 0.35, 0.0)
+		mb.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_brilho.material_override = mb
+		_brilho.position = Vector3(0, 0, 0.5)
+		_brilho.visible = false
+		_brilho.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		segura.add_child(_brilho)
 		var guarda := BoxMesh.new()
 		guarda.size = Vector3(0.22, 0.04, 0.05)
 		_parte(guarda, Color(0.55, 0.4, 0.22), Vector3(0, 0, 0.09), segura, 0.005)
@@ -188,8 +230,48 @@ func _longe() -> bool:
 	_ap.active = not longe
 	return longe
 
+## Toca uma ação de combate. Devolve a duração (em segundos de jogo) ou 0 se não tiver a animação.
+func acao(nome: String, velocidade: float = 1.0, mistura: float = 0.06, inicio: float = 0.0) -> float:
+	if _ap == null or not _ap.has_animation(nome):
+		if nome.begins_with("leve") or nome == "pesado" or nome == "estocada":
+			golpe()
+		return 0.0
+	_acao = nome
+	_anim_atual = nome
+	_ap.play(nome, mistura, 1.0)
+	_ap.speed_scale = velocidade
+	if inicio > 0.0:
+		_ap.seek(inicio, true)
+	return (_ap.get_animation(nome).length - inicio) / maxf(velocidade, 0.01)
+
+func tem_acao(nome: String) -> bool:
+	return _ap != null and _ap.has_animation(nome)
+
+## Segura a ação parada num ponto (pose de carga).
+func pausar_acao(tempo: float) -> void:
+	if _ap and _acao != "":
+		_ap.seek(tempo, true)
+		_ap.speed_scale = 0.0
+
+func continuar_acao(velocidade: float = 1.0) -> void:
+	if _ap:
+		_ap.speed_scale = velocidade
+
+## Libera o corpo para voltar a andar / ficar parado.
+func soltar_acao() -> void:
+	_acao = ""
+	_anim_atual = ""
+
+func brilho_lamina(intensidade: float) -> void:
+	if _brilho == null:
+		return
+	_brilho.visible = intensidade > 0.01
+	(_brilho.material_override as StandardMaterial3D).albedo_color.a = clampf(intensidade, 0.0, 1.0) * 0.8
+
 func _process_vrm(delta: float) -> void:
 	if _longe():
+		return
+	if _acao != "":
 		return
 	if _golpe > 0.0:
 		_golpe -= delta
@@ -207,6 +289,8 @@ func _process_vrm(delta: float) -> void:
 		_tocar("sentado", 0.4)
 	elif dormindo:
 		_tocar("cochilo", 0.4)
+	elif em_guarda and _ap.has_animation("guarda"):
+		_tocar("guarda", 0.3)
 	else:
 		_tocar("parado", 0.3)
 

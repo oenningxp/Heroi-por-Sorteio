@@ -9,6 +9,7 @@ const Inimigo = preload("res://scripts/inimigo.gd")
 const Efeitos = preload("res://scripts/efeitos.gd")
 const Toon = preload("res://scripts/toon.gd")
 const Decoracao = preload("res://scripts/decoracao.gd")
+const Boneco = preload("res://scripts/boneco.gd")
 
 const CAMPO := Vector3(-26, 0, 78)
 const TAVERNA := Vector3(22, 0, 75)
@@ -65,6 +66,7 @@ func _ready() -> void:
 	_cartorio_por_dentro()
 	_sala_do_trono()
 	_moradores()
+	_treino()
 	_campos()
 	jogador = Jogador.new()
 	jogador.position = Vector3(4, 0.2, 9)
@@ -311,6 +313,26 @@ func _moradores() -> void:
 	senhora.falas = [L("Senhora", "Rapaz, da próxima vez que for pegar um porco, confira se é um porco.")]
 	var ferreiro := _npc("Ferreiro", {"cor_cabelo": Color(0.15, 0.1, 0.08), "cor_roupa": Color(0.4, 0.3, 0.25), "cor_detalhe": Color(0.25, 0.2, 0.18)}, Vector3(12, 0, -1), -PI / 2.0)
 	ferreiro.falas = [L("Ferreiro", "Loteria do Herói... No meu tempo, herói se candidatava. Hoje é no sorteio.")]
+
+## Campo de treino na praça: bonecos de palha para testar os golpes.
+const TREINO := Vector3(-5.6, 0, 12.4)
+var _dica_treino := false
+
+func _treino() -> void:
+	for p in [Vector3(0.6, 0, -1.4), Vector3(-1.6, 0, 0.2), Vector3(1.0, 0, 1.4)]:
+		var b := Boneco.new()
+		b.position = TREINO + p
+		b.rotation.y = randf() * TAU
+		add_child(b)
+	C.placa(self, "CAMPO DE TREINO", TREINO + Vector3(-0.4, 2.9, 2.6), PI, 56)
+	_area(TREINO, Vector3(8, 4, 8), _mostrar_dica_treino)
+
+func _mostrar_dica_treino() -> void:
+	if _dica_treino or _teste:
+		return
+	_dica_treino = true
+	Jogo.toast("Treino: clique = sequência de golpes  •  segurar = golpe carregado", Color(1, 0.92, 0.6))
+	Jogo.toast("correndo + clique = estocada  •  botão direito = rolar  •  Tab = travar alvo", Color(1, 0.92, 0.6))
 
 # ------------------------------------------------------------------ história
 func _historia() -> void:
@@ -1037,6 +1059,7 @@ func _dario_caiu() -> void:
 func _rodar_teste() -> void:
 	print("TESTE: inicio")
 	await get_tree().create_timer(0.5).timeout
+	await _teste_combate()
 	porco = Porco.new()
 	porco.position = Vector3(1, 0, 6)
 	add_child(porco)
@@ -1090,6 +1113,77 @@ func _rodar_teste() -> void:
 		await get_tree().create_timer(0.3).timeout
 	print("TESTE: FIM, moedas ", Jogo.moedas)
 	get_tree().quit()
+
+## Testa o combate novo nos bonecos da praça e num javali.
+func _teste_combate() -> void:
+	var bonecos := get_tree().get_nodes_in_group("boneco")
+	var b: Node3D = bonecos[0]
+	jogador.teleportar(b.global_position + Vector3(0, 0.2, 2.2), 0.0)
+	await get_tree().create_timer(0.3).timeout
+	# sequência de 3 golpes
+	var vistos := []
+	for i in range(3):
+		var antes: String = vistos[i - 1] if i > 0 else ""
+		jogador.comando_atacar()
+		jogador.soltar_ataque()
+		for k in range(60):
+			await get_tree().physics_frame
+			if jogador.estado_combate() == "golpe" and jogador.golpe_atual() != antes:
+				break
+		vistos.append(jogador.golpe_atual())
+		while jogador.estado_combate() == "golpe" and jogador._t < jogador._dur * 0.6:
+			await get_tree().physics_frame
+	print("TESTE COMBATE: sequência ", vistos, " acertos no boneco ", b.get("_acertos"))
+	while jogador.estado_combate() != "livre":
+		await get_tree().physics_frame
+	# golpe pesado carregado
+	jogador.comando_atacar()
+	await get_tree().create_timer(1.4).timeout
+	var carregou := jogador.estado_combate() == "carregar"
+	jogador.soltar_ataque()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	print("TESTE COMBATE: carregou ", carregou, ", golpe ", jogador.golpe_atual(), ", força x", snappedf(jogador._mult_dano, 0.01))
+	while jogador.estado_combate() != "livre":
+		await get_tree().physics_frame
+	# trava de alvo
+	jogador.comando_travar()
+	print("TESTE COMBATE: alvo travado ", jogador.alvo_travado != null and jogador.alvo_travado.is_in_group("boneco"))
+	jogador.comando_travar()
+	# estocada correndo
+	Input.action_press("correr")
+	jogador.velocity = Vector3(0, 0, -8.5)
+	jogador.comando_atacar()
+	jogador.soltar_ataque()
+	await get_tree().physics_frame
+	print("TESTE COMBATE: correndo -> ", jogador.golpe_atual())
+	Input.action_release("correr")
+	while jogador.estado_combate() != "livre":
+		await get_tree().physics_frame
+	# rolamento e esquiva perfeita
+	var vida_antes: float = jogador.vida
+	jogador.comando_esquivar()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var rolou := jogador.estado_combate() == "rolar"
+	jogador.receber_dano(12.0, b)
+	print("TESTE COMBATE: rolou ", rolou, ", vida ", vida_antes, " -> ", jogador.vida, ", critico garantido ", jogador._critico_garantido, ", tempo ", snappedf(Engine.time_scale, 0.01))
+	while jogador.estado_combate() != "livre":
+		await get_tree().physics_frame
+	# javali: golpe empurra e pisca
+	var jv := _novo_inimigo("javali", b.global_position + Vector3(4, 0.3, 0))
+	await get_tree().create_timer(0.2).timeout
+	jogador.teleportar(jv.global_position + Vector3(0, 0.2, 2.0), 0.0)
+	var vj: float = jv.get("vida")
+	jogador.comando_atacar()
+	jogador.soltar_ataque()
+	await get_tree().create_timer(0.35).timeout
+	print("TESTE COMBATE: javali vida ", vj, " -> ", jv.get("vida"), ", estado ", jv.get("estado"))
+	jv.call("receber_dano", 999.0, false)
+	await get_tree().create_timer(1.6).timeout
+	jogador.vida = jogador.vida_max
+	Jogo.vida("Dario", jogador.vida, jogador.vida_max, Color(0.5, 0.85, 0.5))
+	print("TESTE COMBATE: ok")
 
 # ================================================================== capturas de tela (pra eu conferir o visual)
 func _capturas() -> void:

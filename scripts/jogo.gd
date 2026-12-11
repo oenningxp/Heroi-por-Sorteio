@@ -10,6 +10,12 @@ var combate := false
 var isca: Node3D = null      # quem os inimigos atacam (ronco da Hilda)
 var tanque: Node3D = null    # a Hilda, quando está no grupo
 
+# tempo do jogo: congelada no acerto (hitstop) e câmera lenta (esquiva perfeita)
+var _congelar_ate_ms := 0
+var _lenta_ate_ms := 0
+var _lenta_escala := 1.0
+var _escala_aplicada := 1.0
+
 var _vidas := {}
 var _vidas_caixa: VBoxContainer
 var _habilidades: Label
@@ -218,6 +224,34 @@ func fala_rapida(quem: String, texto: String, id: String = "") -> void:
 	var cor: Color = Dialogo.CORES.get(quem, Color.WHITE)
 	toast(quem + ": " + texto, cor)
 	Dialogo.tocar_rapida(id)
+
+## Congela o jogo por alguns milésimos (peso do golpe). Conta em tempo real.
+func congelar(segundos: float) -> void:
+	_congelar_ate_ms = maxi(_congelar_ate_ms, Time.get_ticks_msec() + int(segundos * 1000.0))
+	_atualizar_tempo()
+
+## Câmera lenta por um tempo (em segundos reais).
+func camera_lenta(escala: float, segundos: float) -> void:
+	_lenta_escala = escala
+	_lenta_ate_ms = Time.get_ticks_msec() + int(segundos * 1000.0)
+	_atualizar_tempo()
+
+func em_camera_lenta() -> bool:
+	return Time.get_ticks_msec() < _lenta_ate_ms
+
+func _atualizar_tempo() -> void:
+	var agora := Time.get_ticks_msec()
+	var alvo := 1.0
+	if agora < _congelar_ate_ms:
+		alvo = 0.02
+	elif agora < _lenta_ate_ms:
+		alvo = _lenta_escala
+	if not is_equal_approx(alvo, _escala_aplicada):
+		_escala_aplicada = alvo
+		Engine.time_scale = alvo
+
+func _process(_delta: float) -> void:
+	_atualizar_tempo()
 
 func piscar(cor: Color = Color(1, 1, 1), tempo: float = 0.5) -> void:
 	_flash.color = Color(cor.r, cor.g, cor.b, 1.0)
