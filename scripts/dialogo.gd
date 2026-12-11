@@ -14,6 +14,17 @@ const CORES := {
 	"Arauto": Color(0.92, 0.92, 0.92),
 	"Escrivã": Color(0.78, 0.78, 0.78),
 	"Sir Protocolo": Color(0.94, 0.47, 0.47),
+	"Mestre Bordão": Color(0.7, 0.55, 0.95),
+	"Almirante Maresia": Color(0.55, 0.8, 0.6),
+	"Ouraxes": Color(1.0, 0.5, 0.35),
+	"Mirabel": Color(0.85, 0.6, 1.0),
+	"Gorgo": Color(0.8, 0.7, 0.55),
+	"Ignatius Atchim": Color(1.0, 0.55, 0.25),
+	"Madame Ponteira": Color(0.6, 0.75, 1.0),
+	"Condessa Valéria": Color(0.95, 0.3, 0.4),
+	"Mortimer": Color(0.6, 0.9, 0.6),
+	"Rei Demônio": Color(0.75, 0.4, 0.95),
+	"Aldemar": Color(0.8, 0.59, 0.92),
 }
 const VELOCIDADE := 40.0
 

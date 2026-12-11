@@ -141,7 +141,7 @@ func _valsa() -> void:
 	if ok:
 		await falar([
 			L("Mestre de Valsa", "Um, dois, três, perfeito! O casal vencedor!", "VAL_C9_002"),
-			L("Celestina", "Dez moedas. O prêmio é meu, o esforço foi seu.", "CEL_C9_003"),
+			L("Celestina", "Dez moedas. O prêmio é meu, o esforço foi seu.", "CEL_C9_004"),
 		])
 		Progresso.concluir(_id("valsa"), 130, 60)
 	else:
