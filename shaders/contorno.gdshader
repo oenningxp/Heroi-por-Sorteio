@@ -4,6 +4,7 @@ render_mode unshaded, cull_front;
 
 uniform vec4 cor_contorno : source_color = vec4(0.17, 0.12, 0.2, 1.0);
 uniform float espessura = 0.02;
+global uniform float contorno_global;
 
 
 uniform float vento = 0.0;
@@ -22,7 +23,7 @@ vec3 balanco(vec3 v, mat4 modelo, float t) {
 
 void vertex() {
 	VERTEX = balanco(VERTEX, MODEL_MATRIX, TIME);
-	VERTEX += NORMAL * espessura;
+	VERTEX += NORMAL * espessura * contorno_global;
 }
 
 void fragment() {

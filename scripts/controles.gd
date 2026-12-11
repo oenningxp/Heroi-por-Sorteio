@@ -17,6 +17,7 @@ func _ready() -> void:
 	_acao("camera_cima", [], [], [[JOY_AXIS_RIGHT_Y, -1.0]])
 	_acao("camera_baixo", [], [], [[JOY_AXIS_RIGHT_Y, 1.0]])
 	_acao("pausar", [KEY_ESCAPE], [JOY_BUTTON_START], [])
+	_acao("mapa", [KEY_M], [JOY_BUTTON_BACK], [])
 
 func _acao(nome: StringName, teclas: Array, botoes: Array, eixos: Array, mouse: Array = []) -> void:
 	if InputMap.has_action(nome):

@@ -44,7 +44,7 @@ func montar() -> void:
 	# a barreira da vistoria
 	for x in [-1.6, 0.0, 1.6]:
 		_barreira.append(C.caixa(mundo, Vector3(1.4, 1.1, 0.2), PONTE + Vector3(x, 0.8, 8.5), Color(0.95, 0.85, 0.3), 0.0, 0.02))
-	var placa := C.placa(mundo, "INTERDITADA PARA VISTORIA\nFavor aguardar (prazo: indeterminado)", PONTE + Vector3(0, 2.4, 8.7), 0.0, 40)
+	var placa := C.placa(mundo, "INTERDITADA PARA VISTORIA\nFavor aguardar (prazo: indeterminado)", PONTE + Vector3(0, 2.4, 8.7), 0.0, 40, Color(0.98, 0.9, 0.7), 2.4)
 	_barreira.append(placa)
 	# estrada de terra da entrada até a vila
 	C.piso(mundo, Vector2(5, 60), Vector3(0, 0.01, 50), Color(0.45, 0.38, 0.3))
@@ -238,7 +238,6 @@ class SirProtocolo extends "res://scripts/chefe.gd":
 	## Bater nele durante o discurso interrompe e abre a janela de dano.
 	var discursando := false
 	var convencimento := 0.0
-	var _rotulo: Label3D
 	var _frases := [
 		"Conforme o regulamento de combate, artigo 4º...",
 		"...e considerando o disposto no anexo B, parágrafo único...",
@@ -251,15 +250,7 @@ class SirProtocolo extends "res://scripts/chefe.gd":
 		vida_max = 520.0
 		dano_base = 12.0
 		chibi({"cor_roupa": Color(0.82, 0.82, 0.86), "cor_detalhe": Color(0.6, 0.15, 0.2), "cor_cabelo": Color(0.85, 0.85, 0.88), "acessorios": ["oculos", "pena"], "arma": "espada"}, 1.5)
-		_rotulo = Label3D.new()
-		_rotulo.font_size = 40
-		_rotulo.pixel_size = 0.006
-		_rotulo.outline_size = 12
-		_rotulo.modulate = Color(1, 0.9, 0.7)
-		_rotulo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_rotulo.position.y = 4.2
-		_rotulo.visible = false
-		add_child(_rotulo)
+		pass
 
 	func _ia(delta: float) -> void:
 		var a := alvo()
@@ -270,7 +261,7 @@ class SirProtocolo extends "res://scripts/chefe.gd":
 			velocity.z = 0.0
 			olhar(a.global_position, delta)
 			convencimento += delta / (5.0 if fase == 1 else 4.0)
-			_rotulo.text = "%s\n[%s]" % [_frases[int(_t) % _frases.size()], "■".repeat(int(convencimento * 10)) + "□".repeat(10 - int(convencimento * 10))]
+			Jogo.barra("Discurso: " + _frases[int(_t) % _frases.size()] + "  (ataque para interromper!)", convencimento, Color(0.9, 0.3, 0.3))
 			if convencimento >= 1.0:
 				_terminar_discurso(true)
 			return
@@ -298,12 +289,11 @@ class SirProtocolo extends "res://scripts/chefe.gd":
 	func _comecar_discurso() -> void:
 		discursando = true
 		convencimento = 0.0
-		_rotulo.visible = true
 		Jogo.fala_rapida("Sir Protocolo", "Permitam-me uma breve explanação de quarenta minutos...")
 
 	func _terminar_discurso(convenceu: bool) -> void:
 		discursando = false
-		_rotulo.visible = false
+		Jogo.barra("", -1.0)
 		_cd = 2.5
 		if convenceu:
 			Jogo.aviso("O grupo foi convencido a desistir!", Color(1, 0.6, 0.5), 40, 1.2)

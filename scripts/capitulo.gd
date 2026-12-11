@@ -130,7 +130,10 @@ func falar_com(n: Npc, objetivo_txt: String = "") -> void:
 
 ## Lojinha: mercador que abre o menu de compra.
 func mercador(nome: String, cfg: Dictionary, pos: Vector3, yaw: float, itens: Array, fala_inicial: String = "") -> Npc:
-	var n := npc(nome, cfg, pos, yaw)
+	var dentro = Jogo.interiores.reservar(pos, "loja") if Jogo.interiores and is_instance_valid(Jogo.interiores) else null
+	var n := npc(nome, cfg, dentro if dentro != null else pos, 0.0 if dentro != null else yaw)
+	if dentro == null:
+		n.set_meta("icone", "$")
 	n.acao = func():
 		if fala_inicial != "":
 			await Dialogo.falar([L(nome, fala_inicial)])
@@ -139,7 +142,10 @@ func mercador(nome: String, cfg: Dictionary, pos: Vector3, yaw: float, itens: Ar
 
 ## Pousada / fogueira: descansar passa o dia (a Lira recupera a magia) e salva.
 func pousada(nome: String, cfg: Dictionary, pos: Vector3, yaw: float, preco: int = 10) -> Npc:
-	var n := npc(nome, cfg, pos, yaw)
+	var dentro = Jogo.interiores.reservar(pos, "pousada") if Jogo.interiores and is_instance_valid(Jogo.interiores) else null
+	var n := npc(nome, cfg, dentro if dentro != null else pos, 0.0 if dentro != null else yaw)
+	if dentro == null:
+		n.set_meta("icone", "Z")
 	n.acao = func():
 		var r: int = await Menu.escolha("Descansar até amanhã por %d moedas?" % preco, ["Descansar", "Agora não"])
 		if r == 0:
@@ -162,7 +168,6 @@ func dormir() -> void:
 ## Placa de viagem: abre o mapa.
 func placa_viagem(pos: Vector3, yaw: float = 0.0) -> void:
 	C.cilindro(mundo, 0.1, 0.1, 2.2, pos + Vector3(0, 1.1, 0), Color(0.5, 0.35, 0.22), 0.02)
-	C.caixa(mundo, Vector3(1.6, 0.7, 0.1), pos + Vector3(0, 2.0, 0), Color(0.68, 0.5, 0.3), yaw, 0.02)
 	C.placa(mundo, "VIAGEM", pos + Vector3(0, 2.0, 0.07).rotated(Vector3.UP, yaw), yaw, 40)
 	var n := Npc.new()
 	n.nome = "Placa"
@@ -177,23 +182,29 @@ func placa_viagem(pos: Vector3, yaw: float = 0.0) -> void:
 ## Coluna de luz no destino da missão.
 func marcar(pos: Vector3) -> void:
 	desmarcar()
+	Jogo.objetivo_pos = Vector3(pos.x, 0.0, pos.z)
+	# anel dourado pulsando no chão (a bússola e o minimapa mostram a direção)
 	_marcador = Node3D.new()
 	mundo.add_child(_marcador)
-	_marcador.global_position = Vector3(pos.x, 0.0, pos.z)
-	var c := CylinderMesh.new()
-	c.top_radius = 0.35
-	c.bottom_radius = 0.6
-	c.height = 40.0
+	_marcador.global_position = Vector3(pos.x, 0.06, pos.z)
+	var t := TorusMesh.new()
+	t.inner_radius = 1.6
+	t.outer_radius = 1.9
+	t.rings = 40
 	var mi := MeshInstance3D.new()
-	mi.mesh = c
-	var m := Efeitos._mat_brilho(Color(1.0, 0.85, 0.35, 0.22))
+	mi.mesh = t
+	var m := Efeitos._mat_brilho(Color(1.0, 0.85, 0.35, 0.7))
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	mi.material_override = m
-	mi.position.y = 20.0
+	mi.scale = Vector3(1, 0.05, 1)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_marcador.add_child(mi)
+	var tw := mi.create_tween().set_loops()
+	tw.tween_property(mi, "scale", Vector3(1.25, 0.05, 1.25), 0.8).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(mi, "scale", Vector3(1, 0.05, 1), 0.8).set_trans(Tween.TRANS_SINE)
 
 func desmarcar() -> void:
+	Jogo.objetivo_pos = null
 	if _marcador and is_instance_valid(_marcador):
 		_marcador.queue_free()
 	_marcador = null
@@ -259,6 +270,7 @@ func lutar_chefe(ch: Node3D, objetivo_txt: String) -> void:
 	while not bool(ch.get("morto")):
 		await get_tree().create_timer(0.3).timeout
 	Jogo.combate = false
+	Jogo.barra("", -1.0)
 	await get_tree().create_timer(1.5).timeout
 	Jogo.remover_vida(String(ch.get("nome")))
 
@@ -285,18 +297,7 @@ func _coletavel(pos: Vector3, rotulo: String, item: String, cor: Color, faltam: 
 	s.radius = 1.2
 	col.shape = s
 	a.add_child(col)
-	var l := Label3D.new()
-	l.text = "✦"
-	l.font_size = 120
-	l.pixel_size = 0.005
-	l.modulate = cor
-	l.outline_size = 14
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.position.y = 0.8
-	a.add_child(l)
-	var tw := l.create_tween().set_loops()
-	tw.tween_property(l, "position:y", 1.1, 0.6).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(l, "position:y", 0.8, 0.6).set_trans(Tween.TRANS_SINE)
+	a.add_child(Efeitos.coletavel(rotulo, cor))
 	mundo.add_child(a)
 	a.global_position = pos
 	a.body_entered.connect(func(corpo):

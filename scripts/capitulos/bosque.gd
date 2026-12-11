@@ -185,7 +185,7 @@ class Mirabel extends "res://scripts/chefe.gd":
 	var falsa := false
 	var real: Node3D = null
 	var falsas: Array = []
-	var _interrog: Label3D
+	var _interrog: Node3D
 	var _t_confusa := 3.0
 
 	func montar() -> void:
@@ -195,16 +195,9 @@ class Mirabel extends "res://scripts/chefe.gd":
 		mult_fora = 0.15
 		mult_dentro = 1.8
 		chibi({"cor_roupa": Color(0.6, 0.35, 0.8), "cor_detalhe": Color(0.95, 0.75, 1.0), "cor_cabelo": Color(0.85, 0.55, 0.9), "cabelo_longo": true, "acessorios": ["pena"]}, 1.3)
-		_interrog = Label3D.new()
-		_interrog.text = "?"
-		_interrog.font_size = 160
-		_interrog.pixel_size = 0.006
-		_interrog.outline_size = 20
-		_interrog.modulate = Color(1, 0.9, 0.4)
-		_interrog.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_interrog.position.y = 3.4
+		_interrog = Efeitos.estrelinhas(self, global_position + Vector3(0, 3.4, 0), 0.0, Color(0.85, 0.7, 1.0))
+		_interrog.position = Vector3(0, 3.4, 0)
 		_interrog.visible = false
-		add_child(_interrog)
 		if falsa:
 			remove_from_group("chefe")
 
@@ -232,6 +225,7 @@ class Mirabel extends "res://scripts/chefe.gd":
 		if vulneravel:
 			velocity.x = 0.0
 			velocity.z = 0.0
+			_interrog.rotation.y += delta * 4.0
 			if falsas.size() > 0 and is_instance_valid(falsas[0]):
 				olhar((falsas[int(_t) % falsas.size()] as Node3D).global_position, delta, 4.0)
 			return

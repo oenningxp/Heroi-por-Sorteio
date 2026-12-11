@@ -50,6 +50,7 @@ func espalhar(nomes: Array, posicoes: Array, esc_min: float, esc_max: float, sem
 			mm.set_instance_transform(i, Transform3D(b, grupos[nome][i]))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
+		mmi.set_meta("mato", true)
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 

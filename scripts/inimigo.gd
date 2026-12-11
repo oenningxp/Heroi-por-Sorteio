@@ -104,21 +104,9 @@ func _ready() -> void:
 			"voador": _montar_voador()
 	_corpo.scale = Vector3.ONE * tam
 	_montar_barra()
-	_estrelas = Node3D.new()
+	_estrelas = Efeitos.estrelinhas(self, global_position + Vector3(0, 1.3, 0), 0.0)
 	_estrelas.position = Vector3(0, 1.3, 0)
 	_estrelas.visible = false
-	add_child(_estrelas)
-	for i in range(4):
-		var l := Label3D.new()
-		l.text = "*"
-		l.font_size = 120
-		l.pixel_size = 0.006
-		l.modulate = Color(1, 0.9, 0.3)
-		l.outline_size = 16
-		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		var a := TAU * i / 4.0
-		l.position = Vector3(cos(a) * 0.5, 0, sin(a) * 0.5)
-		_estrelas.add_child(l)
 
 func _parte(mesh: Mesh, cor: Color, pos: Vector3) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()

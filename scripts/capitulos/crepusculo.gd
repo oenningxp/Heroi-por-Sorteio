@@ -113,7 +113,7 @@ func historia() -> void:
 	for i in range(5):
 		var g := npc("Morto-vivo grevista", {"cor_roupa": Color(0.55, 0.62, 0.5), "cor_detalhe": Color(0.35, 0.32, 0.3), "cor_cabelo": Color(0.3, 0.3, 0.28)}, MURALHA + Vector3(-6 + i * 3, 0, -4), PI)
 		g.conversavel = false
-		C.placa(mundo, ["HORA EXTRA JÁ!", "MAJESTADE, PAGUE\nA HORA EXTRA", "PLANO DENTAL\n(SOBROU POUCO DENTE)", "CAFÉ NO TURNO\nDA NOITE", "GREVE!"][i], g.global_position + Vector3(0, 2.8, 0.3), 0.0, 30)
+		C.placa(mundo, ["HORA EXTRA JÁ!", "MAJESTADE, PAGUE\nA HORA EXTRA", "PLANO DENTAL\n(SOBROU POUCO DENTE)", "CAFÉ NO TURNO\nDA NOITE", "GREVE!"][i], g.global_position + Vector3(0, 2.8, 0.3), 0.0, 30, Color(0.98, 0.9, 0.7), 1.6)
 		_grevistas.append(g)
 	await falar([
 		L("Morto-vivo grevista", "Ninguém passa! Estamos em GREVE!", "MOR_C10_001"),

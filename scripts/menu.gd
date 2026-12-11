@@ -18,6 +18,7 @@ var _hab: VBoxContainer
 var _mochila: VBoxContainer
 var _mapa: Control
 var _sistema: VBoxContainer
+var _opcoes: VBoxContainer
 var _quem_hab := "Dario"
 var _loja: Control = null
 var _pergunta: Control = null
@@ -54,6 +55,7 @@ func _ready() -> void:
 	_mapa.custom_minimum_size = Vector2(600, 420)
 	_abas.add_child(_mapa)
 	_sistema = _aba("Sistema")
+	_opcoes = _aba("Opções")
 	_abas.tab_changed.connect(func(_i): _atualizar())
 
 func _painel() -> PanelContainer:
@@ -112,7 +114,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			fechar_loja()
 		elif aberto:
 			fechar()
-		elif Jogo.jogador and not Dialogo.ativo:
+		elif Jogo.jogador and not Dialogo.ativo and not (Jogo.hud_nav and Jogo.hud_nav.mapa_aberto):
 			abrir()
 		get_viewport().set_input_as_handled()
 
@@ -139,6 +141,7 @@ func _atualizar() -> void:
 		3: _montar_mochila()
 		4: _montar_mapa()
 		5: _montar_sistema()
+		6: _montar_opcoes()
 
 # ------------------------------------------------------------------ abas
 func _montar_diario() -> void:
@@ -229,9 +232,9 @@ func _montar_mochila() -> void:
 
 func _montar_mapa() -> void:
 	_limpar(_mapa)
-	var fundo := ColorRect.new()
-	fundo.color = Color(0.82, 0.74, 0.55)
+	var fundo := Control.new()
 	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fundo.draw.connect(func(): _pergaminho(fundo))
 	_mapa.add_child(fundo)
 	var titulo := _texto(_mapa, "Mapa do Reino — escolha para onde viajar", 22)
 	titulo.position = Vector2(12, 6)
@@ -287,6 +290,80 @@ func _montar_sistema() -> void:
 		fechar()
 		get_tree().change_scene_to_file("res://cenas/titulo.tscn"))
 	_texto(_sistema, "\nControles: WASD/analógico andar • Shift correr • Espaço pular • clique/X atacar (segure para carregar) • botão direito/B rolar • Tab/R3 travar alvo • E interagir • Esc/Start menu", 16, Color(0.42, 0.32, 0.24))
+
+## Mapa do mundo desenhado como pergaminho: rotas entre os reinos e rosa dos ventos.
+func _pergaminho(c: Control) -> void:
+	var t := c.size
+	c.draw_rect(Rect2(Vector2.ZERO, t), Color(0.86, 0.77, 0.56))
+	for i in range(6):
+		c.draw_rect(Rect2(Vector2(i * 3, i * 3), t - Vector2(i * 6, i * 6)), Color(0.55, 0.38, 0.2, 0.12), false, 3.0)
+	var pos := {}
+	for id in Progresso.REINOS:
+		pos[id] = Vector2(Progresso.REINOS[id]["mapa"].x * t.x, Progresso.REINOS[id]["mapa"].y * t.y)
+	var tinta := Color(0.45, 0.28, 0.15, 0.7)
+	for id in ["brumavale", "ferrovento", "mares", "solcaldo", "bosque"]:
+		c.draw_dashed_line(pos["pedraluz"], pos[id], tinta, 3.0, 12.0)
+	var linha := ["pedraluz", "picos", "gelo", "rubro", "crepusculo"]
+	for i in range(linha.size() - 1):
+		c.draw_dashed_line(pos[linha[i]], pos[linha[i + 1]], Color(0.6, 0.15, 0.15, 0.7), 3.0, 12.0)
+	# rosa dos ventos
+	var r := Vector2(t.x - 70, t.y - 70)
+	for k in range(4):
+		var d := Vector2.UP.rotated(k * PI / 2.0)
+		c.draw_colored_polygon(PackedVector2Array([r + d * 40, r + d.rotated(PI / 2) * 8, r - d * 6, r + d.rotated(-PI / 2) * 8]), Color(0.4, 0.25, 0.12) if k == 0 else Color(0.55, 0.4, 0.25))
+	c.draw_string(ThemeDB.fallback_font, r + Vector2(-6, -46), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.35, 0.2, 0.1))
+
+## Aba de opções: predefinições e cada configuração de gráfico separada.
+func _montar_opcoes() -> void:
+	_limpar(_opcoes)
+	_texto(_opcoes, "Predefinições (dá para ajustar cada item depois):", 20, Color(0.45, 0.3, 0.2))
+	var linha := HBoxContainer.new()
+	_opcoes.add_child(linha)
+	for nome in Config.PREDEF:
+		_botao(linha, nome, func():
+			Config.predefinicao(nome)
+			_montar_opcoes())
+	for g in Config.GRUPOS:
+		_texto(_opcoes, String(g[0]), 24)
+		for chave in g[1]:
+			var o: Array = Config.OPCOES[chave]
+			var caixa := HBoxContainer.new()
+			_opcoes.add_child(caixa)
+			var l := _texto(caixa, "   " + String(o[0]), 18)
+			l.custom_minimum_size = Vector2(380, 0)
+			if o[1] == "lista":
+				var ob := OptionButton.new()
+				for item in o[2]:
+					ob.add_item(String(item))
+				ob.selected = int(Config.v(chave))
+				ob.add_theme_font_size_override("font_size", 17)
+				ob.item_selected.connect(func(i): Config.definir(chave, i))
+				caixa.add_child(ob)
+			else:
+				var lim: Array = o[2]
+				var sl := HSlider.new()
+				sl.min_value = lim[0]
+				sl.max_value = lim[1]
+				sl.step = lim[2]
+				sl.value = float(Config.v(chave))
+				sl.custom_minimum_size = Vector2(260, 24)
+				var valor := _texto(caixa, "", 17)
+				valor.text = _formatar(chave, sl.value)
+				sl.value_changed.connect(func(x):
+					valor.text = _formatar(chave, x)
+					Config.definir(chave, x))
+				caixa.add_child(sl)
+				caixa.move_child(valor, caixa.get_child_count() - 1)
+
+func _formatar(chave: String, x: float) -> String:
+	match chave:
+		"escala", "grama", "tremor":
+			return "  %d%%" % int(round(x * 100.0))
+		"sombra_dist", "distancia", "figurantes":
+			return "  %d m" % int(x)
+		"fov":
+			return "  %d°" % int(x)
+	return "  %s" % str(x)
 
 # ------------------------------------------------------------------ loja
 func abrir_loja(titulo: String, itens: Array) -> void:

@@ -20,7 +20,15 @@ Controles="*res://scripts/controles.gd"
 Dialogo="*res://scripts/dialogo.gd"
 Jogo="*res://scripts/jogo.gd"
 Progresso="*res://scripts/progresso.gd"
+Config="*res://scripts/config.gd"
 Menu="*res://scripts/menu.gd"
+
+[shader_globals]
+
+contorno_global={
+"type": "float",
+"value": 1.0
+}
 
 [display]
 

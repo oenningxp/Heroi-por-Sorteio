@@ -225,7 +225,7 @@ func _longe() -> bool:
 		return not _vrm.visible
 	_checagem = 0.4 + randf() * 0.2
 	var cam := get_viewport().get_camera_3d()
-	var longe := cam != null and cam.global_position.distance_to(global_position) > DIST_LONGE
+	var longe := cam != null and cam.global_position.distance_to(global_position) > float(Config.v("figurantes"))
 	_vrm.visible = not longe
 	_ap.active = not longe
 	return longe

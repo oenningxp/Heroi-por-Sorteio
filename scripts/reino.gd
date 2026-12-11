@@ -9,6 +9,8 @@ const Decoracao = preload("res://scripts/decoracao.gd")
 const Grupo = preload("res://scripts/grupo.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Toon = preload("res://scripts/toon.gd")
+const Interiores = preload("res://scripts/interiores.gd")
+const Estatua = preload("res://scripts/estatua.gd")
 
 var jogador: Jogador
 var grupo: Grupo
@@ -21,6 +23,7 @@ func _ready() -> void:
 	capitulo = (load(caminho) as GDScript).new()
 	capitulo.set("mundo", self)
 	cfg = capitulo.call("config")
+	Jogo.limpar_mapa(cfg.get("raio", 110.0), cfg.get("chao", Color(0.42, 0.68, 0.34)), Progresso.REINOS[Progresso.reino]["nome"])
 	Dialogo.modo_teste = Progresso.flags.has("teste_cap")
 	amb = C.ambiente(self)
 	_ceu()
@@ -35,6 +38,12 @@ func _ready() -> void:
 	jogador._yaw = cfg.get("entrada_yaw", 0.0)
 	jogador.modelo.rotation.y = jogador._yaw
 	Jogo.ponto_seguro = entrada + Vector3(0, 0.3, 0)
+	var interiores := Interiores.new()
+	add_child(interiores)
+	interiores.montar(self)
+	_estatua("entrada", entrada + Vector3(-5, 0, -3), 0.0)
+	if cfg.has("cidade"):
+		_estatua("vila", (cfg["cidade"] as Vector3) + Vector3(4, 0, 4), PI)
 	grupo = Grupo.new()
 	add_child(grupo)
 	grupo.montar(self, jogador)
@@ -44,7 +53,17 @@ func _ready() -> void:
 	_decorar()
 	Jogo.vida("Dario", jogador.vida, jogador.vida_max, Color(0.5, 0.85, 0.5))
 	Jogo.objetivo("")
+	Jogo.hud_nav.banner(Progresso.REINOS[Progresso.reino]["nome"])
 	capitulo.call("iniciar")
+
+func _estatua(qual: String, pos: Vector3, yaw: float) -> void:
+	var e := Estatua.new()
+	e.id = Progresso.reino + "_" + qual
+	e.nome = "Estátua de viagem — " + ("entrada" if qual == "entrada" else "vila")
+	e.position = pos
+	e.rotation.y = yaw
+	add_child(e)
+	capitulo.call("livre", pos, 3.0)
 
 func _ceu() -> void:
 	var ceu: ProceduralSkyMaterial = amb["ceu"]

@@ -15,7 +15,6 @@ var _vel_incl := Vector2.ZERO
 var _sequencia := 0.0
 var _acertos := 0
 var _t_sequencia := 0.0
-var _placa: Label3D
 var _overlay: StandardMaterial3D
 
 func _ready() -> void:
@@ -78,16 +77,6 @@ func _ready() -> void:
 	rosto.rotation.y = PI
 	_corpo.add_child(rosto)
 
-	_placa = Label3D.new()
-	_placa.font_size = 44
-	_placa.pixel_size = 0.006
-	_placa.modulate = Color(1, 0.92, 0.6)
-	_placa.outline_modulate = Color(0.12, 0.06, 0.12)
-	_placa.outline_size = 12
-	_placa.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_placa.position = Vector3(0, 2.45, 0)
-	_placa.visible = false
-	add_child(_placa)
 
 func _peca(mesh: Mesh, cor: Color, pos: Vector3, pai: Node3D) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -111,8 +100,7 @@ func receber_dano(qtd: float, critico: bool = false, empurrao: Vector3 = Vector3
 	_sequencia += qtd
 	_acertos += 1
 	_t_sequencia = 2.2
-	_placa.visible = true
-	_placa.text = "Sequência: %d golpes  •  %d de dano" % [_acertos, int(_sequencia)]
+	Jogo.barra("Treino — sequência: %d golpes  •  %d de dano" % [_acertos, int(_sequencia)], minf(_acertos / 15.0, 1.0), Color(1, 0.85, 0.4))
 	_piscar()
 
 func _piscar() -> void:
@@ -141,8 +129,4 @@ func _physics_process(delta: float) -> void:
 		if _t_sequencia <= 0.0:
 			_sequencia = 0.0
 			_acertos = 0
-			var tw := _placa.create_tween()
-			tw.tween_property(_placa, "modulate:a", 0.0, 0.4)
-			tw.tween_callback(func():
-				_placa.visible = false
-				_placa.modulate.a = 1.0)
+			Jogo.barra("", -1.0)

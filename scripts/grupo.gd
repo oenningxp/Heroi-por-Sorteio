@@ -351,14 +351,7 @@ func _bolsa(delta: float) -> void:
 	mi.material_override = Efeitos._mat_brilho(Color(0.85, 0.65, 0.3, 1.0))
 	mi.position.y = 0.2
 	b.add_child(mi)
-	var brilho := Label3D.new()
-	brilho.text = "✦"
-	brilho.font_size = 64
-	brilho.pixel_size = 0.005
-	brilho.modulate = Color(1, 0.9, 0.4)
-	brilho.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	brilho.position.y = 0.55
-	b.add_child(brilho)
+	b.add_child(Efeitos.coletavel("bolsa", Color(1, 0.85, 0.4)))
 	get_parent().add_child(b)
 	b.global_position = celestina.global_position - Vector3(0, celestina.global_position.y, 0) + Vector3(0, jogador.global_position.y, 0)
 	b.body_entered.connect(func(corpo):

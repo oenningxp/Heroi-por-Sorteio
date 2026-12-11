@@ -131,6 +131,9 @@ static func casa_vila(pai: Node3D, centro: Vector3, rot_y: float, larg: int, pro
 						p.position = peca.position + Basis(Vector3.UP, l[2]) * Vector3(-0.55, 0, 0)
 						p.rotation.y = l[2]
 						casa.add_child(p)
+						corpo.set_meta("porta_no", p)
+					corpo.set_meta("porta_local", peca.position)
+					_enfeitar_porta(casa, peca.position, l[2])
 		for cx in [-hx, hx]:
 			for cz in [-hz, hz]:
 				var canto := Modelos.vila("Corner_Exterior_Wood")
@@ -160,7 +163,55 @@ static func casa_vila(pai: Node3D, centro: Vector3, rot_y: float, larg: int, pro
 	col.shape = bs
 	col.position = Vector3(0, alt_col / 2.0, 0)
 	corpo.add_child(col)
+	corpo.add_to_group("casa_vila")
+	if pai.is_inside_tree():
+		Jogo.mapa_forma("ret", pai.global_transform * centro, Vector2(larg + 0.4, prof + 0.4), rot_y, Color(0.62, 0.36, 0.28))
 	return corpo
+
+## Moldura, degrau, lanterna acesa e maçaneta na porta da frente (que fica virada para -Z).
+static func _enfeitar_porta(casa: Node3D, pos: Vector3, yaw: float) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	var moldura := Modelos.vila("DoorFrame_Round_WoodDark")
+	if moldura:
+		moldura.position = pos
+		moldura.rotation.y = yaw
+		casa.add_child(moldura)
+	var degrau := MeshInstance3D.new()
+	var dm := BoxMesh.new()
+	dm.size = Vector3(1.8, 0.14, 0.7)
+	degrau.mesh = dm
+	degrau.material_override = Toon.material(Color(0.62, 0.6, 0.58), 0.015)
+	degrau.position = pos + b * Vector3(0, 0.07, 0.45)
+	degrau.rotation.y = yaw
+	casa.add_child(degrau)
+	# lanterna: suporte de ferro + caixinha de vidro que brilha
+	var suporte := MeshInstance3D.new()
+	var sm := BoxMesh.new()
+	sm.size = Vector3(0.06, 0.06, 0.4)
+	suporte.mesh = sm
+	suporte.material_override = Toon.material(Color(0.15, 0.13, 0.13), 0.0)
+	suporte.position = pos + b * Vector3(-0.95, 2.35, 0.25)
+	suporte.rotation.y = yaw
+	casa.add_child(suporte)
+	var vidro := MeshInstance3D.new()
+	var vm := BoxMesh.new()
+	vm.size = Vector3(0.2, 0.3, 0.2)
+	vidro.mesh = vm
+	var mv := StandardMaterial3D.new()
+	mv.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mv.albedo_color = Color(1.0, 0.8, 0.45)
+	vidro.material_override = mv
+	vidro.position = pos + b * Vector3(-0.95, 2.15, 0.45)
+	casa.add_child(vidro)
+	var tampa := MeshInstance3D.new()
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.0
+	tm.bottom_radius = 0.18
+	tm.height = 0.14
+	tampa.mesh = tm
+	tampa.material_override = Toon.material(Color(0.15, 0.13, 0.13), 0.0)
+	tampa.position = vidro.position + Vector3(0, 0.22, 0)
+	casa.add_child(tampa)
 
 ## Casa do Blender (casa1..casa4) com colisão de caixa. Frente = -Z local.
 static func casa_modelo(pai: Node3D, centro: Vector3, rot_y: float, variante: int, escala: Vector3 = Vector3.ONE) -> StaticBody3D:
@@ -254,6 +305,8 @@ static func visual(pai: Node3D, mesh: Mesh, cor: Color, pos: Vector3, contorno: 
 static func piso(pai: Node3D, tam: Vector2, pos: Vector3, cor: Color, rot_y: float = 0.0) -> MeshInstance3D:
 	var bm := BoxMesh.new()
 	bm.size = Vector3(tam.x, 0.04, tam.y)
+	if tam.x < 300.0 and pai.is_inside_tree():
+		Jogo.mapa_forma("ret", pai.global_transform * pos, tam, rot_y, cor.darkened(0.1))
 	return visual(pai, bm, cor, pos + Vector3(0, 0.02, 0), 0.0, rot_y)
 
 ## Pavimento de pedras (textura do Medieval Village MegaKit) projetado no mundo.
@@ -309,6 +362,8 @@ static func disco(pai: Node3D, raio: float, pos: Vector3, cor: Color) -> MeshIns
 	cm.top_radius = raio
 	cm.bottom_radius = raio
 	cm.height = 0.05
+	if pai.is_inside_tree():
+		Jogo.mapa_forma("circ", pai.global_transform * pos, raio, 0.0, cor.darkened(0.1))
 	return visual(pai, cm, cor, pos + Vector3(0, 0.025, 0), 0.0)
 
 static func solido(pai: Node3D, mesh: Mesh, forma: Shape3D, cor: Color, pos: Vector3, rot_y: float = 0.0, contorno: float = 0.03) -> StaticBody3D:
@@ -330,6 +385,8 @@ static func caixa(pai: Node3D, tam: Vector3, pos: Vector3, cor: Color, rot_y: fl
 	bm.size = tam
 	var bs := BoxShape3D.new()
 	bs.size = tam
+	if tam.y > 1.5 and tam.x * tam.z > 2.0 and pai.is_inside_tree():
+		Jogo.mapa_forma("ret", pai.global_transform * pos, Vector2(tam.x, tam.z), rot_y, cor.darkened(0.35))
 	return solido(pai, bm, bs, cor, pos, rot_y, contorno)
 
 static func cilindro(pai: Node3D, raio_cima: float, raio_baixo: float, altura: float, pos: Vector3, cor: Color, contorno: float = 0.03) -> StaticBody3D:
@@ -349,17 +406,55 @@ static func cone(pai: Node3D, raio: float, altura: float, pos: Vector3, cor: Col
 	cm.height = altura
 	return visual(pai, cm, cor, pos, 0.04)
 
-static func placa(pai: Node3D, texto: String, pos: Vector3, rot_y: float, tamanho: int = 64, cor: Color = Color(0.98, 0.9, 0.7)) -> Label3D:
+## Placa de madeira com o texto pintado (não flutua: tem tábua atrás e, se "poste" > 0, um poste até o chão).
+## Placas grandes também dão nome ao lugar (aparece no topo da tela quando o Dario chega perto).
+static func placa(pai: Node3D, texto: String, pos: Vector3, rot_y: float, tamanho: int = 64, cor: Color = Color(0.98, 0.9, 0.7), poste: float = 0.0) -> Label3D:
 	var l := Label3D.new()
 	l.text = texto
 	l.font_size = tamanho
 	l.pixel_size = 0.006
-	l.modulate = cor
-	l.outline_modulate = Color(0.2, 0.12, 0.08)
-	l.outline_size = 14
+	l.modulate = Color(0.24, 0.14, 0.08)
+	l.outline_size = 0
+	l.double_sided = false
 	l.position = pos
 	l.rotation.y = rot_y
 	pai.add_child(l)
+	var linhas := texto.split("\n")
+	var maior := 0
+	for ln in linhas:
+		maior = maxi(maior, ln.length())
+	var larg := maior * tamanho * 0.006 * 0.58 + 0.5
+	var alt := linhas.size() * tamanho * 0.006 * 1.25 + 0.3
+	var tabua := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(larg, alt, 0.08)
+	tabua.mesh = bm
+	tabua.material_override = Toon.material(cor.lerp(Color(0.72, 0.52, 0.32), 0.7), 0.015)
+	tabua.position = Vector3(0, 0, -0.06)
+	l.add_child(tabua)
+	var borda := MeshInstance3D.new()
+	var bb := BoxMesh.new()
+	bb.size = Vector3(larg + 0.12, alt + 0.12, 0.05)
+	borda.mesh = bb
+	borda.material_override = Toon.material(Color(0.4, 0.27, 0.16), 0.0)
+	borda.position = Vector3(0, 0, -0.11)
+	l.add_child(borda)
+	if poste > 0.0:
+		for x in ([0.0] if larg < 1.6 else [-larg * 0.35, larg * 0.35]):
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.06
+			cm.bottom_radius = 0.07
+			cm.height = poste
+			var pm := MeshInstance3D.new()
+			pm.mesh = cm
+			pm.material_override = Toon.material(Color(0.42, 0.29, 0.18), 0.015)
+			pm.position = Vector3(x, -alt / 2.0 - poste / 2.0 + alt / 2.0, -0.16)
+			pm.position.y = -poste / 2.0
+			l.add_child(pm)
+	if tamanho >= 36:
+		l.add_to_group("lugar")
+		l.set_meta("nome", linhas[0].capitalize())
+		l.set_meta("raio", 9.0)
 	return l
 
 ## Prédio com telhado, porta e janelas viradas pro -Z local.

@@ -259,7 +259,7 @@ func _process(delta: float) -> void:
 		camera.h_offset = 0.0
 		camera.v_offset = 0.0
 	_fov_kick = move_toward(_fov_kick, 0.0, real * 18.0)
-	camera.fov = FOV - _fov_kick
+	camera.fov = float(Config.v("fov")) - _fov_kick
 	_atualizar_marcador(delta)
 
 # ------------------------------------------------------------------ máquina de estados do combate
@@ -603,17 +603,23 @@ func _criar_marcador() -> void:
 	_marcador = Node3D.new()
 	_marcador.top_level = true
 	add_child(_marcador)
-	var l := Label3D.new()
-	l.text = "◆"
-	l.font_size = 96
-	l.pixel_size = 0.004
-	l.modulate = Color(1.0, 0.55, 0.35)
-	l.outline_modulate = Color(0.15, 0.05, 0.1)
-	l.outline_size = 18
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.no_depth_test = true
-	l.render_priority = 9
-	_marcador.add_child(l)
+	# losango 3D (duas pirâmides) apontando para o alvo travado
+	for lado in [1.0, -1.0]:
+		var c := CylinderMesh.new()
+		c.top_radius = 0.0
+		c.bottom_radius = 0.16
+		c.height = 0.22
+		c.radial_segments = 4
+		var mi := MeshInstance3D.new()
+		mi.mesh = c
+		var m := Efeitos._mat_brilho(Color(1.0, 0.55, 0.35, 1.0))
+		m.no_depth_test = true
+		m.render_priority = 9
+		mi.material_override = m
+		mi.position.y = 0.11 * lado
+		mi.scale.y = lado
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_marcador.add_child(mi)
 	_marcador.visible = false
 
 func _atualizar_marcador(delta: float) -> void:
@@ -625,7 +631,7 @@ func _atualizar_marcador(delta: float) -> void:
 	var pulso := 1.0 + sin(Time.get_ticks_msec() * 0.012) * 0.12
 	_marcador.global_position = alvo_travado.global_position + Vector3(0, altura + sin(Time.get_ticks_msec() * 0.006) * 0.05, 0)
 	_marcador.scale = Vector3.ONE * pulso
-	_marcador.rotation.z += delta * 2.0
+	_marcador.rotation.y += delta * 3.0
 
 # ------------------------------------------------------------------ resto
 ## Sobe degraus baixos andando, sem precisar pular.
@@ -690,7 +696,7 @@ func teleportar(pos: Vector3, yaw: float) -> void:
 		_ir_livre()
 
 func tremer(forca: float) -> void:
-	_tremor = max(_tremor, forca)
+	_tremor = max(_tremor, forca * float(Config.v("tremor")))
 
 func frente() -> Vector3:
 	return Basis(Vector3.UP, modelo.rotation.y) * Vector3(0, 0, -1)

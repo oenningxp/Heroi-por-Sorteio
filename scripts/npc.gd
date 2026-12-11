@@ -24,7 +24,7 @@ var vida_max := 100.0
 var roncando := 0.0      # tempo restante do ronco (isca)
 var parado := false      # fica no lugar (ex.: Lira carregando a magia)
 var _cd := 0.0
-var _ronco_label: Label3D
+var _ronco_label: Node3D
 
 func _ready() -> void:
 	var col := CollisionShape3D.new()
@@ -175,16 +175,11 @@ func roncar(tempo: float) -> void:
 	roncando = tempo
 	Jogo.isca = self
 	Efeitos.ondas(get_parent(), global_position)
+	Jogo.grito("RRROOONC!", Color(1, 0.94, 0.78))
 	if _ronco_label == null:
-		_ronco_label = Label3D.new()
-		_ronco_label.text = "RRROOONC!"
-		_ronco_label.font_size = 90
-		_ronco_label.pixel_size = 0.006
-		_ronco_label.modulate = Color(1, 0.94, 0.78)
-		_ronco_label.outline_size = 18
-		_ronco_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_ronco_label.position = Vector3(0, 2.4, 0)
+		_ronco_label = Node3D.new()
 		add_child(_ronco_label)
+		Efeitos.sono(_ronco_label, Vector3(0.2, 1.9, 0))
 
 func receber_dano(qtd: float, _origem: Node3D = null) -> void:
 	if papel != "tanque":

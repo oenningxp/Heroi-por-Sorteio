@@ -55,12 +55,24 @@ func _ready() -> void:
 	_teste = "teste" in OS.get_cmdline_user_args()
 	Dialogo.modo_teste = _teste or Progresso.flags.has("teste_cap")
 	Progresso.reino = "pedraluz"
+	Jogo.limpar_mapa(200.0, Color(0.42, 0.68, 0.34), "Pedraluz")
 	_amb = C.ambiente(self)
 	C.chao(self, 400.0, Color(0.42, 0.68, 0.34))
 	_cidade()
 	_cartorio_por_dentro()
 	_sala_do_trono()
 	_moradores()
+	var Interiores = load("res://scripts/interiores.gd")
+	var interiores: Node = Interiores.new()
+	add_child(interiores)
+	interiores.montar(self)
+	var Estatua = load("res://scripts/estatua.gd")
+	for par in [["praca", Vector3(-5, 0, -10), "praça"], ["estrada", Vector3(5, 0, 40), "estrada sul"], ["campos", CAMPO + Vector3(-12, 0, 0), "campos de trigo"]]:
+		var e: Node3D = Estatua.new()
+		e.set("id", "pedraluz_" + par[0])
+		e.set("nome", "Estátua de viagem — " + par[2])
+		e.position = par[1]
+		add_child(e)
 	_treino()
 	_campos()
 	jogador = Jogador.new()
@@ -326,7 +338,7 @@ func _treino() -> void:
 		b.position = TREINO + p
 		b.rotation.y = randf() * TAU
 		add_child(b)
-	C.placa(self, "CAMPO DE TREINO", TREINO + Vector3(-0.4, 2.9, 2.6), PI, 56)
+	C.placa(self, "CAMPO DE TREINO", TREINO + Vector3(-0.4, 2.9, 2.6), PI, 56, Color(0.98, 0.9, 0.7), 2.9)
 	_area(TREINO, Vector3(8, 4, 8), _mostrar_dica_treino)
 
 func _mostrar_dica_treino() -> void:
@@ -559,7 +571,7 @@ func _campos() -> void:
 			C.colisao(self, tam, meio + Vector3(0, 0.55, 0))
 		else:
 			C.caixa(self, tam, meio + Vector3(0, 0.55, 0), Color(0.66, 0.66, 0.68))
-	C.placa(self, "CAMPOS DE TRIGO", CAMPO + Vector3(19.6, 1.8, 0), PI / 2.0, 56)
+	C.placa(self, "CAMPOS DE TRIGO", CAMPO + Vector3(19.6, 1.8, 0), PI / 2.0, 56, Color(0.98, 0.9, 0.7), 1.8)
 	_area(CAMPO + Vector3(6, 2, 0), Vector3(26, 4, 30), _entrou_no_campo)
 	# taverna do Javali Bêbado e a colina atrás
 	if C.casa_modelo(self, TAVERNA, PI / 2.0, 3, Vector3(10.0 / 5.5, 1.25, 8.0 / 5.0)) == null:
@@ -972,6 +984,18 @@ func _capitulo_aqui(qual: String) -> void:
 # ------------------------------------------------------------------ habilidades do grupo
 func _process(_delta: float) -> void:
 	_checar_celestina()
+	_objetivo_na_bussola()
+
+## No prólogo, o objetivo escrito vira ponto na bússola e no minimapa.
+func _objetivo_na_bussola() -> void:
+	var t: String = Jogo._objetivo.text.to_lower()
+	var lugares := [["cartório", CARTORIO], ["palácio", PALACIO + Vector3(0, 0, 8)], ["portão sul", Vector3(0, 0, 60)],
+		["campos de trigo", CAMPO], ["taverna", TAVERNA], ["colina", COLINA], ["quartel", QUARTEL], ["clareira", CLAREIRA]]
+	Jogo.objetivo_pos = null
+	for l in lugares:
+		if t.contains(l[0]):
+			Jogo.objetivo_pos = l[1]
+			return
 
 ## O Cataclisma caiu: no tutorial, some com a colina.
 func _cataclisma_caiu(_alvo: Vector3) -> void:
@@ -1062,7 +1086,7 @@ func _rodar_teste() -> void:
 	# menu: abre todas as abas, e salvar/carregar ida e volta
 	if Progresso.pontos["Dario"] > 0:
 		Progresso.aprender("Dario", "corte_duplo")
-	for aba in range(6):
+	for aba in range(7):
 		Menu.abrir(aba)
 		await get_tree().process_frame
 	Menu.fechar()
@@ -1077,6 +1101,34 @@ func _rodar_teste() -> void:
 	var d = JSON.parse_string(FileAccess.get_file_as_string(Progresso.SAVE % 9))
 	Progresso.aplicar_dados(d)
 	print("TESTE MENU/SAVE: abas ok, save ida e volta ", Progresso.nivel == antes_nv and Jogo.moedas == antes_m, " (nível ", Progresso.nivel, ", missões ", Progresso.missoes.size(), ", membros ", Jogo.membros, ")")
+	# interiores, mapa do reino, estátuas e gráficos
+	var it = Jogo.interiores
+	var lojas := 0
+	for d0 in it.casas:
+		if d0["tipo"] != "casa":
+			lojas += 1
+	var casa0: Dictionary = it.casas[0]
+	await it.entrar(casa0)
+	var dentro: bool = jogador.global_position.x > 1500.0 and Jogo.em_interior
+	await get_tree().create_timer(0.3).timeout
+	await it.sair(casa0)
+	await get_tree().create_timer(0.3).timeout
+	print("TESTE INTERIOR: casas ", it.casas.size(), ", lojas/pousadas ", lojas, ", entrou ", dentro, ", mobiliou ", casa0["mobiliado"], ", saiu ", jogador.global_position.x < 1500.0)
+	Jogo.hud_nav.abrir_mapa()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Jogo.hud_nav.fechar_mapa()
+	var est: Array = get_tree().get_nodes_in_group("estatua")
+	jogador.teleportar(est[1].global_position + Vector3(2, 0.3, 0), 0.0)
+	await get_tree().create_timer(0.4).timeout
+	var ativou: bool = est[1].ativa
+	await est[1].viajar_ate()
+	print("TESTE NAVEGAÇÃO: formas no mapa ", Jogo.formas_mapa.size(), ", estátuas ", est.size(), ", ativou ", ativou, ", viajou ", jogador.global_position.distance_to(est[1].global_position) < 4.0)
+	for pre in Config.PREDEF:
+		Config.predefinicao(pre)
+		await get_tree().process_frame
+	Config.predefinicao("Médio")
+	print("TESTE GRÁFICOS: predefinições aplicadas, grama ", Config.v("grama"), ", sombras ", Config.v("sombras"))
 	print("TESTE: FIM, moedas ", Jogo.moedas)
 	get_tree().quit()
 
