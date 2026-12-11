@@ -51,6 +51,7 @@ var _ronco_usado := false
 var _t_bolsa := 150.0
 var revivendo := false
 var autonomo := true                # cenas podem desligar as decisões por um tempo
+var guardar_cataclisma := false     # a Lira guarda a magia (luta final)
 
 func _ready() -> void:
 	Jogo.grupo_no = self
@@ -141,7 +142,7 @@ func _lira(delta: float) -> void:
 		return
 	match magia_estado:
 		"pronta":
-			if not autonomo or not Jogo.combate or not Jogo.pode_controlar():
+			if not autonomo or guardar_cataclisma or not Jogo.combate or not Jogo.pode_controlar():
 				return
 			var m := _melhor_alvo()
 			# vale a pena: 3 ou mais inimigos juntos, ou um chefe já cansado

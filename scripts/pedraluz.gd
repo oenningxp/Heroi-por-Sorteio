@@ -1059,6 +1059,24 @@ func _rodar_teste() -> void:
 	await get_tree().create_timer(3.5).timeout
 	print("TESTE GRUPO: Dario caiu e foi revivido ", not jogador.morto, ", vida ", jogador.vida, ", moedas ", m0, " -> ", Jogo.moedas)
 	Jogo.combate = false
+	# menu: abre todas as abas, e salvar/carregar ida e volta
+	if Progresso.pontos["Dario"] > 0:
+		Progresso.aprender("Dario", "corte_duplo")
+	for aba in range(6):
+		Menu.abrir(aba)
+		await get_tree().process_frame
+	Menu.fechar()
+	Menu.abrir_loja("Teste", ["pocao", "espada_ferro"])
+	await get_tree().process_frame
+	Menu.fechar_loja()
+	var antes_nv := Progresso.nivel
+	var antes_m := Jogo.moedas
+	Progresso.salvar(9)
+	Progresso.nivel = 99
+	Jogo.moedas = 0
+	var d = JSON.parse_string(FileAccess.get_file_as_string(Progresso.SAVE % 9))
+	Progresso.aplicar_dados(d)
+	print("TESTE MENU/SAVE: abas ok, save ida e volta ", Progresso.nivel == antes_nv and Jogo.moedas == antes_m, " (nível ", Progresso.nivel, ", missões ", Progresso.missoes.size(), ", membros ", Jogo.membros, ")")
 	print("TESTE: FIM, moedas ", Jogo.moedas)
 	get_tree().quit()
 

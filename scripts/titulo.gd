@@ -113,6 +113,13 @@ func _teste_capitulo(n: int) -> void:
 			reino = id
 	if n == 6 or n == 11:
 		reino = "pedraluz" if n == 6 else "crepusculo"
+	if n == 12:
+		# epílogo
+		reino = "pedraluz"
+		Progresso.flags["epilogo"] = "perdoar"
+		for c in range(1, 12):
+			if not c in Progresso.capitulos_feitos:
+				Progresso.capitulos_feitos.append(c)
 	Progresso.flags["teste_cap"] = n
 	Progresso.reino = reino
 	if reino == "pedraluz":
