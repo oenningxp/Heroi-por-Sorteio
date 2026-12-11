@@ -118,26 +118,29 @@ func entrar(d: Dictionary) -> void:
 		var tw := (porta as Node3D).create_tween()
 		tw.tween_property(porta, "rotation:y", (porta as Node3D).rotation.y - 1.5, 0.25).set_trans(Tween.TRANS_QUAD)
 		await tw.finished
-	await Jogo.escurecer(0.25)
+	await Jogo.carregar(_nome_local(d))
 	if porta and is_instance_valid(porta):
 		(porta as Node3D).rotation.y += 1.5
 	var b: Vector3 = d["base"]
 	Jogo.jogador.call("teleportar", b + Vector3(0, 0.3, -PROF / 2.0 + 1.6), PI)
 	Jogo.em_interior = true
 	_trazer_grupo(b + Vector3(0, 0.2, -PROF / 2.0 + 2.4))
-	await Jogo.clarear(0.25)
+	await Jogo.carregado()
 	Jogo.bloqueado = false
 
 func sair(d: Dictionary) -> void:
 	if not Jogo.pode_controlar():
 		return
 	Jogo.bloqueado = true
-	await Jogo.escurecer(0.25)
+	await Jogo.carregar(Jogo.nome_lugar)
 	Jogo.jogador.call("teleportar", (d["fora"] as Vector3) + Vector3(0, 0.3, 0), float(d["yaw_fora"]))
 	Jogo.em_interior = false
 	_trazer_grupo(d["fora"])
-	await Jogo.clarear(0.25)
+	await Jogo.carregado(0.5)
 	Jogo.bloqueado = false
+
+func _nome_local(d: Dictionary) -> String:
+	return {"loja": "Loja", "pousada": "Pousada", "taverna": "Taverna", "ferraria": "Ferraria"}.get(d["tipo"], "Casa de morador")
 
 func _trazer_grupo(p: Vector3) -> void:
 	var g = Jogo.grupo_no
@@ -155,34 +158,51 @@ func _mobiliar(d: Dictionary) -> void:
 	var tipo: String = d["tipo"]
 	_lareira(b + Vector3(-LARG / 2.0 + 0.6, 0, 1.0))
 	_tapete(b + Vector3(0, 0.02, 0.5), Vector2(4.0, 3.0), Color(0.6, 0.2, 0.2) if tipo != "pousada" else Color(0.25, 0.35, 0.6))
+	var fundo := PROF / 2.0 - 0.5     # parede do fundo (+Z)
+	var frente := -PROF / 2.0         # parede da porta (-Z)
+	C.prop(mundo, "Chandelier", b + Vector3(0, ALT, 0.5), 0.0)
 	match tipo:
 		"loja":
-			C.caixa(mundo, Vector3(5.0, 1.0, 0.8), b + Vector3(0, 0.5, -PROF / 2.0 + 3.4), Color(0.5, 0.34, 0.2), 0.0, 0.02)
-			C.caixa(mundo, Vector3(5.2, 0.1, 1.0), b + Vector3(0, 1.05, -PROF / 2.0 + 3.4), Color(0.4, 0.27, 0.16), 0.0, 0.0)
-			for x in [-3.0, 3.0]:
-				_modelo("estante", b + Vector3(x, 0, PROF / 2.0 - 0.6), PI)
+			C.prop(mundo, "Table_Large", b + Vector3(0, 0, frente + 3.4), 0.0, Vector3(2.9, 0.9, 1.1), 1.2)
 			for k in range(5):
-				_brilho_cil(0.12, 0.3, b + Vector3(-1.8 + k * 0.9, 1.25, -PROF / 2.0 + 3.4), Color([0.9, 0.3, 0.5][k % 3], [0.3, 0.7, 0.9][k % 3], [0.35, 0.95, 0.4][k % 3], 0.9))
-			_modelo("caixote", b + Vector3(4.0, 0, -1.0), 0.3)
-			_modelo("barril", b + Vector3(4.0, 0, 1.0), 0.0)
+				C.prop(mundo, ["Potion_1", "Potion_2", "Potion_4", "Bottle_1", "Potion_2"][k], b + Vector3(-1.4 + k * 0.7, 0.98, frente + 3.4), randf() * TAU)
+			C.prop(mundo, "Coin_Pile_2", b + Vector3(1.4, 0.98, frente + 3.2), 0.3)
+			for x in [-3.0, 3.0]:
+				C.prop(mundo, "Bookcase_2", b + Vector3(x, 0, fundo), PI, Vector3(1.5, 2.6, 0.45))
+			C.prop(mundo, "Shelf_Small_Bottles", b + Vector3(0, 1.6, fundo + 0.3), PI)
+			C.prop(mundo, "Shelf_Small_Bottles", b + Vector3(0, 0.9, fundo + 0.3), PI)
+			C.prop(mundo, "Crate_Wooden", b + Vector3(4.0, 0, -1.0), 0.3, Vector3(1.0, 1.0, 1.0), 0.8)
+			C.prop(mundo, "Barrel_Apples", b + Vector3(4.0, 0, 1.0), 0.0, Vector3(0.7, 0.9, 0.7))
+			C.prop(mundo, "Chest_Wood", b + Vector3(-4.0, 0, -1.5), PI / 2.0, Vector3(1.3, 0.7, 0.8))
 		"pousada":
 			for x in [-1.5, 2.5]:
-				_cama(b + Vector3(x, 0, PROF / 2.0 - 1.4))
-			_mesa(b + Vector3(2.5, 0, -0.5))
-			C.caixa(mundo, Vector3(2.5, 1.0, 0.7), b + Vector3(-2.5, 0.5, -PROF / 2.0 + 3.0), Color(0.5, 0.34, 0.2), 0.0, 0.02)
+				C.prop(mundo, "Bed_Twin1", b + Vector3(x, 0, fundo - 0.9), PI, Vector3(1.9, 0.8, 2.4))
+				C.prop(mundo, "Nightstand_Shelf", b + Vector3(x + 1.35, 0, fundo + 0.15), PI, Vector3(0.7, 1.2, 0.4))
+				C.prop(mundo, "Candle_2", b + Vector3(x + 1.35, 1.22, fundo + 0.15), 0.0)
+			C.prop(mundo, "Table_Large", b + Vector3(2.5, 0, -0.5), PI / 2.0, Vector3(2.9, 0.9, 1.1), 0.7)
+			C.prop(mundo, "Mug", b + Vector3(2.5, 0.58, -0.2), 0.0)
+			C.prop(mundo, "Cabinet", b + Vector3(-2.5, 0, frente + 2.9), 0.0, Vector3(1.4, 1.0, 0.4))
+			C.prop(mundo, "Book_Stack_1", b + Vector3(-2.8, 1.0, frente + 2.9), 0.4)
+			C.prop(mundo, "CandleStick_Triple", b + Vector3(-2.1, 1.0, frente + 2.9), 0.0)
 		"taverna":
 			for p in [Vector3(-2, 0, 1.5), Vector3(2, 0, 1.5), Vector3(2, 0, -1.2)]:
 				_mesa(b + p)
-			for k in range(3):
-				_modelo("barril", b + Vector3(4.2, 0, -2.5 + k * 1.3), 0.0)
+			for k in range(2):
+				C.prop(mundo, "Barrel_Holder", b + Vector3(4.2, 0, -2.0 + k * 2.4), -PI / 2.0, Vector3(1.4, 1.3, 0.8))
+			C.prop(mundo, "Shelf_Small_Bottles", b + Vector3(0, 1.5, fundo + 0.3), PI)
 		"ferraria":
-			C.caixa(mundo, Vector3(0.8, 0.7, 0.5), b + Vector3(1.5, 0.35, 0), Color(0.25, 0.25, 0.28), 0.0, 0.02)
-			C.caixa(mundo, Vector3(1.2, 0.25, 0.5), b + Vector3(1.5, 0.82, 0), Color(0.3, 0.3, 0.34), 0.0, 0.02)
+			C.prop(mundo, "Anvil_Log", b + Vector3(1.5, 0, 0), 0.4, Vector3(0.9, 1.1, 0.8))
+			C.prop(mundo, "Workbench", b + Vector3(-1.5, 0, fundo - 0.3), PI, Vector3(2.0, 0.9, 1.0))
+			C.prop(mundo, "WeaponStand", b + Vector3(3.5, 0, fundo - 0.4), PI, Vector3(1.4, 1.1, 1.0))
+			C.prop(mundo, "Whetstone", b + Vector3(-3.5, 0, -1.0), 0.8, Vector3(1.1, 1.2, 0.9))
+			C.prop(mundo, "Bucket_Metal", b + Vector3(2.4, 0, 0.6), 0.0)
 		_:
-			_cama(b + Vector3(3.0, 0, PROF / 2.0 - 1.4))
-			_mesa(b + Vector3(1.0, 0, -0.8))
-			_modelo("estante", b + Vector3(-2.5, 0, PROF / 2.0 - 0.6), PI)
-			_modelo("caixote", b + Vector3(4.2, 0, -2.6), 0.5)
+			C.prop(mundo, "Bed_Twin2", b + Vector3(3.0, 0, fundo - 0.9), PI, Vector3(1.9, 0.8, 2.4))
+			_mesa(b + Vector3(0.5, 0, -0.8))
+			C.prop(mundo, "Bookcase_2", b + Vector3(-2.5, 0, fundo), PI, Vector3(1.5, 2.6, 0.45))
+			C.prop(mundo, "Chest_Wood", b + Vector3(0.8, 0, fundo - 0.2), PI, Vector3(1.3, 0.7, 0.8))
+			C.prop(mundo, "Crate_Wooden", b + Vector3(4.2, 0, -2.6), 0.5, Vector3(1.0, 1.0, 1.0), 0.8)
+			C.prop(mundo, "Pot_1_Lid", b + Vector3(-LARG / 2.0 + 0.7, 0, -1.0), 0.0)
 
 func _modelo(nome: String, pos: Vector3, rot: float) -> void:
 	var m := Modelos.instanciar(nome, 0.015)
@@ -194,13 +214,15 @@ func _modelo(nome: String, pos: Vector3, rot: float) -> void:
 	m.rotation.y = rot
 
 func _mesa(p: Vector3) -> void:
-	C.cilindro(mundo, 0.75, 0.75, 0.08, p + Vector3(0, 0.78, 0), Color(0.55, 0.38, 0.22), 0.02)
-	C.cilindro(mundo, 0.1, 0.14, 0.75, p + Vector3(0, 0.38, 0), Color(0.42, 0.29, 0.18), 0.02)
-	for a in [0.0, PI]:
-		var s := p + Vector3(cos(a), 0, sin(a)) * 1.1
-		C.cilindro(mundo, 0.28, 0.28, 0.06, s + Vector3(0, 0.48, 0), Color(0.5, 0.35, 0.2), 0.02)
-		C.cilindro(mundo, 0.06, 0.08, 0.46, s + Vector3(0, 0.24, 0), Color(0.42, 0.29, 0.18), 0.02)
-	_brilho_cil(0.04, 0.16, p + Vector3(0, 0.9, 0), Color(1.0, 0.9, 0.6, 1.0))
+	if C.prop(mundo, "Table_Large", p, 0.0, Vector3(2.9, 0.85, 1.1), 0.6) == null:
+		C.cilindro(mundo, 0.75, 0.75, 0.08, p + Vector3(0, 0.78, 0), Color(0.55, 0.38, 0.22), 0.02)
+		return
+	for x in [-0.6, 0.6]:
+		C.prop(mundo, "Stool", p + Vector3(x, 0, 0.75), randf() * TAU)
+		C.prop(mundo, "Stool", p + Vector3(x, 0, -0.75), randf() * TAU)
+	C.prop(mundo, "Mug", p + Vector3(-0.3, 0.49, 0.1), randf() * TAU)
+	C.prop(mundo, "Table_Plate", p + Vector3(0.3, 0.49, -0.1), 0.0)
+	C.prop(mundo, "Candle_1", p + Vector3(0.0, 0.49, 0.0), 0.0)
 
 ## Cilindro só visual que brilha (vela, potes de poção).
 func _brilho_cil(raio: float, alt: float, pos: Vector3, cor: Color) -> void:

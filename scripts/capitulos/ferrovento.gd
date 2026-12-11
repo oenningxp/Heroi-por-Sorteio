@@ -36,7 +36,7 @@ func montar() -> void:
 		for lado in [-1.0, 1.0]:
 			C.caixa(mundo, Vector3(1.2, 4.0, 3.0), MINA + Vector3(3.0 * lado, 2.0, -z * 3.0), Color(0.38, 0.34, 0.3), 0.0, 0.02)
 		C.caixa(mundo, Vector3(7.2, 1.0, 3.0), MINA + Vector3(0, 4.5, -z * 3.0), Color(0.34, 0.3, 0.27), 0.0, 0.02)
-	C.placa(mundo, "MINA DO ROCHEDO", MINA + Vector3(0, 5.5, 1.6), 0.0, 48)
+	C.lugar(mundo, "Mina do Rochedo", MINA, 10.0)
 	# forja secreta: um salão com a parede de cajados
 	for lado in [-1.0, 1.0]:
 		C.caixa(mundo, Vector3(1.0, 6.0, 26.0), FORJA + Vector3(13.0 * lado, 3.0, 0), Color(0.3, 0.27, 0.25), 0.0, 0.02)

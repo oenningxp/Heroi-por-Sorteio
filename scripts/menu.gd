@@ -5,9 +5,13 @@ extends CanvasLayer
 
 signal _escolheu(i: int)
 
-const PAPEL := Color(0.96, 0.91, 0.76)
-const TINTA := Color(0.28, 0.17, 0.1)
-const BORDA := Color(0.55, 0.38, 0.22)
+const UI := preload("res://scripts/tema.gd")
+const TINTA := Color(0.94, 0.92, 0.98)
+const TINTA_2 := Color(0.72, 0.7, 0.82)
+const OURO := Color(1.0, 0.84, 0.5)
+const NOMES_ABAS := ["Diário", "Grupo", "Habilidades", "Mochila", "Mapa", "Sistema", "Opções"]
+const DESC_ABAS := ["Missões em andamento e concluídas", "Dario, equipamento e companheiras", "Pontos e habilidades de cada um",
+	"Itens, poções e equipamentos", "Viajar entre os reinos", "Salvar, carregar e sair", "Gráficos, câmera e interface"]
 
 var aberto := false
 var _raiz: Control
@@ -22,6 +26,10 @@ var _opcoes: VBoxContainer
 var _quem_hab := "Dario"
 var _loja: Control = null
 var _pergunta: Control = null
+var _botoes_abas: Array = []
+var _cab_titulo: Label
+var _cab_desc: Label
+var _rodape: Label
 
 func _ready() -> void:
 	layer = 20
@@ -30,22 +38,86 @@ func _ready() -> void:
 	_raiz.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_raiz.visible = false
 	add_child(_raiz)
-	var fundo := ColorRect.new()
-	fundo.color = Color(0.05, 0.03, 0.08, 0.6)
-	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_raiz.add_child(fundo)
+	# fundo: o jogo desfocado e escurecido atrás
+	var desfoque := ColorRect.new()
+	desfoque.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var sh := Shader.new()
+	sh.code = "shader_type canvas_item;\nuniform sampler2D tela : hint_screen_texture, filter_linear_mipmap;\nvoid fragment() {\n\tvec3 c = textureLod(tela, SCREEN_UV, 3.0).rgb;\n\tfloat v = 1.0 - smoothstep(0.35, 1.0, length(SCREEN_UV - 0.5) * 1.2);\n\tCOLOR = vec4(mix(vec3(0.02, 0.02, 0.06), c * vec3(0.42, 0.42, 0.55), 0.55 + 0.45 * v), 1.0);\n}"
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	desfoque.material = mat
+	_raiz.add_child(desfoque)
+	var corpo := HBoxContainer.new()
+	corpo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	corpo.offset_left = 48
+	corpo.offset_right = -48
+	corpo.offset_top = 40
+	corpo.offset_bottom = -40
+	corpo.add_theme_constant_override("separation", 28)
+	_raiz.add_child(corpo)
+	# coluna da esquerda: nome do jogo e abas
+	var lateral := VBoxContainer.new()
+	lateral.custom_minimum_size = Vector2(250, 0)
+	lateral.add_theme_constant_override("separation", 6)
+	corpo.add_child(lateral)
+	var logo := UI.rotulo(26, OURO, true)
+	logo.text = "HERÓI POR\nSORTEIO"
+	lateral.add_child(logo)
+	var fio := ColorRect.new()
+	fio.color = Color(OURO.r, OURO.g, OURO.b, 0.4)
+	fio.custom_minimum_size = Vector2(0, 2)
+	lateral.add_child(fio)
+	var espaco := Control.new()
+	espaco.custom_minimum_size = Vector2(0, 10)
+	lateral.add_child(espaco)
+	for i in NOMES_ABAS.size():
+		var b := Button.new()
+		b.text = "   " + NOMES_ABAS[i]
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.toggle_mode = true
+		b.custom_minimum_size = Vector2(0, 46)
+		b.add_theme_font_size_override("font_size", 19)
+		b.add_theme_stylebox_override("normal", _estilo_aba(false))
+		b.add_theme_stylebox_override("hover", _estilo_aba(false, true))
+		b.add_theme_stylebox_override("pressed", _estilo_aba(true))
+		b.add_theme_stylebox_override("hover_pressed", _estilo_aba(true))
+		b.add_theme_color_override("font_pressed_color", Color(1, 0.95, 0.82))
+		b.add_theme_color_override("font_hover_pressed_color", Color(1, 0.95, 0.82))
+		b.add_theme_color_override("font_color", TINTA_2)
+		b.pressed.connect(func(): _ir_aba(i))
+		lateral.add_child(b)
+		_botoes_abas.append(b)
+	var empurra := Control.new()
+	empurra.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lateral.add_child(empurra)
+	_rodape = UI.rotulo(15, TINTA_2)
+	lateral.add_child(_rodape)
+	var dica := UI.rotulo(13, Color(TINTA_2.r, TINTA_2.g, TINTA_2.b, 0.7))
+	dica.text = "Esc / Start: voltar ao jogo"
+	lateral.add_child(dica)
+	# painel da direita: cabeçalho + conteúdo
 	var painel := _painel()
-	painel.anchor_left = 0.1
-	painel.anchor_right = 0.9
-	painel.anchor_top = 0.08
-	painel.anchor_bottom = 0.92
-	_raiz.add_child(painel)
+	painel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	corpo.add_child(painel)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 4)
+	painel.add_child(vb)
+	_cab_titulo = UI.rotulo(34, OURO, true)
+	vb.add_child(_cab_titulo)
+	_cab_desc = UI.rotulo(16, TINTA_2)
+	vb.add_child(_cab_desc)
+	var fio2 := ColorRect.new()
+	fio2.color = Color(OURO.r, OURO.g, OURO.b, 0.25)
+	fio2.custom_minimum_size = Vector2(0, 1)
+	vb.add_child(fio2)
+	var esp2 := Control.new()
+	esp2.custom_minimum_size = Vector2(0, 8)
+	vb.add_child(esp2)
 	_abas = TabContainer.new()
-	_abas.add_theme_font_size_override("font_size", 22)
-	_abas.add_theme_color_override("font_selected_color", TINTA)
-	_abas.add_theme_color_override("font_unselected_color", Color(0.5, 0.38, 0.28))
-	_abas.add_theme_color_override("font_hovered_color", TINTA)
-	painel.add_child(_abas)
+	_abas.tabs_visible = false
+	_abas.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_abas.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	vb.add_child(_abas)
 	_diario = _aba("Diário")
 	_grupo = _aba("Grupo")
 	_hab = _aba("Habilidades")
@@ -58,17 +130,28 @@ func _ready() -> void:
 	_opcoes = _aba("Opções")
 	_abas.tab_changed.connect(func(_i): _atualizar())
 
+func _estilo_aba(ativa: bool, hover: bool = false) -> StyleBoxFlat:
+	var e := StyleBoxFlat.new()
+	e.bg_color = Color(OURO.r, OURO.g, OURO.b, 0.16) if ativa else (Color(1, 1, 1, 0.06) if hover else Color(0, 0, 0, 0))
+	e.border_color = OURO
+	e.border_width_left = 4 if ativa else 0
+	e.set_corner_radius_all(6)
+	e.content_margin_left = 12
+	e.anti_aliasing = true
+	return e
+
+func _ir_aba(i: int) -> void:
+	_abas.current_tab = i
+	for k in _botoes_abas.size():
+		(_botoes_abas[k] as Button).set_pressed_no_signal(k == i)
+	_cab_titulo.text = NOMES_ABAS[i]
+	_cab_desc.text = DESC_ABAS[i]
+	_rodape.text = "Dia %d  ·  Nível %d  ·  %d moedas" % [Progresso.dia, Progresso.nivel, Jogo.moedas]
+
 func _painel() -> PanelContainer:
 	var p := PanelContainer.new()
-	var e := StyleBoxFlat.new()
-	e.bg_color = PAPEL
-	e.border_color = BORDA
-	e.set_border_width_all(4)
-	e.set_corner_radius_all(12)
-	e.content_margin_left = 26
-	e.content_margin_right = 26
-	e.content_margin_top = 18
-	e.content_margin_bottom = 18
+	var e := UI.painel(0.88, 14, 0.5, 26)
+	e.content_margin_top = 22
 	p.add_theme_stylebox_override("panel", e)
 	return p
 
@@ -87,6 +170,10 @@ func _texto(pai: Control, t: String, tam: int = 20, cor: Color = TINTA) -> Label
 	var l := Label.new()
 	l.text = t
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if tam >= 24:
+		l.add_theme_font_override("font", UI.fonte_titulo())
+		cor = OURO if cor == TINTA else cor
 	l.add_theme_font_size_override("font_size", tam)
 	l.add_theme_color_override("font_color", cor)
 	pai.add_child(l)
@@ -123,9 +210,9 @@ func abrir(aba: int = 0) -> void:
 	_raiz.visible = true
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_abas.current_tab = aba
+	_ir_aba(aba)
 	_atualizar()
-	_abas.get_tab_bar().grab_focus()
+	(_botoes_abas[aba] as Button).grab_focus()
 
 func fechar() -> void:
 	aberto = false
@@ -146,7 +233,7 @@ func _atualizar() -> void:
 # ------------------------------------------------------------------ abas
 func _montar_diario() -> void:
 	_limpar(_diario)
-	_texto(_diario, "Dia %d  •  Nível %d (%d / %d XP)  •  %d moedas" % [Progresso.dia, Progresso.nivel, Progresso.xp, Progresso.xp_para(Progresso.nivel), Jogo.moedas], 20, Color(0.45, 0.3, 0.2))
+	_texto(_diario, "Dia %d  •  Nível %d (%d / %d XP)  •  %d moedas" % [Progresso.dia, Progresso.nivel, Progresso.xp, Progresso.xp_para(Progresso.nivel), Jogo.moedas], 20, TINTA_2)
 	var ativas := []
 	var feitas := []
 	for id in Progresso.missoes:
@@ -158,11 +245,11 @@ func _montar_diario() -> void:
 		_texto(_diario, "Nada por agora. Abra o Mapa e escolha um reino.", 19)
 	for m in ativas:
 		_texto(_diario, ("★ " if m["principal"] else "• ") + String(m["titulo"]) + ("" if int(m["cap"]) <= 0 else "  (Cap. %d)" % int(m["cap"])), 21)
-		_texto(_diario, "     " + String(m["objetivo"]), 18, Color(0.4, 0.3, 0.22))
+		_texto(_diario, "     " + String(m["objetivo"]), 18, TINTA_2)
 	if not feitas.is_empty():
 		_texto(_diario, "Concluídas", 24)
 		for m in feitas:
-			_texto(_diario, "✓ " + String(m["titulo"]), 18, Color(0.45, 0.5, 0.35))
+			_texto(_diario, "✓ " + String(m["titulo"]), 18, Color(0.6, 0.85, 0.6))
 
 func _montar_grupo() -> void:
 	_limpar(_grupo)
@@ -195,7 +282,7 @@ func _montar_hab() -> void:
 		b.toggle_mode = true
 		b.button_pressed = quem == _quem_hab
 	var area: String = Progresso.AREA_DE.get(_quem_hab, "todas")
-	_texto(_hab, "%s aprende: %s  •  pontos: %d" % [_quem_hab, "qualquer habilidade" if _quem_hab == "Dario" else area, int(Progresso.pontos.get(_quem_hab, 0))], 19, Color(0.45, 0.3, 0.2))
+	_texto(_hab, "%s aprende: %s  •  pontos: %d" % [_quem_hab, "qualquer habilidade" if _quem_hab == "Dario" else area, int(Progresso.pontos.get(_quem_hab, 0))], 19, TINTA_2)
 	for id in Progresso.HABILIDADES:
 		var h: Dictionary = Progresso.HABILIDADES[id]
 		if _quem_hab != "Dario" and h["area"] != area:
@@ -228,7 +315,7 @@ func _montar_mochila() -> void:
 			_botao(caixa, acao, func():
 				Progresso.usar(id)
 				_montar_mochila(), not equip)
-		_texto(caixa, "   " + String(it["desc"]), 16, Color(0.42, 0.32, 0.24))
+		_texto(caixa, "   " + String(it["desc"]), 16, TINTA_2)
 
 func _montar_mapa() -> void:
 	_limpar(_mapa)
@@ -263,7 +350,7 @@ func _montar_mapa() -> void:
 			Progresso.viajar(id))
 		_mapa.add_child(b)
 	if not pode_viajar:
-		var l := _texto(_mapa, "Não dá para viajar agora (luta ou cena em andamento).", 18, Color(0.6, 0.15, 0.1))
+		var l := _texto(_mapa, "Não dá para viajar agora (luta ou cena em andamento).", 18, Color(1, 0.55, 0.5))
 		l.position = Vector2(12, 40)
 
 func _montar_sistema() -> void:
@@ -289,7 +376,7 @@ func _montar_sistema() -> void:
 	_botao(_sistema, "Sair para a tela inicial", func():
 		fechar()
 		get_tree().change_scene_to_file("res://cenas/titulo.tscn"))
-	_texto(_sistema, "\nControles: WASD/analógico andar • Shift correr • Espaço pular • clique/X atacar (segure para carregar) • botão direito/B rolar • Tab/R3 travar alvo • E interagir • Esc/Start menu", 16, Color(0.42, 0.32, 0.24))
+	_texto(_sistema, "\nControles: WASD/analógico andar • Shift correr • Espaço pular • clique/X atacar (segure para carregar) • botão direito/B rolar • Tab/R3 travar alvo • E interagir • Esc/Start menu", 16, TINTA_2)
 
 ## Mapa do mundo desenhado como pergaminho: rotas entre os reinos e rosa dos ventos.
 func _pergaminho(c: Control) -> void:
@@ -316,7 +403,7 @@ func _pergaminho(c: Control) -> void:
 ## Aba de opções: predefinições e cada configuração de gráfico separada.
 func _montar_opcoes() -> void:
 	_limpar(_opcoes)
-	_texto(_opcoes, "Predefinições (dá para ajustar cada item depois):", 20, Color(0.45, 0.3, 0.2))
+	_texto(_opcoes, "Predefinições (dá para ajustar cada item depois):", 20, TINTA_2)
 	var linha := HBoxContainer.new()
 	_opcoes.add_child(linha)
 	for nome in Config.PREDEF:
@@ -324,13 +411,18 @@ func _montar_opcoes() -> void:
 			Config.predefinicao(nome)
 			_montar_opcoes())
 	for g in Config.GRUPOS:
+		var esp := Control.new()
+		esp.custom_minimum_size = Vector2(0, 8)
+		_opcoes.add_child(esp)
 		_texto(_opcoes, String(g[0]), 24)
 		for chave in g[1]:
 			var o: Array = Config.OPCOES[chave]
 			var caixa := HBoxContainer.new()
 			_opcoes.add_child(caixa)
-			var l := _texto(caixa, "   " + String(o[0]), 18)
-			l.custom_minimum_size = Vector2(380, 0)
+			var l := _texto(caixa, String(o[0]), 18)
+			l.autowrap_mode = TextServer.AUTOWRAP_OFF
+			l.size_flags_horizontal = Control.SIZE_FILL
+			l.custom_minimum_size = Vector2(340, 0)
 			if o[1] == "lista":
 				var ob := OptionButton.new()
 				for item in o[2]:
@@ -347,7 +439,12 @@ func _montar_opcoes() -> void:
 				sl.step = lim[2]
 				sl.value = float(Config.v(chave))
 				sl.custom_minimum_size = Vector2(260, 24)
+				sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				var valor := _texto(caixa, "", 17)
+				valor.autowrap_mode = TextServer.AUTOWRAP_OFF
+				valor.custom_minimum_size = Vector2(80, 0)
+				valor.size_flags_horizontal = Control.SIZE_FILL
+				valor.add_theme_color_override("font_color", OURO)
 				valor.text = _formatar(chave, sl.value)
 				sl.value_changed.connect(func(x):
 					valor.text = _formatar(chave, x)
@@ -386,7 +483,7 @@ func abrir_loja(titulo: String, itens: Array) -> void:
 func _montar_loja(vb: VBoxContainer, titulo: String, itens: Array) -> void:
 	_limpar(vb)
 	_texto(vb, titulo, 28)
-	_texto(vb, "Suas moedas: %d" % Jogo.moedas, 20, Color(0.55, 0.38, 0.1))
+	_texto(vb, "Suas moedas: %d" % Jogo.moedas, 20, OURO)
 	var primeiro: Button = null
 	for id in itens:
 		var it: Dictionary = Progresso.ITENS[id]

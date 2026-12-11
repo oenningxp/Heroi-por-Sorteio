@@ -57,7 +57,7 @@ func _navio(centro: Vector3, cor: Color, nome: String) -> void:
 	C.cilindro(mundo, 0.3, 0.35, 14.0, centro + Vector3(0, 7.2, -2), Color(0.45, 0.32, 0.2), 0.02)
 	var vela := C.visual(mundo, _caixa_mesh(Vector3(9, 7, 0.1)), Color(0.95, 0.93, 0.85), centro + Vector3(0, 9.0, -2.2), 0.02)
 	vela.rotation.y = 0.0
-	C.placa(mundo, nome, centro + Vector3(0, 2.2, 13.3), 0.0, 48)
+	C.lugar(mundo, nome.capitalize(), centro, 14.0)
 	livre(centro, 16.0)
 
 func _moradores() -> void:

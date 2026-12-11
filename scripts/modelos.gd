@@ -55,10 +55,50 @@ static func _toonificar(n: Node, contorno: float) -> void:
 			if m is BaseMaterial3D:
 				# o Blender guarda a cor em espaço linear; volta pro tom que eu escolhi
 				cor = (m as BaseMaterial3D).albedo_color.srgb_to_linear()
-			var vento := 0.05 if String(nomes[i]).contains("folha") else 0.0
-			mi.set_surface_override_material(i, Toon.material(cor, _contorno_para(nomes[i], contorno), Color(0.52, 0.48, 0.7), vento, 2.2))
+			var nm := String(nomes[i])
+			var vento := 0.05 if nm.contains("folha") else 0.0
+			var ct := _contorno_para(nomes[i], contorno)
+			var tex_nome := ""
+			var esc := 0.5
+			if nm.begins_with("pedra"):
+				tex_nome = "T_RockTrim"
+				esc = 0.45
+			elif nm.begins_with("madeira"):
+				tex_nome = "T_WoodTrim"
+				esc = 0.8
+				cor = cor.lightened(0.3)
+			if nm == "agua":
+				mi.set_surface_override_material(i, material_agua(cor))
+			elif tex_nome != "":
+				mi.set_surface_override_material(i, Toon.material_textura(cor, _textura("res://assets/vila/%s_BaseColor.png" % tex_nome), esc, ct))
+			else:
+				mi.set_surface_override_material(i, Toon.material(cor, ct, Color(0.52, 0.48, 0.7), vento, 2.2))
 	for c in n.get_children():
 		_toonificar(c, contorno)
+
+## Água simples estilo anime: azul com ondinhas claras se mexendo.
+static func material_agua(cor: Color) -> ShaderMaterial:
+	if _mats_estilo.has("mat_agua"):
+		return _mats_estilo["mat_agua"]
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode cull_disabled, specular_disabled;
+uniform vec3 cor : source_color = vec3(0.35, 0.68, 0.92);
+varying vec3 pm;
+void vertex() { pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float o = sin(pm.x * 3.1 + TIME * 1.7) * sin(pm.z * 2.7 - TIME * 1.3);
+	float risco = smoothstep(0.82, 0.95, o);
+	ALBEDO = mix(cor, vec3(0.92, 0.98, 1.0), risco * 0.8);
+	ROUGHNESS = 0.15;
+	ALPHA = 0.85;
+	EMISSION = cor * 0.15;
+}"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("cor", Color(cor.r, cor.g, cor.b))
+	_mats_estilo["mat_agua"] = m
+	return m
 
 # ------------------------------------------------------------ assets prontos (Quaternius, CC0)
 static var _mats_estilo := {}

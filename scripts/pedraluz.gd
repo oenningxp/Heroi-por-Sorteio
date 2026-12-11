@@ -121,7 +121,7 @@ func _cidade() -> void:
 	var rot_c := -PI / 2.0
 	if C.casa_modelo(self, CARTORIO, rot_c, 4, Vector3(8.0 / 5.5, 1.25, 7.0 / 5.0)) == null:
 		C.predio(self, CARTORIO, rot_c, Vector3(8, 5, 7), Color(0.86, 0.74, 0.58), Color(0.4, 0.3, 0.25))
-	C.placa(self, "CARTÓRIO DE AVENTUREIROS", CARTORIO + Vector3(4.3, 3.35, 0), PI / 2.0, 72)
+	C.lugar(self, "Cartório de Aventureiros", CARTORIO, 9.0)
 	_porta(C.frente(CARTORIO, rot_c, 4.1) + Vector3(0, 1.5, 0), rot_c,
 		SALA_CARTORIO + Vector3(0, 0.1, 4), 0.0,
 		func(): return Jogo.etapa >= 1,
@@ -141,7 +141,7 @@ func _cidade() -> void:
 				C.cone(self, 2.6, 4.0, Vector3(x, 15.0, z), Color(0.32, 0.43, 0.72))
 	for k in [1, 2, 3]:
 		C.caixa(self, Vector3(8, 0.3 * k, 1.0), Vector3(0, 0.15 * k, -33.0 + 0.5 + (3 - k) * 1.0), Color(0.82, 0.8, 0.78), 0.0, 0.02)
-	C.placa(self, "PALÁCIO REAL", Vector3(0, 10.2 if not PALACIO_NOVO else 3.45, -32.6), 0.0, 110 if not PALACIO_NOVO else 64, Color(1, 0.86, 0.45))
+	C.lugar(self, "Palácio Real", Vector3(0, 0, -34), 11.0)
 	_porta(Vector3(0, 2.4, -32.6), 0.0,
 		SALA_TRONO + Vector3(0, 0.1, 12.5), 0.0,
 		func(): return Jogo.etapa >= 2,
@@ -171,7 +171,20 @@ func _cidade() -> void:
 		if C.modelo_fixo(self, "torre_portao", Vector3(x, 0, raio), 0.0, [C.forma_cilindro(1.9, 9.0, Vector3(0, 4.5, 0))]) == null:
 			C.cilindro(self, 1.6, 1.8, 8.0, Vector3(x, 4.0, raio), Color(0.8, 0.77, 0.72))
 			C.cone(self, 2.1, 2.6, Vector3(x, 9.3, raio), Color(0.8, 0.36, 0.28))
-	C.placa(self, "PORTÃO SUL", Vector3(0, 6.5, raio - 0.4), PI, 80)
+	C.lugar(self, "Portão Sul", Vector3(0, 0, raio), 9.0)
+	# feira e bancos em volta da fonte (Fantasy Props MegaKit)
+	for b in [Vector3(9.5, 0, 0.5), Vector3(-6.5, 0, 7.5), Vector3(0.5, 0, 9.6).rotated(Vector3.UP, 0.9), Vector3(-6.8, 0, -7.0), Vector3(7.0, 0, -6.8)]:
+		C.prop(self, "Bench", b, atan2(-b.x, -b.z), Vector3(2.8, 0.55, 0.55))
+	for e in [[Vector3(11.5, 0, 3.5), "Stall_Empty", ["FarmCrate_Apple", "FarmCrate_Carrot"]], [Vector3(12.0, 0, -4.5), "Stall_Cart_Empty", ["Barrel_Apples", "FarmCrate_Apple"]], [Vector3(-11.0, 0, 5.5), "Stall_Empty", ["FarmCrate_Carrot", "Pot_1_Lid"]]]:
+		var pe: Vector3 = e[0]
+		var r := atan2(-pe.x, -pe.z)
+		C.prop(self, e[1], pe, r, Vector3(1.9 if e[1] == "Stall_Empty" else 3.0, 2.6, 1.0))
+		var lado := Vector3(cos(r), 0, -sin(r))
+		var fr := Vector3(sin(r), 0, cos(r))
+		C.prop(self, e[2][0], pe + fr * 0.9 + lado * 0.5, r)
+		C.prop(self, e[2][1], pe + fr * 0.9 - lado * 0.5, r + 0.2)
+	C.prop(self, "Banner_1", Vector3(-4.2, 0, -30.5), 0.0)
+	C.prop(self, "Banner_1", Vector3(4.2, 0, -30.5), 0.0)
 	# barris e caixotes pela praça
 	for adereco in [["barril", Vector3(7.5, 0, 9.5)], ["barril", Vector3(8.3, 0, 10.4)], ["caixote", Vector3(11.0, 0, 6.5)], ["caixote", Vector3(11.2, 0, 7.6)], ["barril", Vector3(-9.5, 0, -6)], ["caixote", Vector3(-10.4, 0, -7.0)], ["caixote", Vector3(-15.5, 0, 4.5)], ["barril", Vector3(4.5, 0, -27.5)]]:
 		var forma: Array = C.forma_cilindro(0.42, 1.0, Vector3(0, 0.5, 0)) if adereco[0] == "barril" else C.forma_caixa(Vector3(0.9, 0.9, 0.9), Vector3(0, 0.45, 0))
@@ -248,10 +261,15 @@ func _usar_porta(destino: Vector3, yaw: float, condicao: Callable, bloqueio: Arr
 		await Dialogo.falar(bloqueio)
 		return
 	Jogo.bloqueado = true
-	await Jogo.escurecer()
+	var nome_dest := "Pedraluz"
+	if destino.distance_to(SALA_CARTORIO) < 60.0:
+		nome_dest = "Cartório de Aventureiros"
+	elif destino.distance_to(SALA_TRONO) < 60.0:
+		nome_dest = "Palácio Real"
+	await Jogo.carregar(nome_dest)
 	jogador.teleportar(destino, yaw)
 	await get_tree().physics_frame
-	await Jogo.clarear()
+	await Jogo.carregado(0.5 if _teste else 0.7)
 	Jogo.bloqueado = false
 	Jogo.ultimo_teleporte_ms = Time.get_ticks_msec()
 	if ao_entrar.is_valid():
@@ -265,8 +283,17 @@ func _cartorio_por_dentro() -> void:
 	for k in range(6):
 		C.caixa(self, Vector3(0.7, 0.08, 0.5), s + Vector3(-3.2 + k * 0.03, 1.14 + k * 0.08, -2.0), Color(0.96, 0.94, 0.86), 0.0, 0.006)
 	for x in [-5.5, -3.5, 3.5, 5.5]:
-		if C.modelo_fixo(self, "estante", s + Vector3(x, 0, -5.6), PI, [C.forma_caixa(Vector3(1.6, 3.4, 0.6), Vector3(0, 1.7, 0))], 1.0, 0.015) == null:
+		if C.prop(self, "Bookcase_2", s + Vector3(x, 0, -5.75), 0.0, Vector3(1.5, 2.6, 0.45), 1.15) == null:
 			C.caixa(self, Vector3(1.6, 3.4, 0.6), s + Vector3(x, 1.7, -5.6), Color(0.45, 0.3, 0.2))
+	C.prop(self, "Book_Stack_1", s + Vector3(-1.8, 1.1, -2.0), 0.3)
+	C.prop(self, "Book_Stack_2", s + Vector3(2.6, 1.1, -2.1), -0.5)
+	C.prop(self, "CandleStick_Triple", s + Vector3(1.2, 1.1, -2.2), 0.0)
+	C.prop(self, "Coin_Pile_2", s + Vector3(3.6, 1.1, -1.9), 0.0)
+	C.prop(self, "BookStand", s + Vector3(-6.0, 0, 2.0), PI / 2.0, Vector3(0.5, 1.4, 0.5))
+	C.prop(self, "Chest_Wood", s + Vector3(6.0, 0, 1.5), -PI / 2.0, Vector3(1.3, 0.7, 0.8))
+	C.prop(self, "Chandelier", s + Vector3(0, 5.0, 0.5), 0.0)
+	for x in [-4.5, 4.5]:
+		C.prop(self, "Bench", s + Vector3(x, 0, 3.0), PI / 2.0, Vector3(2.8, 0.55, 0.55), 0.8)
 	C.placa(self, "CANCELAMENTOS: FILA AO LADO", s + Vector3(0, 3.6, -5.7), 0.0, 48)
 	escriva = _npc("Escrivã", VISUAL["escriva"], s + Vector3(0, 0, -3.2), PI)
 	escriva.raio = 3.4
@@ -298,7 +325,7 @@ func _sala_do_trono() -> void:
 	rng.seed = 3
 	for x in [-5.0, -3.6, -2.2, 2.2, 3.6, 5.0]:
 		for z in [-5.5, -3.0]:
-			var cfg := {"cor_cabelo": Color(rng.randf(), rng.randf() * 0.6, rng.randf() * 0.4), "cor_roupa": Color(rng.randf_range(0.2, 0.8), rng.randf_range(0.2, 0.7), rng.randf_range(0.2, 0.8)), "cor_detalhe": Color(0.45, 0.35, 0.3)}
+			var cfg := {"cor_cabelo": Color(rng.randf(), rng.randf() * 0.6, rng.randf() * 0.4), "cor_roupa": Color(rng.randf_range(0.2, 0.8), rng.randf_range(0.2, 0.7), rng.randf_range(0.2, 0.8)), "cor_detalhe": Color(rng.randf_range(0.2, 0.6), rng.randf_range(0.2, 0.5), rng.randf_range(0.2, 0.5)), "cabelo_longo": rng.randf() < 0.4}
 			var m := _npc("Aventureiro", cfg, s + Vector3(x + rng.randf_range(-0.3, 0.3), 0, z), PI, false)
 			multidao.append(m)
 	_porta(s + Vector3(0, 1.5, 15.7), 0.0, Vector3(0, 0.1, -28.0), PI, Callable(), [], _saiu_do_palacio)
@@ -339,7 +366,7 @@ func _treino() -> void:
 		b.position = TREINO + p
 		b.rotation.y = randf() * TAU
 		add_child(b)
-	C.placa(self, "CAMPO DE TREINO", TREINO + Vector3(-0.4, 2.9, 2.6), PI, 56, Color(0.98, 0.9, 0.7), 2.9)
+	C.lugar(self, "Campo de Treino", TREINO, 8.0)
 	_area(TREINO, Vector3(8, 4, 8), _mostrar_dica_treino)
 
 func _mostrar_dica_treino() -> void:
@@ -514,7 +541,7 @@ func _corpo_na_area(corpo: Node3D, chamada: Callable) -> void:
 
 func _campos() -> void:
 	# estrada pro sul
-	C.piso(self, Vector2(5, 150), Vector3(0, 0, 122), Color(0.72, 0.64, 0.5))
+	C.piso(self, Vector2(5, 146), Vector3(0, -0.03, 124), Color(0.72, 0.64, 0.5))
 	# campo de trigo com cerca de pedra
 	C.piso(self, Vector2(38, 36), CAMPO, Color(0.86, 0.72, 0.36))
 	# trigo: talo fino + espiga dourada, balançando com o vento
@@ -572,12 +599,12 @@ func _campos() -> void:
 			C.colisao(self, tam, meio + Vector3(0, 0.55, 0))
 		else:
 			C.caixa(self, tam, meio + Vector3(0, 0.55, 0), Color(0.66, 0.66, 0.68))
-	C.placa(self, "CAMPOS DE TRIGO", CAMPO + Vector3(19.6, 1.8, 0), PI / 2.0, 56, Color(0.98, 0.9, 0.7), 1.8)
+	C.lugar(self, "Campos de Trigo", CAMPO, 20.0)
 	_area(CAMPO + Vector3(6, 2, 0), Vector3(26, 4, 30), _entrou_no_campo)
 	# taverna do Javali Bêbado e a colina atrás
 	if C.casa_modelo(self, TAVERNA, PI / 2.0, 3, Vector3(10.0 / 5.5, 1.25, 8.0 / 5.0)) == null:
 		C.predio(self, TAVERNA, PI / 2.0, Vector3(10, 5, 8), Color(0.84, 0.68, 0.48), Color(0.6, 0.25, 0.2))
-	C.placa(self, "TAVERNA DO JAVALI BÊBADO", TAVERNA + Vector3(-4.3, 3.35, 0), -PI / 2.0, 72)
+	C.lugar(self, "Taverna do Javali Bêbado", TAVERNA, 10.0)
 	if C.modelo_fixo(self, "quadro", TAVERNA + Vector3(-8, 0, -6.5), PI / 2.0, [C.forma_caixa(Vector3(2.3, 2.4, 0.3), Vector3(0, 1.2, 0))]) == null:
 		C.caixa(self, Vector3(0.2, 1.6, 2.4), TAVERNA + Vector3(-8, 1.2, -6.5), Color(0.55, 0.38, 0.24), PI / 2.0)
 	C.placa(self, "PROCURA-SE GRUPO", TAVERNA + Vector3(-8.2, 2.75, -6.5), -PI / 2.0, 40)
@@ -615,7 +642,7 @@ func _campos() -> void:
 			C.caixa(self, tam2, (a2 + b2) / 2.0 + Vector3(0, 1.5, 0), cor_pau)
 	C.piso(self, Vector2(26, 22), QUARTEL, Color(0.72, 0.66, 0.56))
 	C.piso(self, Vector2(16, 4), QUARTEL + Vector3(21, 0, 0), Color(0.72, 0.64, 0.5))
-	C.placa(self, "QUARTEL DE PEDRALUZ", QUARTEL + Vector3(13.5, 3.6, 0), PI / 2.0, 60)
+	C.lugar(self, "Quartel de Pedraluz", QUARTEL, 14.0)
 	for t in [Vector3(-8, 0, -6), Vector3(-8, 0, 6), Vector3(0, 0, -7), Vector3(0, 0, 7)]:
 		if C.modelo_fixo(self, "tenda", QUARTEL + t, PI / 2.0, [C.forma_caixa(Vector3(3.4, 2.4, 4.0), Vector3(0, 1.2, 0))]) == null:
 			var tenda := PrismMesh.new()
@@ -1219,6 +1246,11 @@ func _capturas() -> void:
 		[SALA_CARTORIO + Vector3(0, 0.2, 4), 0.0, "cartorio_dentro"],
 	]
 	await get_tree().create_timer(5.0).timeout
+	var pedido := FileAccess.get_file_as_string("res://_tmp/capturar.txt").strip_edges()
+	if pedido.begins_with("ui"):
+		await _capturas_ui()
+		get_tree().quit()
+		return
 	# fila de personagens pra conferir os modelos
 	var fila := []
 	var cfgs := [VISUAL["celestina"], {"personagem": "lira"}, {"personagem": "hilda", "largura": 1.45}, VISUAL["rei"], VISUAL["arauto"], VISUAL["escriva"]]
@@ -1257,6 +1289,74 @@ func _capturas() -> void:
 		var img := get_viewport().get_texture().get_image()
 		img.save_png("res://_tmp/captura_%s.png" % p[2])
 		print("captura ", p[2])
+
+## Capturas da interface (HUD, menu, carregamento) para conferir o visual.
+func _capturas_ui() -> void:
+	var foto := func(nome: String):
+		await get_tree().process_frame
+		await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png("res://_tmp/ui_%s.png" % nome)
+		print("captura ui ", nome)
+	Dialogo.modo_teste = true
+	Jogo.membros = ["Celestina", "Lira", "Hilda"]
+	Jogo.objetivo("Vá ao Palácio Real (norte da praça): o sorteio é ao meio-dia")
+	Jogo.objetivo_pos = PALACIO
+	Jogo.vida("Dario", 72, 100)
+	Jogo.vida("Hilda", 180, 250)
+	Jogo.habilidades("Lira: carregando... 9s     Hilda: ronco pronto")
+	Jogo.vida("Sir Protocolo", 340, 500, Color(0.9, 0.35, 0.45))
+	Jogo.toast("Celestina: Isso vai custar 2 moedas.", Dialogo.CORES["Celestina"])
+	jogador.teleportar(Vector3(4, 0.2, 14), PI * 0.9)
+	jogador._pitch = -0.12
+	await get_tree().create_timer(2.5).timeout
+	Jogo.prompt("[E] Conversar")
+	Jogo.ganhar_moedas(5)
+	Jogo.hud_nav.banner("Praça de Pedraluz")
+	await get_tree().create_timer(0.8).timeout
+	await foto.call("hud")
+	Jogo.prompt("")
+	Jogo.remover_vida("Sir Protocolo")
+	var papel := Jogo.quadro("", ["            DARIO            "])
+	await get_tree().create_timer(0.5).timeout
+	await foto.call("bilhete")
+	Jogo.fechar_quadro(papel)
+	for aba in [0, 6]:
+		Menu.abrir(aba)
+		await get_tree().create_timer(0.5).timeout
+		await foto.call("menu_%d" % aba)
+		Menu.fechar()
+	Jogo.carregar("Cartório de Aventureiros")
+	await get_tree().create_timer(0.6).timeout
+	await foto.call("carregando")
+	await Jogo.carregado(0.1)
+	jogador.teleportar(SALA_CARTORIO + Vector3(0, 0.2, 2), 0.0)
+	jogador._yaw = 0.0
+	await get_tree().create_timer(1.5).timeout
+	await foto.call("cartorio_porta")
+	jogador.teleportar(Vector3(0, 0.2, 40), 0.0)
+	jogador._yaw = 0.0
+	await get_tree().create_timer(1.5).timeout
+	await foto.call("portao")
+	jogador.teleportar(Vector3(6, 0.2, 10), PI * 0.8)
+	jogador._yaw = PI * 0.8
+	await get_tree().create_timer(1.5).timeout
+	await foto.call("praca")
+	jogador.teleportar(SALA_TRONO + Vector3(0, 0.2, 8), 0.0)
+	jogador._yaw = 0.0
+	await get_tree().create_timer(1.5).timeout
+	await foto.call("trono")
+	var ints = Jogo.interiores
+	if ints and ints.casas.size() > 0:
+		for tipo in ["loja", "casa"]:
+			for d in ints.casas:
+				if d["tipo"] == tipo:
+					await ints.entrar(d)
+					jogador._yaw = PI
+					jogador._pitch = -0.25
+					await get_tree().create_timer(1.5).timeout
+					await foto.call("interior_" + tipo)
+					await ints.sair(d)
+					break
 
 func _exit_tree() -> void:
 	C.Modelos.limpar()

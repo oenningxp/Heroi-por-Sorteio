@@ -23,6 +23,31 @@ static func modelo_fixo(pai: Node3D, nome: String, pos: Vector3, rot_y: float, f
 	pai.add_child(corpo)
 	return corpo
 
+## Objeto do Fantasy Props MegaKit (assets/props). "col" = tamanho da caixa de colisão (zero = sem).
+## Os objetos do kit olham para +Z; aqui rot_y = 0 deixa a frente virada para +Z também.
+static func prop(pai: Node3D, nome: String, pos: Vector3, rot_y: float = 0.0, col: Vector3 = Vector3.ZERO, escala: float = 1.0) -> Node3D:
+	var m := Modelos.kit("props", nome)
+	if m == null:
+		return null
+	m.scale = Vector3.ONE * escala
+	if col == Vector3.ZERO:
+		m.position = pos
+		m.rotation.y = rot_y
+		pai.add_child(m)
+		return m
+	var corpo := StaticBody3D.new()
+	corpo.position = pos
+	corpo.rotation.y = rot_y
+	corpo.add_child(m)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = col * escala
+	cs.shape = bs
+	cs.position.y = col.y * escala / 2.0
+	corpo.add_child(cs)
+	pai.add_child(corpo)
+	return corpo
+
 ## Colisão invisível (caixa).
 static func colisao(pai: Node3D, tam: Vector3, pos: Vector3, rot_y: float = 0.0) -> void:
 	var corpo := StaticBody3D.new()
@@ -372,13 +397,37 @@ static func solido(pai: Node3D, mesh: Mesh, forma: Shape3D, cor: Color, pos: Vec
 	corpo.rotation.y = rot_y
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
-	mi.material_override = Toon.material(cor, contorno)
+	mi.material_override = material_auto(cor, contorno)
 	corpo.add_child(mi)
 	var col := CollisionShape3D.new()
 	col.shape = forma
 	corpo.add_child(col)
 	pai.add_child(corpo)
 	return corpo
+
+## Material com textura escolhida pela cor: cinza claro vira pedra, marrom vira madeira,
+## bege claro vira reboco. Assim os blocos simples não ficam lisos e brancos.
+static func material_auto(cor: Color, contorno: float = 0.03) -> Material:
+	var nome := ""
+	var escala := 0.5
+	var tom := cor
+	if cor.s < 0.16 and cor.v > 0.5 and cor.v <= 0.92:
+		nome = "T_RockTrim"
+		escala = 0.45
+		tom = cor * 0.92
+	elif cor.h > 0.02 and cor.h < 0.14 and cor.s > 0.3 and cor.v < 0.72:
+		nome = "T_WoodTrim"
+		escala = 0.7
+		tom = cor.lightened(0.25)
+	elif cor.h > 0.04 and cor.h < 0.16 and cor.s < 0.45 and cor.v >= 0.72:
+		nome = "T_Plaster"
+		escala = 0.35
+		tom = cor * 0.9
+	if nome == "":
+		return Toon.material(cor, contorno)
+	var tex := Modelos._textura("res://assets/vila/%s_BaseColor.png" % nome)
+	tom.a = 1.0
+	return Toon.material_textura(Color(tom.r, tom.g, tom.b), tex, escala, contorno)
 
 static func caixa(pai: Node3D, tam: Vector3, pos: Vector3, cor: Color, rot_y: float = 0.0, contorno: float = 0.03) -> StaticBody3D:
 	var bm := BoxMesh.new()
@@ -451,11 +500,18 @@ static func placa(pai: Node3D, texto: String, pos: Vector3, rot_y: float, tamanh
 			pm.position = Vector3(x, -alt / 2.0 - poste / 2.0 + alt / 2.0, -0.16)
 			pm.position.y = -poste / 2.0
 			l.add_child(pm)
-	if tamanho >= 36:
-		l.add_to_group("lugar")
-		l.set_meta("nome", linhas[0].capitalize())
-		l.set_meta("raio", 9.0)
 	return l
+
+## Nome de um lugar sem placa: aparece no topo da tela (e no mapa) quando o Dario chega perto.
+static func lugar(pai: Node3D, nome: String, pos: Vector3, raio: float = 10.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Lugar"
+	n.position = pos
+	n.add_to_group("lugar")
+	n.set_meta("nome", nome)
+	n.set_meta("raio", raio)
+	pai.add_child(n)
+	return n
 
 ## Prédio com telhado, porta e janelas viradas pro -Z local.
 static func predio(pai: Node3D, centro: Vector3, rot_y: float, tam: Vector3, parede: Color, telhado: Color) -> StaticBody3D:
@@ -526,7 +582,14 @@ static func arvore(pai: Node3D, pos: Vector3, escala: float) -> void:
 
 ## Sala sem teto (paredes + piso) com abertura de porta no lado +Z.
 static func sala(pai: Node3D, centro: Vector3, largura: float, prof: float, altura: float, parede: Color, piso_cor: Color) -> void:
-	caixa(pai, Vector3(largura, 0.2, prof), centro + Vector3(0, -0.1, 0), piso_cor, 0.0, 0.0)
+	var chao := caixa(pai, Vector3(largura, 0.2, prof), centro + Vector3(0, -0.1, 0), piso_cor, 0.0, 0.0)
+	(chao.get_child(0) as MeshInstance3D).material_override = Toon.material(piso_cor, 0.0)
+	# tábuas do assoalho (só desenho)
+	for k in range(int(largura / 1.2)):
+		var x := -largura / 2.0 + (k + 1) * 1.2
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.04, 0.01, prof)
+		visual(pai, bm, piso_cor.darkened(0.25), centro + Vector3(x, 0.005, 0), 0.0)
 	var e := 0.5
 	caixa(pai, Vector3(largura + e * 2, altura, e), centro + Vector3(0, altura / 2.0, -prof / 2.0 - e / 2.0), parede)
 	caixa(pai, Vector3(e, altura, prof), centro + Vector3(-largura / 2.0 - e / 2.0, altura / 2.0, 0), parede)
@@ -535,3 +598,27 @@ static func sala(pai: Node3D, centro: Vector3, largura: float, prof: float, altu
 	caixa(pai, Vector3(lado, altura, e), centro + Vector3(-largura / 2.0 + lado / 2.0, altura / 2.0, prof / 2.0 + e / 2.0), parede)
 	caixa(pai, Vector3(lado, altura, e), centro + Vector3(largura / 2.0 - lado / 2.0, altura / 2.0, prof / 2.0 + e / 2.0), parede)
 	caixa(pai, Vector3(2.6, altura - 3.0, e), centro + Vector3(0, 3.0 + (altura - 3.0) / 2.0, prof / 2.0 + e / 2.0), parede)
+	# porta dupla fechada no vão (por fora da sala não tem nada: assim não aparece o vazio)
+	var zp := centro.z + prof / 2.0 + e * 0.75
+	for lado_p in [-1.0, 1.0]:
+		caixa(pai, Vector3(1.28, 2.95, 0.12), Vector3(centro.x + lado_p * 0.65, centro.y + 1.48, zp), Color(0.46, 0.3, 0.18), 0.0, 0.015)
+		caixa(pai, Vector3(0.08, 0.5, 0.06), Vector3(centro.x + lado_p * 0.14, centro.y + 1.3, zp - 0.09), Color(0.85, 0.68, 0.3), 0.0, 0.0)
+		for y in [0.6, 2.4]:
+			caixa(pai, Vector3(1.1, 0.12, 0.05), Vector3(centro.x + lado_p * 0.65, centro.y + y, zp - 0.08), Color(0.3, 0.19, 0.11), 0.0, 0.0)
+	caixa(pai, Vector3(3.0, 0.25, 0.3), Vector3(centro.x, centro.y + 3.05, zp - 0.1), Color(0.32, 0.21, 0.13), 0.0, 0.0)
+	# teto com vigas (sem teto o sol entrava e deixava tudo estourado) e luz quente
+	caixa(pai, Vector3(largura + 1.0, 0.3, prof + 1.0), centro + Vector3(0, altura + 0.15, 0), parede.darkened(0.35), 0.0, 0.0)
+	var nv := int(prof / 3.0)
+	for k in range(nv):
+		caixa(pai, Vector3(largura, 0.25, 0.3), centro + Vector3(0, altura - 0.12, -prof / 2.0 + (k + 0.5) * prof / nv), Color(0.4, 0.27, 0.17), 0.0, 0.0)
+	for k in range(2 if prof > 14.0 else 1):
+		var luz := OmniLight3D.new()
+		luz.light_color = Color(1.0, 0.84, 0.62)
+		luz.light_energy = 0.9
+		luz.omni_range = maxf(largura, prof) * 0.75
+		luz.position = centro + Vector3(0, altura - 1.0, (k - 0.5) * prof * 0.45 if prof > 14.0 else 0.0)
+		pai.add_child(luz)
+	# rodapé
+	caixa(pai, Vector3(largura, 0.25, 0.08), centro + Vector3(0, 0.12, -prof / 2.0 + 0.04), parede.darkened(0.45), 0.0, 0.0)
+	caixa(pai, Vector3(0.08, 0.25, prof), centro + Vector3(-largura / 2.0 + 0.04, 0.12, 0), parede.darkened(0.45), 0.0, 0.0)
+	caixa(pai, Vector3(0.08, 0.25, prof), centro + Vector3(largura / 2.0 - 0.04, 0.12, 0), parede.darkened(0.45), 0.0, 0.0)

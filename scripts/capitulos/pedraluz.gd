@@ -33,7 +33,7 @@ func _torre(base: Vector3) -> void:
 	for x in [-1.7, 1.7]:
 		for z in [-1.7, 1.7]:
 			C.cilindro(mundo, 0.15, 0.15, 3.8, base + Vector3(x, 1.9, z), Color(0.45, 0.32, 0.2), 0.02)
-	C.placa(mundo, "TORRE DE VIGIA", base + Vector3(0, 5.0, 0), C.direcao_para_yaw(dir) + PI, 36, Color(0.98, 0.9, 0.7), 1.0)
+	C.lugar(mundo, "Torre de Vigia", base, 9.0)
 
 func iniciar() -> void:
 	testando = Progresso.flags.has("teste_cap")

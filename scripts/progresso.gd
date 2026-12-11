@@ -291,7 +291,7 @@ func viajar(id: String, pos = null) -> void:
 	Jogo.combate = false
 	Jogo.isca = null
 	Jogo.tanque = null
-	await Jogo.escurecer(0.5)
+	await Jogo.carregar(REINOS[id]["nome"])
 	reino = id
 	Engine.time_scale = 1.0
 	get_tree().paused = false
@@ -301,7 +301,7 @@ func viajar(id: String, pos = null) -> void:
 		get_tree().change_scene_to_file("res://cenas/reino.tscn")
 	await get_tree().process_frame
 	await get_tree().process_frame
-	Jogo.clarear(0.6)
+	Jogo.carregado(1.0)
 
 # ------------------------------------------------------------------ dias
 ## Descansar: novo dia, cura todo mundo e a Lira volta a ter magia.

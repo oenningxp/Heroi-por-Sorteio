@@ -1,4 +1,6 @@
 extends CanvasLayer
+
+const UI := preload("res://scripts/tema.gd")
 ## Caixa de diálogo com efeito de máquina de escrever.
 ## Vozes: se existir res://audio/falas/<CODIGO>.ogg (ou .mp3 / .wav), toca junto com a fala.
 ## Cada fala é um Dictionary: {"quem": "Dario", "texto": "...", "id": "DAR_P_001"}
@@ -47,9 +49,11 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_caixa = PanelContainer.new()
 	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color(0.09, 0.06, 0.13, 0.92)
-	estilo.border_color = Color(0.94, 0.82, 0.47)
-	estilo.set_border_width_all(3)
+	estilo.bg_color = Color(0.06, 0.07, 0.13, 0.88)
+	estilo.border_color = Color(0.94, 0.82, 0.47, 0.75)
+	estilo.set_border_width_all(2)
+	estilo.shadow_color = Color(0, 0, 0, 0.3)
+	estilo.shadow_size = 10
 	estilo.set_corner_radius_all(16)
 	estilo.content_margin_left = 30
 	estilo.content_margin_right = 30
@@ -66,15 +70,17 @@ func _ready() -> void:
 	var vb := VBoxContainer.new()
 	_caixa.add_child(vb)
 	_nome = Label.new()
-	_nome.add_theme_font_size_override("font_size", 24)
+	_nome.add_theme_font_size_override("font_size", 22)
+	_nome.add_theme_font_override("font", UI.fonte_titulo())
 	vb.add_child(_nome)
 	_texto = Label.new()
 	_texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_texto.add_theme_font_size_override("font_size", 26)
+	_texto.add_theme_font_size_override("font_size", 25)
+	_texto.add_theme_font_override("font", UI.fonte(600))
 	_texto.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_child(_texto)
 	_seta = Label.new()
-	_seta.text = "[E] continuar"
+	_seta.text = "continuar  ▸"
 	_seta.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_seta.add_theme_font_size_override("font_size", 16)
 	_seta.add_theme_color_override("font_color", Color(0.94, 0.82, 0.47))

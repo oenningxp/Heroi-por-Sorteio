@@ -1,4 +1,6 @@
 extends Control
+
+const UI := preload("res://scripts/tema.gd")
 ## Tela inicial: Continuar, Novo jogo, Carregar e Sair.
 ## Com "-- teste" vai direto para o prólogo; com "-- teste_cap=N" roda o capítulo N sozinho.
 
@@ -47,6 +49,7 @@ func _ready() -> void:
 	for slot in [1, 2, 3]:
 		if Progresso.existe_save(slot):
 			_botao(caixa, "Carregar espaço %d — %s" % [slot, Progresso.resumo_save(slot)], func(): Progresso.carregar(slot))
+	_botao(caixa, "Escolher capítulo", _escolher_capitulo)
 	_botao(caixa, "Sair", func(): get_tree().quit())
 	primeiro.grab_focus()
 
@@ -65,7 +68,8 @@ func _fundo() -> void:
 	add_child(tr)
 	var t := Label.new()
 	t.text = "Herói por Sorteio"
-	t.add_theme_font_size_override("font_size", 104)
+	t.add_theme_font_size_override("font_size", 96)
+	t.add_theme_font_override("font", UI.fonte_titulo(800))
 	t.add_theme_color_override("font_color", Color(1, 0.9, 0.5))
 	t.add_theme_color_override("font_outline_color", Color(0.25, 0.1, 0.2))
 	t.add_theme_constant_override("outline_size", 22)
@@ -75,7 +79,8 @@ func _fundo() -> void:
 	add_child(t)
 	var s := Label.new()
 	s.text = "Ninguém pediu pra ser herói. Muito menos ele."
-	s.add_theme_font_size_override("font_size", 28)
+	s.add_theme_font_size_override("font_size", 26)
+	s.add_theme_font_override("font", UI.fonte(700))
 	s.add_theme_color_override("font_color", Color(1, 1, 1))
 	s.add_theme_color_override("font_outline_color", Color(0.25, 0.1, 0.2))
 	s.add_theme_constant_override("outline_size", 10)
@@ -90,14 +95,64 @@ func _fundo() -> void:
 func _botao(pai: Control, texto: String, acao: Callable) -> Button:
 	var b := Button.new()
 	b.text = texto
-	b.add_theme_font_size_override("font_size", 26)
-	b.custom_minimum_size = Vector2(0, 54)
+	b.add_theme_font_size_override("font_size", 23)
+	b.custom_minimum_size = Vector2(0, 52)
 	b.pressed.connect(acao)
 	pai.add_child(b)
 	return b
 
 ## Teste automático de um capítulo: grupo completo, nível adequado, capítulos anteriores feitos.
-func _teste_capitulo(n: int) -> void:
+## Lista de capítulos para pular direto (começa com o grupo completo e o nível do capítulo).
+func _escolher_capitulo() -> void:
+	var fundo := ColorRect.new()
+	fundo.color = Color(0.02, 0.02, 0.06, 0.8)
+	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(fundo)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UI.painel(0.95, 14, 0.7, 26))
+	p.anchor_left = 0.5
+	p.anchor_right = 0.5
+	p.anchor_top = 0.5
+	p.anchor_bottom = 0.5
+	p.offset_left = -330
+	p.offset_right = 330
+	p.offset_top = -300
+	p.offset_bottom = 300
+	fundo.add_child(p)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	p.add_child(vb)
+	var t := UI.rotulo(30, UI.OURO, true)
+	t.text = "Escolher capítulo"
+	vb.add_child(t)
+	var grade := GridContainer.new()
+	grade.columns = 2
+	grade.add_theme_constant_override("h_separation", 10)
+	grade.add_theme_constant_override("v_separation", 8)
+	vb.add_child(grade)
+	var nomes := {}
+	for id in Progresso.REINOS:
+		nomes[int(Progresso.REINOS[id]["cap"])] = String(Progresso.REINOS[id]["nome"])
+	nomes[6] = "Pedraluz (cerco)"
+	nomes[11] = "Final: Rei Demônio"
+	nomes[12] = "Epílogo"
+	var primeiro: Button = null
+	for n in range(1, 13):
+		var b := Button.new()
+		b.text = ("Cap. %d · %s" % [n, nomes.get(n, "?")]) if n <= 10 else String(nomes[n])
+		b.custom_minimum_size = Vector2(290, 44)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.pressed.connect(func(): _teste_capitulo(n, false))
+		grade.add_child(b)
+		if primeiro == null:
+			primeiro = b
+	var voltar := Button.new()
+	voltar.text = "Voltar"
+	voltar.pressed.connect(fundo.queue_free)
+	vb.add_child(voltar)
+	primeiro.grab_focus()
+
+func _teste_capitulo(n: int, teste: bool = true) -> void:
 	Progresso.novo_jogo()
 	Jogo.etapa = 10
 	Jogo.membros = ["Celestina", "Lira", "Hilda"]
@@ -122,7 +177,8 @@ func _teste_capitulo(n: int) -> void:
 		for c in range(1, 12):
 			if not c in Progresso.capitulos_feitos:
 				Progresso.capitulos_feitos.append(c)
-	Progresso.flags["teste_cap"] = n
+	if teste:
+		Progresso.flags["teste_cap"] = n
 	Progresso.reino = reino
 	if reino == "pedraluz":
 		get_tree().change_scene_to_file.call_deferred("res://cenas/pedraluz.tscn")

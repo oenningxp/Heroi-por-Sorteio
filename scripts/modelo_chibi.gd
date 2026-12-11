@@ -22,6 +22,7 @@ const ANIMS_ESPADA := {
 	"guarda": "Sword_Idle",
 }
 static var _libs := {}
+static var _tex_cinza := {}
 
 var _vrm: Node3D
 var _ap: AnimationPlayer
@@ -72,6 +73,7 @@ func _ready() -> void:
 
 static func limpar_cache() -> void:
 	_libs.clear()
+	_tex_cinza.clear()
 	Retarget.limpar()
 
 func _nome_vrm() -> String:
@@ -84,6 +86,60 @@ func _nome_vrm() -> String:
 		return "npc_h2"
 	var h := int(cor_roupa.r * 97.0 + cor_roupa.g * 57.0 + cor_roupa.b * 31.0 + cor_cabelo.r * 13.0)
 	return "npc_h1" if h % 2 == 0 else "npc_h2"
+
+## Figurantes: a roupa e o cabelo do VRoid viram tons de cinza e são pintados com as cores
+## deste morador, assim a multidão não parece um monte de clones.
+func _pintar_figurante(n: Node) -> void:
+	var mi := n as MeshInstance3D
+	if mi and mi.mesh:
+		for i in range(mi.mesh.get_surface_count()):
+			var m := mi.get_active_material(i) as ShaderMaterial
+			if m == null:
+				continue
+			var nome := m.resource_name
+			var alvo := Color.WHITE
+			if nome.contains("Tops"):
+				alvo = cor_roupa
+			elif nome.contains("Bottoms"):
+				alvo = cor_detalhe.darkened(0.15)
+			elif nome.contains("Shoes"):
+				alvo = cor_detalhe.darkened(0.45)
+			elif nome.contains("HAIR"):
+				alvo = cor_cabelo
+			else:
+				continue
+			var tex = m.get_shader_parameter("_MainTex")
+			if not (tex is Texture2D):
+				continue
+			var cinza := _cinza(tex)
+			if cinza == null:
+				continue
+			var novo := m.duplicate() as ShaderMaterial
+			novo.set_shader_parameter("_MainTex", cinza)
+			novo.set_shader_parameter("_ShadeTexture", cinza)
+			var c := alvo.lightened(0.12)
+			novo.set_shader_parameter("_Color", Color(c.r, c.g, c.b, 1.0))
+			var sc := alvo.darkened(0.3).lerp(Color(0.55, 0.45, 0.7), 0.25)
+			novo.set_shader_parameter("_ShadeColor", Color(sc.r, sc.g, sc.b, 1.0))
+			mi.set_surface_override_material(i, novo)
+	for c in n.get_children():
+		_pintar_figurante(c)
+
+static func _cinza(tex: Texture2D) -> Texture2D:
+	var k := tex.get_rid().get_id()
+	if _tex_cinza.has(k):
+		return _tex_cinza[k]
+	var img := tex.get_image()
+	if img == null:
+		return null
+	img = img.duplicate() as Image
+	if img.is_compressed():
+		img.decompress()
+	img.adjust_bcs(1.25, 1.1, 0.0)
+	img.generate_mipmaps()
+	var t := ImageTexture.create_from_image(img)
+	_tex_cinza[k] = t
+	return t
 
 func _caminho_vrm() -> String:
 	return "res://assets/personagens/%s.vrm" % _nome_vrm()
@@ -105,6 +161,8 @@ func _montar_vrm() -> bool:
 	add_child(_raiz)
 	_raiz.add_child(_vrm)
 	_vrm.rotation.y = PI   # VRM olha para +Z; no jogo a frente é -Z
+	if personagem == "":
+		_pintar_figurante(_vrm)
 	_vrm.scale = Vector3.ONE * 0.95
 	_ap = AnimationPlayer.new()
 	_ap.name = "AnimJogo"
