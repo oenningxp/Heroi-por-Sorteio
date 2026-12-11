@@ -1,0 +1,13 @@
+# Godot
+.godot/
+*.translation
+export_presets.cfg
+/build/
+/exportar/
+
+# Temporarios do projeto
+_tmp/
+__pycache__/
+*.pyc
+*.blend1
+*.tmp
