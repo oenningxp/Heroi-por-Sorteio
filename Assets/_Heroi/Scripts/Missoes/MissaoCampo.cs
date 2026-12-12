@@ -43,7 +43,7 @@ namespace Heroi
         void NovaLeva()
         {
             _leva++;
-            int qtd = Mathf.Min(3 + _leva - 1, pontos.Length);
+            int qtd = Mathf.Min(4 + _leva, pontos.Length);   // 5 na primeira leva: o bastante para a Lira querer o Cataclisma
             for (int i = 0; i < qtd; i++)
             {
                 var go = Instantiate(prefabJavali, pontos[i].position, pontos[i].rotation);

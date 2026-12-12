@@ -37,6 +37,10 @@ namespace Heroi
         Label _missaoT, _missaoD, _lugarT, _avisoT, _vidaT, _moedasT, _interacaoT, _alvoNome, _nivelT;
         VisualElement _vidaBarra;
         AnelVida _anelDario, _anelCarga;
+        readonly List<Label> _statusMembro = new();
+        readonly List<AnelVida> _anelMembro = new();
+        Label _moedasMenu;
+        VisualElement _legenda, _clarao; Label _legendaNome, _legendaTexto; float _tLegenda, _tClarao, _durClarao;
         float _tLugar = 0f, _tAviso;
         Label _fps; float _fpsAcum; int _fpsQuadros; bool _mostrarFps;
         Camera _cam;
@@ -63,6 +67,8 @@ namespace Heroi
         {
             if (Dario.Atual) Dario.Atual.VidaMudou += AtualizarVida;
             if (Dario.Atual) AtualizarVida(Dario.Atual.vida, Dario.Atual.vidaMax);
+            Jogo.MoedasMudaram += AtualizarMoedas;
+            AtualizarMoedas(Jogo.Moedas);
             MostrarLugar("Praça de Pedraluz");
         }
 
@@ -197,9 +203,18 @@ namespace Heroi
             Redondo(_interacao, 26); _interacao.style.backgroundColor = new Color(0.08f, 0.1f, 0.18f, 0.55f);
             _interacao.style.display = DisplayStyle.None;
 
+            // legenda das falas rápidas (embaixo, à esquerda da barra de vida)
+            _legenda = Caixa(_raiz, 54, null, null, 150, 760, -1);
+            _legendaNome = Rotulo(_legenda, "", 22, OuroClaro, cinzel, true); Sombra(_legendaNome);
+            _legendaTexto = Rotulo(_legenda, "", 24, Color.white, nunito, true); Sombra(_legendaTexto);
+            _legendaTexto.style.whiteSpace = WhiteSpace.Normal;
+            _legenda.style.opacity = 0;
+            _clarao = new VisualElement(); _clarao.pickingMode = PickingMode.Ignore;
+            _clarao.style.position = Position.Absolute; _clarao.style.left = 0; _clarao.style.top = 0; _clarao.style.right = 0; _clarao.style.bottom = 0;
+            _clarao.style.opacity = 0; _raiz.Add(_clarao);
             _fps = Rotulo(_raiz, "", 18, Color.white, nunito, true); Sombra(_fps);
             _fps.style.position = Position.Absolute; _fps.style.left = 8; _fps.style.top = 4; _fps.style.display = DisplayStyle.None;
-            foreach (var c in _raiz.Children()) if (c != _fps && c != _numeros && c != _aviso && c != _alvoAnel) _itensHud.Add(c);
+            foreach (var c in _raiz.Children()) if (c != _fps && c != _clarao && c != _legenda && c != _numeros && c != _aviso && c != _alvoAnel) _itensHud.Add(c);
             MontarMenu();
         }
 
@@ -211,10 +226,12 @@ namespace Heroi
             pill.style.backgroundColor = corStatus;
             if (icone.HasValue) pill.Add(new Icone(icone.Value, 21) { cheio = true });
             var st = Rotulo(pill, status, 19, Color.white, nunito, true); Sombra(st);
+            _statusMembro.Add(st);
             l.Add(pill);
             var bloco = new VisualElement(); bloco.style.width = 99; bloco.style.height = 99;
             var f = Retrato(foto, 78, fundo); f.style.position = Position.Absolute; f.style.left = 10.5f; f.style.top = 10.5f;
             var anel = new AnelVida { espessura = 6 }; anel.Definir(vida);
+            _anelMembro.Add(anel);
             anel.style.position = Position.Absolute; anel.style.left = 0; anel.style.top = 0; anel.style.width = 99; anel.style.height = 99;
             bloco.Add(f); bloco.Add(anel);
             l.Add(bloco);
@@ -256,7 +273,7 @@ namespace Heroi
             Rotulo(barra, "Menu / Grupo", 30, new Color(0.91f, 0.85f, 0.71f), cinzel, true);
             var esp = new VisualElement(); esp.style.flexGrow = 1; barra.Add(esp);
             barra.Add(new Icone(Icone.Tipo.Moeda, 30));
-            Rotulo(barra, "1.250", 24, Creme, nunito, true);
+            _moedasMenu = Rotulo(barra, "1.250", 24, Creme, nunito, true);
             var fechar = new Button(() => { Jogo.Pausado = false; Time.timeScale = 1f; UnityEngine.Cursor.lockState = CursorLockMode.Locked; UnityEngine.Cursor.visible = false; MostrarMenu(false); });
             fechar.text = ""; fechar.style.width = 66; fechar.style.height = 66; Redondo(fechar, 33);
             fechar.style.backgroundColor = Creme; Borda(fechar, 4, Ardosia); fechar.style.marginLeft = 27;
@@ -317,6 +334,31 @@ namespace Heroi
         public void MostrarMenu(bool sim) => _menu.style.display = sim ? DisplayStyle.Flex : DisplayStyle.None;
 
         // ------------------------------------------------------------------ API para o jogo
+
+        void OnDestroy() { Jogo.MoedasMudaram -= AtualizarMoedas; }
+
+        void AtualizarMoedas(int m)
+        {
+            string t = m.ToString("#,0", new System.Globalization.CultureInfo("pt-BR"));
+            if (_moedasT != null) _moedasT.text = t;
+            if (_moedasMenu != null) _moedasMenu.text = t;
+        }
+
+        /// <summary>Fala curta de um personagem (legenda), sem parar o jogo.</summary>
+        public void FalaRapida(string quem, string texto)
+        {
+            _legendaNome.text = quem; _legendaTexto.text = texto;
+            _tLegenda = 2.2f + texto.Length * 0.045f;
+        }
+
+        public void Clarao(Color cor, float dur) { _clarao.style.backgroundColor = cor; _tClarao = dur; _durClarao = dur; }
+
+        public void StatusGrupo(string cel, float vCel, string lira, float vLira, string hilda, float vHilda)
+        {
+            if (_statusMembro.Count < 3) return;
+            _statusMembro[0].text = cel; _statusMembro[1].text = lira; _statusMembro[2].text = hilda;
+            _anelMembro[0].Definir(vCel); _anelMembro[1].Definir(vLira); _anelMembro[2].Definir(vHilda);
+        }
 
         public void MostrarLugar(string nome) { _lugarT.text = nome; _tLugar = 4f; }
 
@@ -380,6 +422,10 @@ namespace Heroi
             if (_fpsAcum >= 0.5f) { _fps.text = $"{_fpsQuadros / _fpsAcum:0} FPS  ·  {_fpsAcum / _fpsQuadros * 1000f:0.0} ms"; _fpsAcum = 0; _fpsQuadros = 0; }
             _tLugar -= dt;
             _lugar.style.opacity = Mathf.Clamp01(Mathf.Min(_tLugar, 4f - _tLugar) * 2f);
+            _tLegenda -= dt;
+            _legenda.style.opacity = Mathf.Clamp01(_tLegenda * 3f) * (Jogo.EmDialogo ? 0f : 1f);
+            _tClarao -= dt;
+            _clarao.style.opacity = _durClarao > 0 ? Mathf.Clamp01(_tClarao / _durClarao) * 0.85f : 0f;
             _tAviso -= dt;
             _aviso.style.opacity = Mathf.Clamp01(_tAviso * 2f);
 

@@ -10,6 +10,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
+using Unity.AI.Navigation;
 
 namespace Heroi.Editor
 {
@@ -56,6 +57,9 @@ namespace Heroi.Editor
             var dario = CriarDario(cam);
             var npcs = Moradores();
             var javali = PrefabJavali();
+            CriarNavMesh(mundo, chao);
+            var grupo = CriarGrupo(dario);
+            EspelhoNaPraca(mundo.transform);
             Missao(javali);
             GramaInstanciada(chao);
             var retratos = Retratos(sol);
@@ -831,6 +835,8 @@ namespace Heroi.Editor
                 tr.shadowCastingMode = ShadowCastingMode.Off;
                 ponta.AddComponent<Rastro>();
             }
+            var ap = modelo.AddComponent<Aparencia>();
+            ap.cinzas = TexturasCinza(modelo);
             var d = raiz.AddComponent<Heroi.Dario>();
             d.anim = anim; d.cam = cam; d.modelo = modelo.transform; d.espada = espada;
             cam.alvo = raiz.transform;
@@ -852,8 +858,9 @@ namespace Heroi.Editor
         static List<GameObject> Moradores()
         {
             var lista = new List<GameObject>();
-            var celestina = Morador("celestina", new Vector3(-4.2f, 0, 4.8f), 140f, "Idle_Loop");
+            var celestina = new GameObject("FalasCelestina");
             var conv = celestina.AddComponent<Conversavel>();
+            conv.enabled = false;
             conv.nome = "Celestina";
             conv.falas = new List<Fala>
             {
@@ -893,9 +900,9 @@ namespace Heroi.Editor
             var raiz = new GameObject("Javali");
             raiz.layer = _camadaPersonagem;
             var cc = raiz.AddComponent<CharacterController>();
-            cc.height = 1.0f; cc.radius = 0.5f; cc.center = new Vector3(0, 0.55f, 0); cc.stepOffset = 0.3f;
+            cc.height = 0.85f; cc.radius = 0.42f; cc.center = new Vector3(0, 0.45f, 0); cc.stepOffset = 0.3f;
             var corpo = new GameObject("Corpo").transform; corpo.SetParent(raiz.transform, false);
-            var pig = Kit("Monstros", "Pig", corpo, Vector3.zero, 0f, 0.55f, "monstro");
+            var pig = Kit("Monstros", "Pig", corpo, Vector3.zero, 0f, 0.42f, "monstro");
             // recolore o porco de rosa para javali marrom (mesmo shader toon)
             if (pig)
             {
@@ -955,7 +962,7 @@ namespace Heroi.Editor
             m.prefabJavali = javali;
             m.centroCampo = CAMPO;
             var pts = new List<Transform>();
-            var posicoes = new[] { new Vector3(-6, 0, 82), new Vector3(4, 0, 90), new Vector3(-12, 0, 94), new Vector3(8, 0, 76), new Vector3(-2, 0, 100) };
+            var posicoes = new[] { new Vector3(-6, 0, 82), new Vector3(-3, 0, 86), new Vector3(-9, 0, 88), new Vector3(-4, 0, 92), new Vector3(-8, 0, 80), new Vector3(4, 0, 90), new Vector3(8, 0, 76) };
             foreach (var p in posicoes)
             {
                 var t = new GameObject("Ponto Javali").transform;
@@ -982,6 +989,152 @@ namespace Heroi.Editor
                 new(0, 3.6f, 50f, 38f),            // estrada (retângulo)
                 new(CAMPO.x + 14f, 12f, CAMPO.z + 4f, 13f), // plantação
             };
+        }
+
+        // ================================================================== fase 2: grupo, navmesh, espelho, aparência
+
+        static void CriarNavMesh(GameObject mundo, MeshCollider chao)
+        {
+            var go = new GameObject("NavMesh");
+            var nav = go.AddComponent<NavMeshSurface>();
+            nav.collectObjects = CollectObjects.All;
+            nav.useGeometry = UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders;
+            nav.layerMask = ~(1 << _camadaPersonagem);
+            nav.BuildNavMesh();
+        }
+
+        static AnimatorController ControladorCompanheira()
+        {
+            string p = ARTE + "/Animadores/Companheira.controller";
+            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(p)) AssetDatabase.DeleteAsset(p);
+            var ac = AnimatorController.CreateAnimatorControllerAtPath(p);
+            ac.AddParameter("Vel", AnimatorControllerParameterType.Float);
+            var sm = ac.layers[0].stateMachine;
+            var loco = ac.CreateBlendTreeInController("Locomocao", out var arv, 0);
+            arv.blendParameter = "Vel"; arv.useAutomaticThresholds = false;
+            arv.AddChild(Clipe("Idle_Loop"), 0f); arv.AddChild(Clipe("Walk_Loop"), 1.8f); arv.AddChild(Clipe("Jog_Fwd_Loop"), 5f); arv.AddChild(Clipe("Sprint_Loop"), 8.5f);
+            sm.defaultState = loco;
+            foreach (var n in new[] { "Melee_Hook", "Spell_Double_Idle_Loop", "Spell_Simple_Shoot", "Spell_Double_Shoot_Loop", "Sword_Regular_A", "IdleToLay", "LayToIdle" })
+            {
+                var st = sm.AddState(n); st.motion = Clipe(n);
+                if (n == "LayToIdle" || n == "Spell_Simple_Shoot" || n == "Melee_Hook" || n == "Sword_Regular_A")
+                { var t = st.AddTransition(loco); t.hasExitTime = true; t.exitTime = 0.92f; t.duration = 0.15f; }
+            }
+            return ac;
+        }
+
+        static Heroi.Companheira CriarCompanheira(string vrm, string nome, Heroi.Companheira.Papel papel, Vector3 lado, Vector3 pos, AnimatorController ac)
+        {
+            var raiz = new GameObject(nome);
+            raiz.layer = _camadaPersonagem;
+            raiz.transform.position = new Vector3(pos.x, Altura(pos.x, pos.z) + 0.05f, pos.z);
+            var ag = raiz.AddComponent<UnityEngine.AI.NavMeshAgent>();
+            ag.radius = 0.3f; ag.height = 1.6f; ag.baseOffset = 0f;
+            ag.obstacleAvoidanceType = UnityEngine.AI.ObstacleAvoidanceType.LowQualityObstacleAvoidance;
+            var m = Vrm(vrm, raiz.transform);
+            var a = m.GetComponent<Animator>() ?? m.AddComponent<Animator>();
+            a.runtimeAnimatorController = ac; a.applyRootMotion = false; a.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            var corpoFisico = raiz.AddComponent<CapsuleCollider>();   // os javalis esbarram nela (em vez de atravessar)
+            corpoFisico.radius = 0.32f; corpoFisico.height = 1.6f; corpoFisico.center = new Vector3(0, 0.8f, 0);
+            var rb = raiz.AddComponent<Rigidbody>(); rb.isKinematic = true;
+            var c = raiz.AddComponent<Heroi.Companheira>();
+            c.papel = papel; c.nome = nome; c.anim = a; c.modelo = m.transform; c.lado = lado;
+            if (papel == Heroi.Companheira.Papel.Tanque)
+            {
+                c.vidaMax = 160f; c.vida = 160f;
+                // escudo/travesseiro da Hilda: entra quando houver um modelo próprio
+            }
+            return c;
+        }
+
+        static Grupo CriarGrupo(Heroi.Dario dario)
+        {
+            var ac = ControladorCompanheira();
+            var p = dario.transform.position;
+            var go = new GameObject("Grupo");
+            var g = go.AddComponent<Grupo>();
+            g.celestina = CriarCompanheira("celestina", "Celestina", Heroi.Companheira.Papel.Curandeira, new Vector3(-2.3f, 0, -0.2f), p + new Vector3(-1.5f, 0, 1.2f), ac);
+            g.lira = CriarCompanheira("lira", "Lira", Heroi.Companheira.Papel.Maga, new Vector3(2.3f, 0, -0.4f), p + new Vector3(1.5f, 0, 1.2f), ac);
+            g.hilda = CriarCompanheira("hilda", "Hilda", Heroi.Companheira.Papel.Tanque, new Vector3(-3.4f, 0, -1.8f), p + new Vector3(0, 0, 2.5f), ac);
+            // conversa com a Celestina (chegue bem perto dela e aperte E)
+            var falas = GameObject.Find("FalasCelestina");
+            if (falas)
+            {
+                var velho = falas.GetComponent<Conversavel>();
+                var conv = g.celestina.gameObject.AddComponent<Conversavel>();
+                conv.nome = "Celestina"; conv.raio = 1.4f; conv.girar = false;
+                conv.falas = velho.falas; conv.respostas = velho.respostas;
+                conv.depoisResposta0 = velho.depoisResposta0; conv.depoisResposta1 = velho.depoisResposta1; conv.depoisResposta2 = velho.depoisResposta2;
+                Object.DestroyImmediate(falas);
+            }
+            // a bolsa que ela perde
+            var bolsa = new GameObject("BolsaCelestina");
+            var vis = new GameObject("Visual"); vis.transform.SetParent(bolsa.transform, false);
+            Kit("Props", "Pouch_Large", vis.transform, Vector3.zero, 0f, 1.4f, "prop");
+            bolsa.AddComponent<Coletavel>();
+            var luz = new GameObject("Brilho").AddComponent<Light>(); luz.transform.SetParent(bolsa.transform, false);
+            luz.transform.localPosition = Vector3.up * 0.6f; luz.type = LightType.Point; luz.range = 3f; luz.intensity = 1.2f; luz.color = new Color(1f, 0.85f, 0.45f);
+            g.prefabBolsa = PrefabUtility.SaveAsPrefabAsset(bolsa, ARTE + "/Prefabs/Bolsa.prefab");
+            Object.DestroyImmediate(bolsa);
+            return g;
+        }
+
+        static void EspelhoNaPraca(Transform mundo)
+        {
+            var go = new GameObject("Espelho");
+            go.transform.SetParent(mundo);
+            var pos = G(new Vector3(-9.8f, 0, -2.2f));
+            go.transform.position = new Vector3(pos.x, Altura(pos.x, pos.z), pos.z);
+            go.transform.rotation = Quaternion.Euler(0, Mathf.Atan2(-pos.x, -pos.z) * Mathf.Rad2Deg, 0);
+            var madeira = NovoToon("Espelho_Moldura", new Color(0.55f, 0.38f, 0.24f), null); Salvar(madeira, MATS + "/Espelho_Moldura.mat");
+            var vidro = NovoToon("Espelho_Vidro", new Color(0.75f, 0.88f, 0.98f), null);
+            vidro.SetFloat("_Emissao", 1f); vidro.SetColor("_EmissaoCor", new Color(0.25f, 0.32f, 0.4f)); vidro.SetFloat("_RimForca", 0.8f); vidro.SetFloat("_OutlineWidth", 0f);
+            Salvar(vidro, MATS + "/Espelho_Vidro.mat");
+            Primitiva(PrimitiveType.Cube, go.transform, new Vector3(0, 1.25f, 0), new Vector3(1.3f, 2.3f, 0.12f), madeira);
+            Primitiva(PrimitiveType.Cube, go.transform, new Vector3(0, 1.25f, 0.07f), new Vector3(1.05f, 2.0f, 0.02f), vidro);
+            Primitiva(PrimitiveType.Cube, go.transform, new Vector3(0, 0.05f, -0.25f), new Vector3(1.0f, 0.1f, 0.6f), madeira);
+            Caixa(go, new Vector3(1.3f, 2.5f, 0.5f), new Vector3(0, 1.25f, 0));
+            go.AddComponent<Espelho>();
+            Estatico(go);
+        }
+
+        /// <summary>Versões em tons de cinza das texturas do cabelo, olhos e roupas (para pintar de qualquer cor).</summary>
+        static List<Aparencia.TexturaCinza> TexturasCinza(GameObject modelo)
+        {
+            var lista = new List<Aparencia.TexturaCinza>();
+            var vistos = new HashSet<string>();
+            foreach (var r in modelo.GetComponentsInChildren<Renderer>(true))
+                foreach (var m in r.sharedMaterials)
+                {
+                    if (m == null) continue;
+                    string nome = m.name.Replace(" (Instance)", "");
+                    bool quer = nome.Contains("_HAIR") || nome.Contains("FaceBrow") || nome.Contains("EyeIris") || nome.Contains("Tops") || nome.Contains("Bottoms");
+                    if (!quer || !vistos.Add(nome) || m.mainTexture == null) continue;
+                    var tex = m.mainTexture;
+                    var rt = RenderTexture.GetTemporary(tex.width, tex.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                    Graphics.Blit(tex, rt);
+                    var ant = RenderTexture.active; RenderTexture.active = rt;
+                    var t2 = new Texture2D(tex.width, tex.height, TextureFormat.RGBA32, false);
+                    t2.ReadPixels(new Rect(0, 0, tex.width, tex.height), 0, 0); t2.Apply();
+                    RenderTexture.active = ant; RenderTexture.ReleaseTemporary(rt);
+                    var px = t2.GetPixels();
+                    double soma = 0; int n = 0;
+                    foreach (var c in px) if (c.a > 0.5f) { soma += c.r * 0.299 + c.g * 0.587 + c.b * 0.114; n++; }
+                    float media = n > 0 ? (float)(soma / n) : 0.5f;
+                    float k = 0.8f / Mathf.Max(0.05f, media);   // a média vira 80% de brilho
+                    for (int i = 0; i < px.Length; i++)
+                    {
+                        float l = Mathf.Clamp01((px[i].r * 0.299f + px[i].g * 0.587f + px[i].b * 0.114f) * k);
+                        px[i] = new Color(l, l, l, px[i].a);
+                    }
+                    t2.SetPixels(px); t2.Apply();
+                    string caminho = $"{ARTE}/Retratos/Cinza_{Limpo(nome)}.png";
+                    File.WriteAllBytes(caminho, t2.EncodeToPNG());
+                    Object.DestroyImmediate(t2);
+                    AssetDatabase.ImportAsset(caminho);
+                    lista.Add(new Aparencia.TexturaCinza { material = nome, textura = AssetDatabase.LoadAssetAtPath<Texture2D>(caminho) });
+                }
+            return lista;
         }
 
         // ================================================================== retratos (render dos VRM)
@@ -1080,6 +1233,9 @@ namespace Heroi.Editor
             var som = go.AddComponent<Som>();
             foreach (var g in AssetDatabase.FindAssets("t:AudioClip", new[] { RAIZ + "/Audio/Sons" }))
                 som.clipes.Add(AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g)));
+            var voz = go.AddComponent<Voz>();
+            foreach (var g in AssetDatabase.FindAssets("t:AudioClip", new[] { RAIZ + "/Audio/Falas" }))
+                voz.falas.Add(AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g)));
             var mus = go.AddComponent<Musica>();
             mus.calma = AssetDatabase.LoadAssetAtPath<AudioClip>(RAIZ + "/Audio/Musicas/in_tranquil_spring.ogg");
             mus.luta = AssetDatabase.LoadAssetAtPath<AudioClip>(RAIZ + "/Audio/Musicas/a_fight_in_the_fields.ogg");

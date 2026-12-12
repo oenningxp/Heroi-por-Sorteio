@@ -60,18 +60,20 @@ namespace Heroi
             if (_morto) { MorrerAnim(dt); return; }
 
             var heroi = Dario.Atual;
-            Vector3 d = heroi ? heroi.transform.position - transform.position : Vector3.zero;
+            IAliado alvo = EscolherAlvo(heroi);
+            Vector3 d = alvo != null ? alvo.transform.position - transform.position : Vector3.zero;
             d.y = 0;
             float dist = d.magnitude;
             Vector3 dirn = dist > 0.01f ? d / dist : transform.forward;
-            if (heroi == null || heroi.Morto) { _e = E.Parado; }
+            if (alvo == null || !alvo.Vivo) { _e = E.Parado; }
 
+            if (_e != E.Parado) Jogo.EmCombate();   // luta acontecendo: segura a música e as decisões do grupo
             Vector3 offCorpo = Vector3.zero;
             switch (_e)
             {
                 case E.Parado:
                     _vel = Vector3.MoveTowards(_vel, Vector3.zero, 20f * dt);
-                    if (heroi && !heroi.Morto && dist < raioVisao) { _e = E.Perseguir; _t = 0f; Jogo.EmCombate(); }
+                    if (alvo != null && alvo.Vivo && dist < raioVisao) { _e = E.Perseguir; _t = 0f; Jogo.EmCombate(); }
                     Anim(animParado);
                     break;
                 case E.Perseguir:
@@ -93,9 +95,10 @@ namespace Heroi
                     _vel = _dirInvestida * 15f;
                     offCorpo.y = Mathf.Abs(Mathf.Sin(_tempo * 20f)) * 0.08f;
                     Anim(animCorrer != "" ? animCorrer : animAndar, 2f);
+                    Jogo.EmCombate();
                     if (dist < 1.5f)
                     {
-                        heroi.ReceberDano(dano, transform);
+                        alvo.ReceberDano(dano, transform);
                         _e = E.Recuperar; _t = 0f;
                     }
                     else if ((_cc.collisionFlags & CollisionFlags.Sides) != 0 && _t > 0.08f)
@@ -132,6 +135,16 @@ namespace Heroi
                 if (_e == E.Atordoado) _estrelas.transform.Rotate(0, 240f * dt, 0, Space.World);
             }
             Piscar(dt);
+        }
+
+        IAliado EscolherAlvo(Dario heroi)
+        {
+            if (Grupo.Isca != null) return Grupo.Isca;
+            IAliado melhor = heroi != null && heroi.Vivo ? heroi : null;
+            var h = Grupo.Atual ? Grupo.Atual.hilda : null;
+            if (h != null && (melhor == null || Vector3.Distance(h.transform.position, transform.position) + 1.5f < Vector3.Distance(melhor.transform.position, transform.position)))
+                melhor = h;
+            return melhor;
         }
 
         void FicarTonto()

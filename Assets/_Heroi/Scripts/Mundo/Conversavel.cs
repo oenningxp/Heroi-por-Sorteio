@@ -13,6 +13,7 @@ namespace Heroi
         public string[] respostas;
         public List<Fala> depoisResposta0 = new(), depoisResposta1 = new(), depoisResposta2 = new();
         public Animator anim;
+        public bool girar = true;   // companheiras giram pelo próprio script
 
         static Conversavel _perto;
         Quaternion _rotInicial;
@@ -36,7 +37,7 @@ namespace Heroi
                 Vector3 v = d.transform.position - transform.position; v.y = 0;
                 if (v.sqrMagnitude > 0.01f) alvo = Quaternion.LookRotation(v);
             }
-            transform.rotation = Quaternion.Slerp(transform.rotation, alvo, 1f - Mathf.Exp(-4f * Time.deltaTime));
+            if (girar) transform.rotation = Quaternion.Slerp(transform.rotation, alvo, 1f - Mathf.Exp(-4f * Time.deltaTime));
 
             if (_perto == this && Controles.Interagir.WasPressedThisFrame())
             {

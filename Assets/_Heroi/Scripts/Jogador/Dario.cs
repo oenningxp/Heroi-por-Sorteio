@@ -9,7 +9,7 @@ namespace Heroi
     /// esquiva perfeita (câmera lenta + próximo golpe crítico), mira automática e trava de alvo.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
-    public class Dario : MonoBehaviour
+    public class Dario : MonoBehaviour, IAliado
     {
         public static Dario Atual { get; private set; }
 
@@ -74,6 +74,7 @@ namespace Heroi
 
         public IAlvo AlvoTravado { get; private set; }
         public bool Morto => _estado == Estado.Morto;
+        public bool Vivo => !Morto;
         public float VelocidadeAtual => new Vector3(_vel.x, 0, _vel.z).magnitude;
         public string EstadoTexto => _estado.ToString();
         public string GolpeAtual => _golpe;
@@ -82,6 +83,7 @@ namespace Heroi
 
         public event System.Action<float, float> VidaMudou;
         public event System.Action EsquivaPerfeita;
+        public event System.Action Caiu;
 
         static readonly int HashVel = Animator.StringToHash("Vel");
         static readonly int HashNoChao = Animator.StringToHash("NoChao");
@@ -329,7 +331,8 @@ namespace Heroi
         bool EstadoMorto(float dt)
         {
             _vel = Vector3.zero;
-            if (_t > 3.2f)
+            // com grupo, quem levanta o Dario é a Celestina (Grupo.Reviver); sem grupo, ou se demorar demais, volta ao início
+            if ((Grupo.Atual == null && _t > 3.2f) || _t > 12f)
             {
                 vida = vidaMax;
                 VidaMudou?.Invoke(vida, vidaMax);
@@ -378,6 +381,7 @@ namespace Heroi
             {
                 _estado = Estado.Morto; _t = 0f;
                 Tocar("Death01", 1f, 0.1f);
+                Caiu?.Invoke();
                 return;
             }
             Vector3 emp = origem ? (transform.position - origem.position) : -Frente();
@@ -470,6 +474,16 @@ namespace Heroi
             transform.position = pos;
             _cc.enabled = true;
             _vel = Vector3.zero; _vy = 0f;
+        }
+
+        /// <summary>Levanta o Dario (a Celestina reviveu). voltarInicio: sem curandeira, volta ao ponto seguro.</summary>
+        public void Reviver(bool voltarInicio)
+        {
+            vida = vidaMax * (voltarInicio ? 1f : 0.5f);
+            VidaMudou?.Invoke(vida, vidaMax);
+            if (voltarInicio) Teleportar(_inicio);
+            _invulneravel = 2f;
+            IrLivre();
         }
 
         public void Curar(float qtd) { vida = Mathf.Min(vidaMax, vida + qtd); VidaMudou?.Invoke(vida, vidaMax); }

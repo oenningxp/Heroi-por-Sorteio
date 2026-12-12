@@ -76,6 +76,75 @@ namespace Heroi
 
         public static void Poeira(Vector3 pos) => Novo("Poeira", pos, new Color(0.85f, 0.8f, 0.7f, 0.8f), 18, 2.5f, 0.6f, 0.8f, -0.05f);
 
+
+        public static void Cura(Vector3 pos)
+        {
+            var ps = Novo("Cura", pos + Vector3.up * 0.2f, new Color(0.55f, 1f, 0.6f) * 1.8f, 26, 1.6f, 0.22f, 1.1f, -0.25f);
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Circle; sh.radius = 0.6f;
+            ps.transform.rotation = Quaternion.Euler(-90, 0, 0);
+        }
+
+        /// <summary>Anel brilhante no chão (aviso de onde a magia vai cair).</summary>
+        public static GameObject AnelChao(Vector3 centro, float raio, Color cor)
+        {
+            var go = new GameObject("AnelChao");
+            go.transform.position = centro + Vector3.up * 0.1f;
+            var lr = go.AddComponent<LineRenderer>();
+            lr.useWorldSpace = false; lr.loop = true; lr.positionCount = 64;
+            lr.widthMultiplier = 0.45f;
+            for (int i = 0; i < 64; i++) { float a = i * Mathf.PI * 2f / 64f; lr.SetPosition(i, new Vector3(Mathf.Cos(a) * raio, 0, Mathf.Sin(a) * raio)); }
+            lr.sharedMaterial = MatParticula();
+            lr.startColor = lr.endColor = cor * 1.6f;
+            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            // marcas internas girando
+            var dentro = new GameObject("Runas"); dentro.transform.SetParent(go.transform, false);
+            var l2 = dentro.AddComponent<LineRenderer>();
+            l2.useWorldSpace = false; l2.loop = true; l2.positionCount = 6; l2.widthMultiplier = 0.2f;
+            for (int i = 0; i < 6; i++) { float a = i * Mathf.PI * 2f / 6f * 2f; l2.SetPosition(i, new Vector3(Mathf.Cos(a) * raio * 0.85f, 0, Mathf.Sin(a) * raio * 0.85f)); }
+            l2.sharedMaterial = MatParticula(); l2.startColor = l2.endColor = cor;
+            return go;
+        }
+
+        /// <summary>Círculo mágico girando aos pés de quem conjura, com brilho subindo.</summary>
+        public static GameObject CirculoMagico(Transform dono, Color cor)
+        {
+            var go = AnelChao(dono.position, 1.6f, cor);
+            go.transform.SetParent(dono, true);
+            var ps = Novo("Brilho", dono.position, cor * 2f, 0, 1.2f, 0.12f, 1.2f, -0.2f);
+            ps.transform.SetParent(go.transform, true);
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main; main.loop = true; main.duration = 1f; main.stopAction = ParticleSystemStopAction.None;
+            var em = ps.emission; em.rateOverTime = 28f;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Circle; sh.radius = 1.4f;
+            ps.transform.rotation = Quaternion.Euler(-90, 0, 0);
+            ps.Play();
+            return go;
+        }
+
+        /// <summary>A explosão do Cataclisma Estelar: coluna de luz, estrelas caindo e poeira.</summary>
+        public static void Explosao(Vector3 pos, float raio)
+        {
+            var luz = Novo("Explosao", pos + Vector3.up, new Color(1f, 0.92f, 0.65f) * 3f, 160, raio * 1.4f, 1.2f, 1.2f, 0.4f);
+            var sh = luz.shape; sh.radius = raio * 0.2f;
+            Novo("Estrelas", pos + Vector3.up * 14f, new Color(0.8f, 0.75f, 1f) * 3f, 90, 18f, 0.5f, 1.4f, 2.5f);
+            Novo("Poeira", pos, new Color(0.9f, 0.85f, 0.75f, 0.8f), 60, raio * 0.6f, 2.2f, 1.8f, -0.05f);
+            var l = new GameObject("Clarao").AddComponent<Light>();
+            l.transform.position = pos + Vector3.up * 3f; l.type = LightType.Point; l.range = raio * 2.5f; l.intensity = 8f; l.color = new Color(1f, 0.9f, 0.7f);
+            Object.Destroy(l.gameObject, 0.5f);
+            var anel = AnelChao(pos, raio, new Color(1f, 0.85f, 0.5f));
+            Object.Destroy(anel, 0.6f);
+        }
+
+        /// <summary>Ondas do ronco da Hilda.</summary>
+        public static void Ondas(Vector3 pos)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                var a = AnelChao(pos, 2f + i * 2.5f, new Color(1f, 0.92f, 0.7f) * 0.8f);
+                Object.Destroy(a, 0.5f + i * 0.25f);
+            }
+        }
+
         /// <summary>Estrelinhas girando sobre a cabeça (tonto).</summary>
         public static GameObject Estrelinhas(Transform dono, float altura)
         {

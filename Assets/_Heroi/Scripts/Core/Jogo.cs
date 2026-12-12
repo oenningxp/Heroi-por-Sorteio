@@ -8,13 +8,19 @@ namespace Heroi
         public static Jogo Atual { get; private set; }
         public static bool EmDialogo;
         public static bool Pausado;
+        public static int Moedas = 1250;
+        public static event System.Action<int> MoedasMudaram;
+        public static bool EmCombateAgora => Atual != null && Atual._tCombate < 6f;
+
+        public static void GanharMoedas(int q) { Moedas += q; MoedasMudaram?.Invoke(Moedas); }
+        public static void GastarMoedas(int q) { Moedas = Mathf.Max(0, Moedas - q); MoedasMudaram?.Invoke(Moedas); }
 
         float _tCombate = 99f;
 
         void Awake()
         {
             Atual = this;
-            EmDialogo = false; Pausado = false;
+            EmDialogo = false; Pausado = false; Moedas = 1250;
             Application.targetFrameRate = -1;
             Controles.Garantir();
         }
