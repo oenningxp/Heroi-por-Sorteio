@@ -40,6 +40,8 @@ namespace Heroi
         readonly List<Label> _statusMembro = new();
         readonly List<AnelVida> _anelMembro = new();
         Label _moedasMenu;
+        VisualElement _chefeBox, _chefeBarra, _discursoBox, _discursoBarra, _faixaCima, _faixaBaixo, _cartao;
+        Label _chefeNome, _discursoTexto, _cartaoNome, _cartaoApelido; float _tCartao;
         VisualElement _legenda, _clarao; Label _legendaNome, _legendaTexto; float _tLegenda, _tClarao, _durClarao;
         float _tLugar = 0f, _tAviso;
         Label _fps; float _fpsAcum; int _fpsQuadros; bool _mostrarFps;
@@ -203,6 +205,27 @@ namespace Heroi
             Redondo(_interacao, 26); _interacao.style.backgroundColor = new Color(0.08f, 0.1f, 0.18f, 0.55f);
             _interacao.style.display = DisplayStyle.None;
 
+            // barra do chefe (topo) e barra do discurso do Sir Protocolo
+            _chefeBox = Caixa(_raiz, 0, 100, 0, null, -1, -1); _chefeBox.style.alignItems = Align.Center;
+            _chefeNome = Rotulo(_chefeBox, "", 26, Color.white, cinzel, true); Sombra(_chefeNome);
+            var cb = new VisualElement(); cb.style.width = 720; cb.style.height = 14; Redondo(cb, 7); cb.style.backgroundColor = new Color(0, 0, 0, 0.45f); cb.style.marginTop = 6;
+            Borda(cb, 2, new Color(Ouro.r, Ouro.g, Ouro.b, 0.8f));
+            _chefeBarra = new VisualElement(); _chefeBarra.style.height = 10; Redondo(_chefeBarra, 5); _chefeBarra.style.backgroundColor = new Color(0.9f, 0.35f, 0.45f);
+            cb.Add(_chefeBarra); _chefeBox.Add(cb);
+            _chefeBox.style.display = DisplayStyle.None;
+            _discursoBox = Caixa(_raiz, 0, 175, 0, null, -1, -1); _discursoBox.style.alignItems = Align.Center;
+            _discursoTexto = Rotulo(_discursoBox, "", 20, new Color(1f, 0.85f, 0.8f), nunito, true); Sombra(_discursoTexto);
+            var db = new VisualElement(); db.style.width = 520; db.style.height = 10; Redondo(db, 5); db.style.backgroundColor = new Color(0, 0, 0, 0.4f); db.style.marginTop = 4;
+            _discursoBarra = new VisualElement(); _discursoBarra.style.height = 10; Redondo(_discursoBarra, 5); _discursoBarra.style.backgroundColor = new Color(0.9f, 0.3f, 0.3f);
+            db.Add(_discursoBarra); _discursoBox.Add(db);
+            _discursoBox.style.display = DisplayStyle.None;
+            // faixas de cinema e cartão de entrada do chefe
+            _faixaCima = Caixa(_raiz, 0, 0, 0, null, -1, 0); _faixaCima.style.backgroundColor = Color.black;
+            _faixaBaixo = Caixa(_raiz, 0, null, 0, 0, -1, 0); _faixaBaixo.style.backgroundColor = Color.black;
+            _cartao = Caixa(_raiz, 120, 640, null, null, -1, -1);
+            _cartaoNome = Rotulo(_cartao, "", 64, Color.white, cinzel, true); Sombra(_cartaoNome);
+            _cartaoApelido = Rotulo(_cartao, "", 26, OuroClaro, nunito, true); Sombra(_cartaoApelido);
+            _cartao.style.opacity = 0;
             // legenda das falas rápidas (embaixo, à esquerda da barra de vida)
             _legenda = Caixa(_raiz, 54, null, null, 150, 760, -1);
             _legendaNome = Rotulo(_legenda, "", 22, OuroClaro, cinzel, true); Sombra(_legendaNome);
@@ -214,7 +237,7 @@ namespace Heroi
             _clarao.style.opacity = 0; _raiz.Add(_clarao);
             _fps = Rotulo(_raiz, "", 18, Color.white, nunito, true); Sombra(_fps);
             _fps.style.position = Position.Absolute; _fps.style.left = 8; _fps.style.top = 4; _fps.style.display = DisplayStyle.None;
-            foreach (var c in _raiz.Children()) if (c != _fps && c != _clarao && c != _legenda && c != _numeros && c != _aviso && c != _alvoAnel) _itensHud.Add(c);
+            foreach (var c in _raiz.Children()) if (c != _fps && c != _faixaCima && c != _faixaBaixo && c != _cartao && c != _chefeBox && c != _discursoBox && c != _clarao && c != _legenda && c != _numeros && c != _aviso && c != _alvoAnel) _itensHud.Add(c);
             MontarMenu();
         }
 
@@ -351,6 +374,25 @@ namespace Heroi
             _tLegenda = 2.2f + texto.Length * 0.045f;
         }
 
+        bool _cinema;
+        public void Cinema(bool sim) { _cinema = sim; }
+
+        public void CartaoChefe(string nome, string apelido) { _cartaoNome.text = nome; _cartaoApelido.text = apelido; _tCartao = 2.8f; }
+
+        public void BarraChefe(string nome, float v, bool mostrar)
+        {
+            _chefeBox.style.display = mostrar ? DisplayStyle.Flex : DisplayStyle.None;
+            _chefeNome.text = nome;
+            _chefeBarra.style.width = Length.Percent(Mathf.Clamp01(v) * 100f);
+        }
+
+        public void BarraDiscurso(string texto, float v)
+        {
+            _discursoBox.style.display = v < 0f ? DisplayStyle.None : DisplayStyle.Flex;
+            if (texto != null) _discursoTexto.text = texto;
+            if (v >= 0f) _discursoBarra.style.width = Length.Percent(Mathf.Clamp01(v) * 100f);
+        }
+
         public void Clarao(Color cor, float dur) { _clarao.style.backgroundColor = cor; _tClarao = dur; _durClarao = dur; }
 
         public void StatusGrupo(string cel, float vCel, string lira, float vLira, string hilda, float vHilda)
@@ -422,6 +464,11 @@ namespace Heroi
             if (_fpsAcum >= 0.5f) { _fps.text = $"{_fpsQuadros / _fpsAcum:0} FPS  ·  {_fpsAcum / _fpsQuadros * 1000f:0.0} ms"; _fpsAcum = 0; _fpsQuadros = 0; }
             _tLugar -= dt;
             _lugar.style.opacity = Mathf.Clamp01(Mathf.Min(_tLugar, 4f - _tLugar) * 2f);
+            float alvoFaixa = _cinema ? 110f : 0f;
+            _faixaCima.style.height = Mathf.MoveTowards(_faixaCima.resolvedStyle.height, alvoFaixa, dt * 500f);
+            _faixaBaixo.style.height = Mathf.MoveTowards(_faixaBaixo.resolvedStyle.height, alvoFaixa, dt * 500f);
+            _tCartao -= dt;
+            _cartao.style.opacity = Mathf.Clamp01(Mathf.Min(_tCartao * 2f, (2.8f - _tCartao) * 3f));
             _tLegenda -= dt;
             _legenda.style.opacity = Mathf.Clamp01(_tLegenda * 3f) * (Jogo.EmDialogo ? 0f : 1f);
             _tClarao -= dt;
@@ -444,7 +491,7 @@ namespace Heroi
                 float best = 9f;
                 foreach (var x in Combate.Alvos)
                 {
-                    if (x is Javali j && j.Vida01 < 0.999f)
+                    if (x is Inimigo j && j.Vida01 < 0.999f)
                     {
                         float dist = Vector3.Distance(x.transform.position, d.transform.position);
                         if (dist < best) { best = dist; a = x; }
@@ -461,7 +508,8 @@ namespace Heroi
             Vector2 p = RuntimePanelUtils.CameraTransformWorldToPanel(_raiz.panel, w, _cam);
             _alvoBox.style.display = DisplayStyle.Flex;
             _alvoBox.style.left = p.x - 95; _alvoBox.style.top = p.y - 40;
-            _alvoBarra.style.width = Length.Percent((a is Javali jj ? jj.Vida01 : 1f) * 100f);
+            _alvoBarra.style.width = Length.Percent((a is Inimigo jj ? jj.Vida01 : a is Chefe cc ? cc.Vida01 : 1f) * 100f);
+            _alvoNome.text = a is Inimigo ii ? ii.nomeExibido : a is Chefe ch ? ch.nome : "";
             bool travado = d && d.AlvoTravado == a;
             _alvoAnel.style.display = travado ? DisplayStyle.Flex : DisplayStyle.None;
             if (travado)

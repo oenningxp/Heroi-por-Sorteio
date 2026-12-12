@@ -12,6 +12,9 @@ namespace Heroi
         public static event System.Action<int> MoedasMudaram;
         public static bool EmCombateAgora => Atual != null && Atual._tCombate < 6f;
 
+        public static int Xp, Nivel = 4;
+        public static void GanharXp(int q) { Xp += q; }
+
         public static void GanharMoedas(int q) { Moedas += q; MoedasMudaram?.Invoke(Moedas); }
         public static void GastarMoedas(int q) { Moedas = Mathf.Max(0, Moedas - q); MoedasMudaram?.Invoke(Moedas); }
 

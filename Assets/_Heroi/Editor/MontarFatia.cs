@@ -78,7 +78,7 @@ namespace Heroi.Editor
 
         static void Pastas()
         {
-            foreach (var p in new[] { GERADO, MATS, MATS + "/Toon", ARTE + "/Retratos", ARTE + "/Prefabs", ARTE + "/Animadores", RAIZ + "/Cenas", RAIZ + "/Dados" })
+            foreach (var p in new[] { GERADO, MATS, MATS + "/Toon", ARTE + "/Retratos", ARTE + "/Prefabs", ARTE + "/Prefabs/Inimigos", ARTE + "/Animadores", RAIZ + "/Cenas", RAIZ + "/Dados" })
                 if (!AssetDatabase.IsValidFolder(p)) Directory.CreateDirectory(p);
             AssetDatabase.Refresh();
         }
@@ -895,62 +895,169 @@ namespace Heroi.Editor
         // ================================================================== javali
 
         static int _contJavali;
-        static GameObject PrefabJavali()
+
+        // tipo, nome, IA, vida, dano, xp, modelo, tinta (alfa 0 = cor original), tamanho, velocidade, voa, cor do projétil
+        struct TipoInimigo { public string id, nome, modelo; public Heroi.Inimigo.IA ia; public float vida, dano, tam, vel; public int xp; public Color tinta, projetil; public bool voa; }
+        static TipoInimigo T(string id, string nome, Heroi.Inimigo.IA ia, float vida, float dano, int xp, string modelo, Color tinta, float tam = 1f, float vel = 1f, bool voa = false, Color? proj = null)
+            => new TipoInimigo { id = id, nome = nome, ia = ia, vida = vida, dano = dano, xp = xp, modelo = modelo, tinta = tinta, tam = tam, vel = vel, voa = voa, projetil = proj ?? new Color(1f, 0.6f, 0.2f) };
+        static readonly Color SEM = new(1, 1, 1, 0);
+        const Heroi.Inimigo.IA INV = Heroi.Inimigo.IA.Investida, CORPO = Heroi.Inimigo.IA.Corpo, TIRO = Heroi.Inimigo.IA.Atirador;
+        // porte da tabela TIPOS do inimigo.gd (mesmos números); modelos do Cute Animated Monsters recoloridos
+        static readonly TipoInimigo[] TIPOS =
         {
-            var raiz = new GameObject("Javali");
+            T("javali", "Javali Teimoso", INV, 30, 12, 12, "Pig", new Color(0.62f, 0.44f, 0.34f)),
+            T("lobo", "Lobo Faminto", CORPO, 18, 6, 8, "Deer", new Color(0.55f, 0.58f, 0.68f)),
+            T("sapo", "Sapo Rabugento", CORPO, 26, 8, 10, "Alien", new Color(0.5f, 0.78f, 0.38f), 1f, 0.8f),
+            T("sapo_gigante", "Sapão do Brejo", INV, 70, 14, 30, "Alien", new Color(0.38f, 0.62f, 0.3f), 1.7f),
+            T("burocrata", "Burocrata Menor", TIRO, 24, 8, 12, "Alien_Tall", new Color(0.45f, 0.42f, 0.55f), 1f, 1f, false, new Color(0.97f, 0.95f, 0.88f)),
+            T("soldado", "Soldado do Rei Rival", CORPO, 40, 10, 15, "Cyclops", new Color(0.75f, 0.35f, 0.45f), 1f, 0.85f),
+            T("golem", "Golem de Pedra", INV, 60, 16, 22, "Cyclops", new Color(0.62f, 0.6f, 0.58f), 1.4f),
+            T("morcego", "Morcego", CORPO, 16, 6, 9, "Bat", SEM, 1f, 1.2f, true),
+            T("caranguejo", "Caranguejo Bravo", CORPO, 36, 9, 13, "Crab", SEM, 1f, 0.75f),
+            T("pirata", "Pirata de Água Doce", TIRO, 32, 9, 14, "Penguin", new Color(0.45f, 0.55f, 0.85f), 1f, 1f, false, new Color(0.2f, 0.2f, 0.22f)),
+            T("escorpiao", "Escorpião das Dunas", INV, 44, 13, 16, "Crab", new Color(0.92f, 0.75f, 0.45f)),
+            T("mumia", "Múmia Sonolenta", CORPO, 50, 11, 17, "Cactus", new Color(0.95f, 0.9f, 0.78f), 1f, 0.6f),
+            T("copia", "Cópia Mágica", CORPO, 14, 7, 6, "Alien_Tall", new Color(0.75f, 0.55f, 1f), 1f, 1.1f),
+            T("espirito", "Espírito Travesso", TIRO, 28, 9, 14, "Ghost", SEM, 1f, 1f, true, new Color(0.6f, 1f, 0.8f)),
+            T("salamandra", "Salamandra", CORPO, 42, 12, 18, "GreenDemon", new Color(1f, 0.55f, 0.25f)),
+            T("diabrete", "Diabrete", TIRO, 34, 12, 18, "Demon", SEM, 1f, 1f, true, new Color(1f, 0.55f, 0.15f)),
+            T("lobo_neve", "Lobo da Neve", CORPO, 52, 13, 20, "Yeti", SEM, 1f, 1.05f),
+            T("boneco_neve", "Boneco de Neve", TIRO, 46, 12, 20, "Panda", new Color(0.95f, 0.97f, 1f), 1f, 1f, false, new Color(0.95f, 0.98f, 1f)),
+            T("servo", "Servo das Trevas", CORPO, 50, 14, 22, "Alien_Tall", new Color(0.45f, 0.2f, 0.25f), 1f, 0.95f),
+            T("morcego_rubro", "Morcego Rubro", CORPO, 34, 13, 20, "Bat", new Color(1f, 0.35f, 0.4f), 1f, 1.3f, true),
+            T("morto_vivo", "Morto-Vivo", CORPO, 60, 15, 24, "Skull", SEM, 1f, 0.65f),
+            T("sombra", "Sombra", CORPO, 70, 18, 30, "Alien_Tall", new Color(0.4f, 0.25f, 0.6f), 1.1f),
+        };
+
+        static GameObject PrefabJavali() => PrefabInimigo(TIPOS[0]);
+
+        static GameObject[] Bestiario()
+        {
+            var lista = new List<GameObject>();
+            foreach (var t in TIPOS) lista.Add(PrefabInimigo(t));
+            return lista.ToArray();
+        }
+
+        static GameObject PrefabInimigo(TipoInimigo tp)
+        {
+            var raiz = new GameObject(tp.nome);
             raiz.layer = _camadaPersonagem;
             var cc = raiz.AddComponent<CharacterController>();
-            cc.height = 0.85f; cc.radius = 0.42f; cc.center = new Vector3(0, 0.45f, 0); cc.stepOffset = 0.3f;
+            float alt = 0.9f * tp.tam;
+            cc.height = Mathf.Max(0.85f, alt); cc.radius = 0.42f * Mathf.Max(1f, tp.tam * 0.8f); cc.center = new Vector3(0, cc.height / 2f + 0.02f, 0); cc.stepOffset = 0.3f;
             var corpo = new GameObject("Corpo").transform; corpo.SetParent(raiz.transform, false);
-            var pig = Kit("Monstros", "Pig", corpo, Vector3.zero, 0f, 0.42f, "monstro");
-            // recolore o porco de rosa para javali marrom (mesmo shader toon)
-            if (pig)
+            var mon = Kit("Monstros", tp.modelo, corpo, Vector3.zero, 0f, 1f, "monstro");
+            if (mon)
             {
-                foreach (var r in pig.GetComponentsInChildren<Renderer>())
-                {
-                    var ms = r.sharedMaterials;
-                    for (int i = 0; i < ms.Length; i++)
+                // tamanho: todos os monstros do pacote vêm em escalas diferentes; normaliza pela altura
+                var b0 = new Bounds(mon.transform.position, Vector3.zero); bool tem = false;
+                foreach (var r in mon.GetComponentsInChildren<Renderer>()) { if (!tem) { b0 = r.bounds; tem = true; } else b0.Encapsulate(r.bounds); }
+                float alvoAlt = (tp.voa ? 0.75f : tp.id == "javali" ? 0.75f : 1.0f) * tp.tam;
+                if (b0.size.y > 0.01f) mon.transform.localScale = Vector3.one * (alvoAlt / b0.size.y);
+                if (tp.tinta.a > 0f)
+                    foreach (var r in mon.GetComponentsInChildren<Renderer>())
                     {
-                        int k = _contJavali++;
-                        var m = new Material(ms[i]) { name = "Javali_" + k };
-                        m.SetColor("_BaseColor", new Color(0.62f, 0.44f, 0.34f));
-                        m.SetColor("_ShadeColor", new Color(0.58f, 0.52f, 0.72f));
-                        Salvar(m, $"{MATS}/Toon/Javali_{k}.mat");
-                        ms[i] = m;
+                        var ms = r.sharedMaterials;
+                        for (int i = 0; i < ms.Length; i++)
+                        {
+                            int k = _contJavali++;
+                            var m = new Material(ms[i]) { name = tp.id + "_" + k };
+                            m.SetColor("_BaseColor", tp.tinta);
+                            m.SetColor("_ShadeColor", Color.Lerp(tp.tinta, new Color(0.55f, 0.5f, 0.75f), 0.55f));
+                            Salvar(m, $"{MATS}/Toon/Inimigo_{tp.id}_{k}.mat");
+                            ms[i] = m;
+                        }
+                        r.sharedMaterials = ms;
                     }
-                    r.sharedMaterials = ms;
-                }
-                // presas
-                var osso = NovoToon("Presa", new Color(0.98f, 0.95f, 0.86f), null); osso.SetFloat("_OutlineWidth", 1f);
-                Salvar(osso, MATS + "/Toon/Presa.mat");
-                var b = new Bounds(pig.transform.position, Vector3.zero);
-                foreach (var r in pig.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds);
-                foreach (float lado in new[] { -1f, 1f })
+                if (tp.id == "javali")
                 {
-                    var presa = Primitiva(PrimitiveType.Capsule, corpo, new Vector3(lado * b.extents.x * 0.35f, b.size.y * 0.35f, b.max.z - 0.05f), new Vector3(0.06f, 0.14f, 0.06f), osso);
-                    presa.transform.localRotation = Quaternion.Euler(-35f, 0, lado * -25f);
+                    var osso = NovoToon("Presa", new Color(0.98f, 0.95f, 0.86f), null); osso.SetFloat("_OutlineWidth", 1f);
+                    Salvar(osso, MATS + "/Toon/Presa.mat");
+                    var b = new Bounds(mon.transform.position, Vector3.zero);
+                    foreach (var r in mon.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds);
+                    foreach (float lado in new[] { -1f, 1f })
+                    {
+                        var presa = Primitiva(PrimitiveType.Capsule, corpo, new Vector3(lado * b.extents.x * 0.35f, b.size.y * 0.35f, b.max.z - 0.05f), new Vector3(0.06f, 0.14f, 0.06f), osso);
+                        presa.transform.localRotation = Quaternion.Euler(-35f, 0, lado * -25f);
+                    }
                 }
-                foreach (var t in pig.GetComponentsInChildren<Transform>()) t.gameObject.layer = _camadaPersonagem;
+                foreach (var t in mon.GetComponentsInChildren<Transform>()) t.gameObject.layer = _camadaPersonagem;
             }
-            var j = raiz.AddComponent<Javali>();
-            j.corpo = corpo;
-            j.animacao = pig ? pig.GetComponentInChildren<Animation>() : null;
+            var j = raiz.AddComponent<Heroi.Inimigo>();
+            j.tipo = tp.id; j.nomeExibido = tp.nome; j.ia = tp.ia;
+            j.corpo = corpo; j.voador = tp.voa;
+            j.vidaMax = tp.vida; j.dano = tp.dano; j.xp = tp.xp; j.velMult = tp.vel;
+            j.corProjetil = tp.projetil;
+            j.alturaMira = (tp.voa ? 1.5f : 0.55f) * Mathf.Max(1f, tp.tam * 0.9f);
+            j.animacao = mon ? mon.GetComponentInChildren<Animation>() : null;
             if (j.animacao)
             {
-                foreach (AnimationState s in j.animacao)
+                foreach (AnimationState st in j.animacao)
                 {
-                    string n = s.name.ToLowerInvariant();
-                    if (n.Contains("walk")) j.animAndar = s.name;
-                    else if (n.Contains("run") || n.Contains("gallop")) j.animCorrer = s.name;
-                    else if (n.Contains("hit") || n.Contains("damage")) j.animDano = s.name;
-                    else if (n.Contains("death") || n.Contains("die")) j.animMorrer = s.name;
-                    else if (n.Contains("idle") && j.animParado == "") j.animParado = s.name;
+                    string n = st.name.ToLowerInvariant();
+                    if (n.Contains("walk") || n.Contains("fly")) { if (j.animAndar == "") j.animAndar = st.name; }
+                    else if (n.Contains("run") || n.Contains("gallop")) j.animCorrer = st.name;
+                    else if (n.Contains("hit") || n.Contains("damage")) j.animDano = st.name;
+                    else if (n.Contains("death") || n.Contains("die")) j.animMorrer = st.name;
+                    else if (n.Contains("attack") || n.Contains("punch") || n.Contains("bite") || n.Contains("headbutt")) { if (j.animAtaque == "") j.animAtaque = st.name; }
+                    else if (n.Contains("idle") && j.animParado == "") j.animParado = st.name;
                 }
-                // glTFast guarda os clipes no Animation; ligamos para tocar sozinho
+                if (j.animAndar == "") j.animAndar = j.animParado;
                 j.animacao.playAutomatically = true;
             }
-            j.vidaMax = 30f; j.dano = 12f;
-            var pref = PrefabUtility.SaveAsPrefabAsset(raiz, ARTE + "/Prefabs/Javali.prefab");
+            var pref = PrefabUtility.SaveAsPrefabAsset(raiz, $"{ARTE}/Prefabs/Inimigos/{tp.id}.prefab");
+            Object.DestroyImmediate(raiz);
+            return pref;
+        }
+
+        // ================================================================== chefe
+
+        static GameObject PrefabSirProtocolo()
+        {
+            string p = ARTE + "/Animadores/Chefe.controller";
+            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(p)) AssetDatabase.DeleteAsset(p);
+            var ac = AnimatorController.CreateAnimatorControllerAtPath(p);
+            ac.AddParameter("Vel", AnimatorControllerParameterType.Float);
+            var sm = ac.layers[0].stateMachine;
+            var loco = ac.CreateBlendTreeInController("Locomocao", out var arv, 0);
+            arv.blendParameter = "Vel"; arv.useAutomaticThresholds = false;
+            arv.AddChild(Clipe("Idle_Loop"), 0f); arv.AddChild(Clipe("Walk_Loop"), 1.8f); arv.AddChild(Clipe("Jog_Fwd_Loop"), 5f);
+            sm.defaultState = loco;
+            foreach (var n in new[] { "Sword_Heavy_A", "OverhandThrow", "Spell_Simple_Shoot", "Idle_Talking_Loop", "Hit_Chest", "Death01" })
+            {
+                var c = Clipe(n == "OverhandThrow" && Clipe(n) == null ? "Spell_Simple_Shoot" : n);
+                var st = sm.AddState(n); st.motion = c;
+                if (n != "Idle_Talking_Loop" && n != "Death01") { var t = st.AddTransition(loco); t.hasExitTime = true; t.exitTime = 0.9f; t.duration = 0.15f; }
+            }
+
+            var raiz = new GameObject("Sir Protocolo");
+            raiz.layer = _camadaPersonagem;
+            var cc = raiz.AddComponent<CharacterController>();
+            cc.height = 2.1f; cc.radius = 0.5f; cc.center = new Vector3(0, 1.07f, 0);
+            var m = Vrm("npc_h2", raiz.transform);
+            m.transform.localScale = Vector3.one * 1.3f;
+            var a = m.GetComponent<Animator>() ?? m.AddComponent<Animator>();
+            a.runtimeAnimatorController = ac; a.applyRootMotion = false; a.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            // cartola de burocrata e uma pilha de formulários na mão
+            var preto = NovoToon("Cartola", new Color(0.16f, 0.14f, 0.2f), null); Salvar(preto, MATS + "/Toon/Cartola.mat");
+            var papel = NovoToon("Formulario", new Color(0.97f, 0.95f, 0.88f), null); Salvar(papel, MATS + "/Toon/Formulario.mat");
+            var cabeca = a.GetBoneTransform(HumanBodyBones.Head);
+            if (cabeca)
+            {
+                var aba = Primitiva(PrimitiveType.Cylinder, cabeca, new Vector3(0, 0.17f, 0), new Vector3(0.34f, 0.012f, 0.34f), preto);
+                var copa = Primitiva(PrimitiveType.Cylinder, cabeca, new Vector3(0, 0.31f, 0), new Vector3(0.22f, 0.14f, 0.22f), preto);
+                foreach (var g in new[] { aba, copa }) { var col = g.GetComponent<Collider>(); if (col) Object.DestroyImmediate(col); }
+            }
+            var mao = a.GetBoneTransform(HumanBodyBones.LeftHand);
+            if (mao)
+            {
+                var pilha = Primitiva(PrimitiveType.Cube, mao, new Vector3(0, -0.05f, 0.05f), new Vector3(0.16f, 0.09f, 0.22f), papel);
+                var col = pilha.GetComponent<Collider>(); if (col) Object.DestroyImmediate(col);
+            }
+            foreach (var t in raiz.GetComponentsInChildren<Transform>()) t.gameObject.layer = _camadaPersonagem;
+            var sp = raiz.AddComponent<Heroi.SirProtocolo>();
+            sp.anim = a; sp.modelo = m.transform; sp.alturaMira = 1.9f;
+            var pref = PrefabUtility.SaveAsPrefabAsset(raiz, ARTE + "/Prefabs/SirProtocolo.prefab");
             Object.DestroyImmediate(raiz);
             return pref;
         }
@@ -960,6 +1067,11 @@ namespace Heroi.Editor
             var go = new GameObject("Missao Campo");
             var m = go.AddComponent<MissaoCampo>();
             m.prefabJavali = javali;
+            m.prefabChefe = PrefabSirProtocolo();
+            m.bestiario = Bestiario();
+            var pc = new GameObject("Ponto Chefe").transform; pc.SetParent(go.transform);
+            pc.position = new Vector3(-6, Altura(-6, 96) + 0.3f, 96); pc.rotation = Quaternion.Euler(0, 180, 0);
+            m.pontoChefe = pc;
             m.centroCampo = CAMPO;
             var pts = new List<Transform>();
             var posicoes = new[] { new Vector3(-6, 0, 82), new Vector3(-3, 0, 86), new Vector3(-9, 0, 88), new Vector3(-4, 0, 92), new Vector3(-8, 0, 80), new Vector3(4, 0, 90), new Vector3(8, 0, 76) };

@@ -77,6 +77,18 @@ namespace Heroi
         public static void Poeira(Vector3 pos) => Novo("Poeira", pos, new Color(0.85f, 0.8f, 0.7f, 0.8f), 18, 2.5f, 0.6f, 0.8f, -0.05f);
 
 
+        static readonly System.Collections.Generic.Dictionary<Color, Material> _brilhos = new();
+        /// <summary>Material que brilha sozinho (projéteis, anéis de chefe).</summary>
+        public static Material MaterialBrilho(Color cor)
+        {
+            if (_brilhos.TryGetValue(cor, out var m) && m) return m;
+            m = new Material(Shader.Find("Heroi/Toon"));
+            m.SetColor("_BaseColor", cor); m.SetFloat("_Emissao", 1f); m.SetColor("_EmissaoCor", cor * 0.8f);
+            m.SetFloat("_OutlineWidth", 0.8f);
+            _brilhos[cor] = m;
+            return m;
+        }
+
         public static void Cura(Vector3 pos)
         {
             var ps = Novo("Cura", pos + Vector3.up * 0.2f, new Color(0.55f, 1f, 0.6f) * 1.8f, 26, 1.6f, 0.22f, 1.1f, -0.25f);
