@@ -1,13 +1,24 @@
-# Godot
-.godot/
-*.translation
-export_presets.cfg
-/build/
-/exportar/
-
-# Temporarios do projeto
-_tmp/
-__pycache__/
-*.pyc
-*.blend1
-*.tmp
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+.vs/
+.idea/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.pidb
+*.booproj
+*.unityproj
+*.bak
+crashlogs/
+sysinfo.txt
+*.apk
+*.aab

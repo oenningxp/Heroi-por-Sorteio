@@ -1,21 +1,39 @@
-# Créditos
+# Herói por Sorteio — Créditos
 
-## Música
-"RPG Orchestral Essentials" — composta por Jonathan Shaw (www.jshaw.co.uk).
-Faixas usadas: A Dream of First Flight, Market on the Sea, In Tranquil Spring, A Tale of Wind, A Tale of Water,
-The Tread of War, Heated Lands, A Tale of Peace, A Bitter Hope, Morning Frost, Midnight Creeping, Land of Misdeeds,
-A Fight in the Fields, A Slave To No One, Showdown of Misdeeds, Encounter of Misdeeds, Can't Stop Winning,
-The Fallen, Spinning Tavern, Thoughts, Visions of Freedom, Wipe Away Those Tears, Out Of Time (e outras do pacote).
+Todo asset de terceiros usado no jogo entra aqui, com autor, licença e onde fica no projeto.
+Regra do projeto: só licenças livres (CC0, MIT, OFL ou equivalentes).
 
-## Efeitos sonoros (CC0)
-Kenney (www.kenney.nl) — RPG Audio, Interface Sounds; "80 CC0 RPG SFX" e "RPG Sound Pack" (OpenGameArt).
+## Equipe
 
-## Modelos 3D (CC0)
-Quaternius (quaternius.com) — Medieval Village MegaKit, Stylized Nature MegaKit, Fantasy Props MegaKit,
-Cute Animated Monsters, Universal Animation Library.
+- **Direção, história e dublagem:** Everaldo Oenning e amigos.
+- **Programação, roteiro e montagem:** Claude (Anthropic), junto com o Everaldo.
 
-## Fontes (SIL Open Font License)
-Nunito (Vernon Adams, Cyreal), Cinzel (Natanael Gama).
+## Motor e pacotes
 
-## Personagens
-Feitos no VRoid Studio.
+| O quê | Autor | Licença | Onde |
+| --- | --- | --- | --- |
+| Unity 6.7 LTS (Personal) | Unity Technologies | Unity Terms of Service | — |
+| UniVRM 0.131.5 (UniGLTF, VRM-1.0, MToon) | VRM Consortium | MIT | `Packages/manifest.json` |
+| MCP for Unity 10.3.0 | Coplay (CoplayDev) | MIT | `Packages/manifest.json` |
+| glTFast, Cinemachine, Behavior, AI Navigation, Terrain Tools, Timeline, Shader Graph, URP | Unity Technologies | Unity Companion License | `Packages/manifest.json` |
+
+## Modelos e animações
+
+| O quê | Autor | Licença | Pasta |
+| --- | --- | --- | --- |
+| Universal Animation Library 1 e 2 | Quaternius | CC0 | `Assets/_Heroi/Arte/Animacoes` |
+| Stylized Nature MegaKit | Quaternius | CC0 | `Assets/_Heroi/Arte/Kits/Natureza` |
+| Medieval Village MegaKit | Quaternius | CC0 | `Assets/_Heroi/Arte/Kits/Vila` |
+| Personagens (Dario, Celestina, Lira, Hilda, Rei, figurantes) | Feitos para o jogo no VRoid Studio (pixiv) | Próprios | `Assets/_Heroi/Arte/Personagens` |
+| Fantasy Props MegaKit (versão grátis) | Quaternius | CC0 | `Assets/_Heroi/Arte/Kits/Props` |
+| Cute Animated Monsters | Quaternius | CC0 | `Assets/_Heroi/Arte/Monstros` |
+
+## Músicas, sons e fontes
+
+| O quê | Autor | Licença | Pasta |
+| --- | --- | --- | --- |
+| RPG Orchestral Essentials (29 faixas) | Jonathan Shaw | Livre com **crédito obrigatório** | `Assets/_Heroi/Audio/Musicas` |
+| RPG Audio e Interface Sounds | Kenney | CC0 | `Assets/_Heroi/Audio/Sons` |
+| 80 CC0 RPG SFX; RPG Sound Pack | autores no OpenGameArt | CC0 | `Assets/_Heroi/Audio/Sons` |
+| Nunito | Vernon Adams e colaboradores | OFL | `Assets/_Heroi/Arte/Fontes` |
+| Cinzel | Natanael Gama | OFL | `Assets/_Heroi/Arte/Fontes` |
