@@ -1,0 +1,1089 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+
+namespace Heroi.Editor
+{
+    /// <summary>
+    /// Monta a fatia vertical (praça de Pedraluz + campo) do zero: Heroi ▸ Montar fatia vertical.
+    /// Pode ser rodado de novo a qualquer momento: refaz a cena e os assets gerados.
+    /// </summary>
+    public static class MontarFatia
+    {
+        const string RAIZ = "Assets/_Heroi";
+        const string ARTE = RAIZ + "/Arte";
+        const string GERADO = ARTE + "/Gerado";
+        const string MATS = ARTE + "/Materiais";
+        const string CENA = RAIZ + "/Cenas/Fatia.unity";
+        static readonly Dictionary<Material, Material> _toon = new();
+        static readonly Dictionary<string, Material> _toonChave = new();
+        static Shader _shToon;
+        static System.Random _rng;
+        static int _camadaPersonagem;
+
+        [MenuItem("Heroi/Montar fatia vertical")]
+        public static void Montar()
+        {
+            _toon.Clear(); _toonChave.Clear(); _contJavali = 0; _parados.Clear();
+            _rng = new System.Random(42);
+            Pastas();
+            _shToon = Shader.Find("Heroi/Toon");
+            _camadaPersonagem = GarantirCamada("Personagem", 8);
+            ConfigurarURP();
+
+            var cena = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            var sol = Luz();
+            Ambiente();
+            var chao = Chao();
+            var mundo = new GameObject("Mundo");
+            Praca(mundo.transform);
+            Casas(mundo.transform);
+            Natureza(mundo.transform);
+            Campo(mundo.transform);
+            Limites(mundo.transform);
+
+            var cam = CriarCamera();
+            var dario = CriarDario(cam);
+            var npcs = Moradores();
+            var javali = PrefabJavali();
+            Missao(javali);
+            GramaInstanciada(chao);
+            var retratos = Retratos(sol);
+            Interface(retratos, dario);
+            Sons();
+
+            EditorSceneManager.SaveScene(cena, CENA);
+            var lista = EditorBuildSettings.scenes.Where(s => s.path != CENA).ToList();
+            lista.Insert(0, new EditorBuildSettingsScene(CENA, true));
+            EditorBuildSettings.scenes = lista.ToArray();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Heroi] Fatia vertical montada em " + CENA);
+        }
+
+        // ================================================================== básico
+
+        static void Pastas()
+        {
+            foreach (var p in new[] { GERADO, MATS, MATS + "/Toon", ARTE + "/Retratos", ARTE + "/Prefabs", ARTE + "/Animadores", RAIZ + "/Cenas", RAIZ + "/Dados" })
+                if (!AssetDatabase.IsValidFolder(p)) Directory.CreateDirectory(p);
+            AssetDatabase.Refresh();
+        }
+
+        static int GarantirCamada(string nome, int indice)
+        {
+            var tm = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
+            var camadas = tm.FindProperty("layers");
+            for (int i = 0; i < camadas.arraySize; i++)
+                if (camadas.GetArrayElementAtIndex(i).stringValue == nome) return i;
+            camadas.GetArrayElementAtIndex(indice).stringValue = nome;
+            tm.ApplyModifiedProperties();
+            return indice;
+        }
+
+        static void ConfigurarURP()
+        {
+            var urp = GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
+            if (urp == null) return;
+            urp.shadowDistance = 90f;
+            urp.shadowCascadeCount = 3;
+            urp.supportsHDR = true;
+            urp.msaaSampleCount = 1;            // SMAA na câmera
+            urp.renderScale = 1f;
+            var so = new SerializedObject(urp);
+            var soft = so.FindProperty("m_SoftShadowsSupported"); if (soft != null) soft.boolValue = true;
+            var sres = so.FindProperty("m_MainLightShadowmapResolution"); if (sres != null) sres.intValue = 2048;
+            var add = so.FindProperty("m_AdditionalLightsRenderingMode"); if (add != null) add.intValue = 1;
+            so.ApplyModifiedProperties();
+            // Forward+ no renderer
+            var dados = so.FindProperty("m_RendererDataList");
+            if (dados != null && dados.arraySize > 0 && dados.GetArrayElementAtIndex(0).objectReferenceValue is UniversalRendererData rd)
+            {
+                var sr = new SerializedObject(rd);
+                var modo = sr.FindProperty("m_RenderingMode"); if (modo != null) modo.intValue = 2; // Forward+
+                sr.ApplyModifiedProperties();
+                // a fatia é toon: tira o SSAO do template (briga com as faixas de sombra)
+                foreach (var f in rd.rendererFeatures) if (f != null && f.GetType().Name.Contains("ScreenSpaceAmbientOcclusion")) f.SetActive(false);
+            }
+            EditorUtility.SetDirty(urp);
+        }
+
+        // ================================================================== luz, céu e pós
+
+        static Light Luz()
+        {
+            var go = new GameObject("Sol");
+            var l = go.AddComponent<Light>();
+            l.type = LightType.Directional;
+            l.color = new Color(1f, 0.95f, 0.86f);
+            l.intensity = 1.1f;
+            l.shadows = LightShadows.Soft;
+            l.shadowStrength = 0.85f;
+            go.transform.rotation = Quaternion.Euler(42f, -38f, 0f);
+            RenderSettings.sun = l;
+            return l;
+        }
+
+        static void Ambiente()
+        {
+            var ceu = new Material(Shader.Find("Heroi/Ceu")) { name = "Ceu" };
+            Salvar(ceu, MATS + "/Ceu.mat");
+            RenderSettings.skybox = ceu;
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.66f, 0.76f, 0.90f);
+            RenderSettings.ambientEquatorColor = new Color(0.70f, 0.72f, 0.70f);
+            RenderSettings.ambientGroundColor = new Color(0.42f, 0.38f, 0.33f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = new Color(0.76f, 0.85f, 0.94f);
+            RenderSettings.fogStartDistance = 70f;
+            RenderSettings.fogEndDistance = 420f;
+
+            var perfil = ScriptableObject.CreateInstance<VolumeProfile>();
+            var ton = perfil.Add<Tonemapping>(true); ton.mode.Override(TonemappingMode.Neutral);
+            var bloom = perfil.Add<Bloom>(true); bloom.intensity.Override(0.35f); bloom.threshold.Override(1.05f); bloom.scatter.Override(0.65f);
+            var cor = perfil.Add<ColorAdjustments>(true); cor.saturation.Override(12f); cor.contrast.Override(6f); cor.postExposure.Override(0f);
+            var vin = perfil.Add<Vignette>(true); vin.intensity.Override(0.2f); vin.smoothness.Override(0.5f);
+            var wb = perfil.Add<WhiteBalance>(true); wb.temperature.Override(4f);
+            var lgg = perfil.Add<LiftGammaGain>(true); lgg.lift.Override(new Vector4(0.98f, 1.0f, 1.04f, 0.0f));
+            Salvar(perfil, MATS + "/PosProcesso.asset");
+            var vol = new GameObject("Pos-processamento").AddComponent<Volume>();
+            vol.isGlobal = true; vol.sharedProfile = perfil;
+        }
+
+        // ================================================================== chão com relevo
+
+        static readonly Vector3 CAMPO = new(0, 0, 84);
+
+        /// <summary>Altura do terreno: praça e estrada planas, campo ondulado, morros nas bordas (fecham a área).</summary>
+        public static float Altura(float x, float z)
+        {
+            float n = Mathf.PerlinNoise(x * 0.018f + 7.3f, z * 0.018f + 1.1f) * 2f - 1f;
+            float n2 = Mathf.PerlinNoise(x * 0.06f + 3f, z * 0.06f + 9f) * 2f - 1f;
+            float h = n * 3.2f + n2 * 0.6f;
+            // praça: plana
+            float dPraca = new Vector2(x, z).magnitude;
+            float kPraca = Suave(0f, 1f, (dPraca - 26f) / 16f);
+            // estrada: faixa plana em x≈0 entre a praça e o campo
+            float kEstrada = Suave(0f, 1f, (Mathf.Abs(x) - 5f) / 8f);
+            if (z < 14f || z > CAMPO.z) kEstrada = 1f;
+            // campo: ondulação suave
+            float dCampo = new Vector2(x - CAMPO.x, z - CAMPO.z).magnitude;
+            float kCampo = Suave(0f, 1f, (dCampo - 26f) / 14f);
+            float suave = Mathf.Min(kPraca, kEstrada);
+            h *= Mathf.Lerp(0.15f, 1f, Mathf.Min(suave, Mathf.Lerp(0.35f, 1f, kCampo)));
+            // morros nas bordas
+            float borda = Mathf.Max(Mathf.Abs(x) - 70f, 0f) + Mathf.Max(-z - 52f, 0f) + Mathf.Max(z - 132f, 0f);
+            h += Mathf.Min(borda * borda * 0.01f + borda * 0.2f * (0.7f + 0.3f * n), 26f + n * 6f);
+            return h * (1f - 0.0f) - 0.02f;
+        }
+
+        static MeshCollider Chao()
+        {
+            float x0 = -150, x1 = 150, z0 = -120, z1 = 200, passo = 2f;
+            int nx = Mathf.RoundToInt((x1 - x0) / passo) + 1, nz = Mathf.RoundToInt((z1 - z0) / passo) + 1;
+            var v = new Vector3[nx * nz]; var c = new Color[nx * nz]; var uv = new Vector2[nx * nz];
+            Color grama = new(0.47f, 0.70f, 0.33f), gramaEsc = new(0.33f, 0.56f, 0.27f), gramaClara = new(0.62f, 0.78f, 0.36f);
+            Color terra = new(0.72f, 0.60f, 0.44f), trigo = new(0.84f, 0.74f, 0.42f), pedraMorro = new(0.58f, 0.6f, 0.56f);
+            for (int iz = 0; iz < nz; iz++)
+                for (int ix = 0; ix < nx; ix++)
+                {
+                    float x = x0 + ix * passo, z = z0 + iz * passo;
+                    float h = Altura(x, z);
+                    int i = iz * nx + ix;
+                    v[i] = new Vector3(x, h, z);
+                    uv[i] = new Vector2(x, z) * 0.25f;
+                    float n = Mathf.PerlinNoise(x * 0.08f + 50f, z * 0.08f);
+                    float n2 = Mathf.PerlinNoise(x * 0.02f + 20f, z * 0.02f + 40f);
+                    Color col = Color.Lerp(gramaEsc, grama, n);
+                    col = Color.Lerp(col, gramaClara, Suave(0.55f, 0.85f, n2) * 0.7f);
+                    // terra da estrada (com borda irregular)
+                    float largEstrada = 3.2f + (Mathf.PerlinNoise(z * 0.15f, 3f) - 0.5f) * 1.4f;
+                    if (z > 12f && z < CAMPO.z - 16f) col = Color.Lerp(terra, col, Suave(largEstrada - 0.6f, largEstrada + 0.8f, Mathf.Abs(x)));
+                    // anel de terra batida em volta da praça
+                    float dP = new Vector2(x, z).magnitude;
+                    col = Color.Lerp(Color.Lerp(terra, col, 0.45f), col, Suave(15f, 19f + n * 3f, dP));
+                    // plantação
+                    if (Mathf.Abs(x - CAMPO.x - 14f) < 13f && Mathf.Abs(z - CAMPO.z - 4f) < 14f) col = Color.Lerp(trigo, col, 0.15f);
+                    // morros mais altos: pedra
+                    col = Color.Lerp(col, pedraMorro, Suave(9f, 22f, h) * 0.55f);
+                    c[i] = col;
+                }
+            var t = new List<int>();
+            for (int iz = 0; iz < nz - 1; iz++)
+                for (int ix = 0; ix < nx - 1; ix++)
+                {
+                    int a = iz * nx + ix, b = a + 1, d = a + nx, e = d + 1;
+                    t.AddRange(new[] { a, d, b, b, d, e });
+                }
+            var m = new Mesh { name = "Chao", indexFormat = IndexFormat.UInt32 };
+            m.vertices = v; m.colors = c; m.uv = uv; m.SetTriangles(t, 0);
+            m.RecalculateNormals(); m.RecalculateBounds();
+            Salvar(m, GERADO + "/Chao.asset");
+
+            var go = new GameObject("Chao");
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var mat = NovoToon("Chao", Color.white, null);
+            mat.SetFloat("_UsarVertCor", 1f);
+            mat.SetFloat("_OutlineWidth", 0f);
+            mat.SetColor("_ShadeColor", new Color(0.66f, 0.70f, 0.86f));
+            mat.SetFloat("_RimForca", 0f);
+            mat.SetFloat("_Faixa", -0.05f);
+            mat.mainTexture = TexturaRuido();
+            mat.SetTextureScale("_BaseMap", new Vector2(1f, 1f));
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            var mc = go.AddComponent<MeshCollider>(); mc.sharedMesh = m;
+            GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
+            return mc;
+        }
+
+        static Texture2D TexturaRuido()
+        {
+            string p = GERADO + "/Ruido_Chao.png";
+            var tex = new Texture2D(256, 256, TextureFormat.RGBA32, true);
+            for (int y = 0; y < 256; y++)
+                for (int x = 0; x < 256; x++)
+                {
+                    float n = 0f, a = 0.5f, f = 1f / 32f;
+                    for (int o = 0; o < 3; o++) { n += a * Mathf.PerlinNoise(x * f * 8f % 256, y * f * 8f % 256); a *= 0.5f; f *= 2f; }
+                    float k = Mathf.Lerp(0.88f, 1.06f, n / 0.875f);
+                    tex.SetPixel(x, y, new Color(k, k, k, 1));
+                }
+            File.WriteAllBytes(p, tex.EncodeToPNG());
+            AssetDatabase.ImportAsset(p);
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(p);
+        }
+
+        // ================================================================== kits (glTF) com material toon
+
+        static GameObject Kit(string kit, string nome, Transform pai, Vector3 pos, float yaw, float escala = 1f, string categoria = "pedra")
+        {
+            string baseP = kit == "Monstros" ? $"{ARTE}/Monstros/{nome}.glb" : $"{ARTE}/Kits/{kit}/{nome}.gltf";
+            var pref = AssetDatabase.LoadAssetAtPath<GameObject>(baseP);
+            if (pref == null) pref = AssetDatabase.LoadAssetAtPath<GameObject>(baseP.Replace(".gltf", ".glb"));
+            if (pref == null) { Debug.LogWarning("[Heroi] Falta peça: " + baseP); return null; }
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(pref, pai);
+            go.transform.localPosition = pos;
+            go.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+            go.transform.localScale = Vector3.one * escala;
+            Toonizar(go, categoria);
+            return go;
+        }
+
+        static void Toonizar(GameObject go, string categoria)
+        {
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) if (mats[i]) mats[i] = ToonDe(mats[i], categoria);
+                r.sharedMaterials = mats;
+                if (categoria == "folha") r.shadowCastingMode = ShadowCastingMode.On;
+            }
+        }
+
+        static Material ToonDe(Material src, string categoria)
+        {
+            if (src.shader == _shToon) return src;
+            if (_toon.TryGetValue(src, out var m)) return m;
+            Texture tex = src.HasProperty("baseColorTexture") ? src.GetTexture("baseColorTexture") : src.HasProperty("_BaseMap") ? src.GetTexture("_BaseMap") : src.mainTexture;
+            Color cor = src.HasProperty("baseColorFactor") ? src.GetColor("baseColorFactor") : src.HasProperty("_BaseColor") ? src.GetColor("_BaseColor") : Color.white;
+            string n = src.name.ToLowerInvariant();
+            string chave = $"{(tex ? AssetDatabase.GetAssetPath(tex) + "#" + tex.name : "-")}_{ColorUtility.ToHtmlStringRGBA(cor)}_{categoria}_{n.Contains("leaf") || n.Contains("leaves")}";
+            if (_toonChave.TryGetValue(chave, out var igual)) { _toon[src] = igual; return igual; }
+            bool folha = categoria == "folha" || categoria == "trigo" || n.Contains("leaf") || n.Contains("leaves") || n.Contains("foliage") || n.Contains("grass") || n.Contains("flower") || n.Contains("petal") || n.Contains("vine");
+            m = NovoToon(src.name + "_" + categoria, cor, tex);
+            if (folha)
+            {
+                m.SetFloat("_Cutoff", 0.45f);
+                m.SetFloat("_Cull", 0f);
+                m.SetFloat("_NormalFofa", 0.85f);
+                m.SetFloat("_OutlineWidth", 0f);
+                m.SetColor("_ShadeColor", new Color(0.62f, 0.72f, 0.80f));
+                m.SetFloat("_Faixa", -0.15f);
+                m.SetFloat("_Suave", 0.12f);
+                if (n.Contains("cherry")) { m.SetColor("_TingirCor", new Color(1f, 0.62f, 0.74f)); m.SetFloat("_Tingir", 0.75f); }
+                if (categoria == "trigo") { m.SetColor("_TingirCor", new Color(1f, 0.82f, 0.42f)); m.SetFloat("_Tingir", 0.85f); }
+            }
+            else if (categoria == "piso")
+            {
+                m.SetColor("_BaseColor", cor * new Color(0.74f, 0.68f, 0.62f));
+                m.SetFloat("_OutlineWidth", 0f);
+                m.SetFloat("_RimForca", 0f);
+            }
+            else if (categoria == "monstro") { m.SetFloat("_OutlineWidth", 1.3f); m.SetFloat("_RimForca", 0.3f); }
+            else if (categoria == "prop") m.SetFloat("_OutlineWidth", 0.7f);
+            else m.SetFloat("_OutlineWidth", 0.9f);
+            string caminho = $"{MATS}/Toon/{Limpo(src.name)}_{categoria}_{Mathf.Abs(AssetDatabase.GetAssetPath(src).GetHashCode()) % 10000}.mat";
+            Salvar(m, caminho);
+            _toon[src] = m; _toonChave[chave] = m;
+            return m;
+        }
+
+        static Material NovoToon(string nome, Color cor, Texture tex)
+        {
+            var m = new Material(_shToon) { name = nome, enableInstancing = true };
+            m.SetColor("_BaseColor", cor);
+            if (tex) m.SetTexture("_BaseMap", tex);
+            // sombra lilás-azulada, nunca preta
+            m.SetColor("_ShadeColor", new Color(0.64f, 0.62f, 0.80f));
+            m.SetColor("_OutlineColor", new Color(0.24f, 0.2f, 0.26f));
+            return m;
+        }
+
+        static string Limpo(string s) => new string(s.Select(ch => char.IsLetterOrDigit(ch) ? ch : '_').ToArray());
+
+        static void Salvar(Object o, string caminho)
+        {
+            var velho = AssetDatabase.LoadMainAssetAtPath(caminho);
+            if (velho != null) AssetDatabase.DeleteAsset(caminho);
+            AssetDatabase.CreateAsset(o, caminho);
+        }
+
+        static void Caixa(GameObject go, Vector3 tamanho, Vector3 centro)
+        {
+            var bc = go.AddComponent<BoxCollider>(); bc.size = tamanho; bc.center = centro;
+        }
+
+        static void ColisorPelosLimites(GameObject go, float encolher = 0.9f)
+        {
+            var rs = go.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return;
+            var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+            var bc = go.AddComponent<BoxCollider>();
+            bc.center = go.transform.InverseTransformPoint(b.center);
+            var s = go.transform.lossyScale;
+            bc.size = new Vector3(b.size.x / s.x, b.size.y / s.y, b.size.z / s.z) * encolher;
+        }
+
+        static void Estatico(GameObject go)
+        {
+            foreach (var t in go.GetComponentsInChildren<Transform>())
+                GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
+        }
+
+        /// <summary>smoothstep dos shaders (o Mathf.SmoothStep da Unity é outra coisa).</summary>
+        static float Suave(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3f - 2f * t); }
+
+        // conversão Godot -> Unity (o glTF chega espelhado em X na Unity)
+        static Vector3 G(Vector3 g) => new(-g.x, g.y, g.z);
+        static float GY(float rad) => -rad * Mathf.Rad2Deg;
+
+        // ================================================================== praça
+
+        static void Praca(Transform mundo)
+        {
+            var praca = new GameObject("Praca").transform; praca.SetParent(mundo);
+            // calçamento de paralelepípedos: malha gerada (disco + começo da estrada) com textura pintada em código
+            Calcamento(praca);
+            // fonte
+            var fonte = new GameObject("Fonte"); fonte.transform.SetParent(praca);
+            var pedra = NovoToon("Fonte_Pedra", new Color(0.86f, 0.84f, 0.8f), null); Salvar(pedra, MATS + "/Fonte_Pedra.mat");
+            var agua = NovoToon("Fonte_Agua", new Color(0.45f, 0.78f, 0.96f), null);
+            agua.SetFloat("_Emissao", 1f); agua.SetColor("_EmissaoCor", new Color(0.08f, 0.16f, 0.22f)); agua.SetFloat("_OutlineWidth", 0f); agua.SetFloat("_RimForca", 0.5f);
+            Salvar(agua, MATS + "/Fonte_Agua.mat");
+            Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 0.35f, 0), new Vector3(5f, 0.35f, 5f), pedra);
+            Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 0.62f, 0), new Vector3(4.4f, 0.04f, 4.4f), agua);
+            Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 1.3f, 0), new Vector3(0.7f, 1f, 0.7f), pedra);
+            Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 2.25f, 0), new Vector3(2.2f, 0.12f, 2.2f), pedra);
+            Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 2.36f, 0), new Vector3(1.9f, 0.03f, 1.9f), agua);
+            Primitiva(PrimitiveType.Sphere, fonte.transform, new Vector3(0, 2.75f, 0), new Vector3(0.55f, 0.55f, 0.55f), pedra);
+            var col = fonte.AddComponent<CapsuleCollider>(); col.radius = 2.55f; col.height = 6f; col.center = new Vector3(0, 1f, 0);
+            Estatico(fonte);
+
+            // bancos, barracas da feira e barris (mesmas posições do pedraluz.gd)
+            foreach (var b in new[] { new Vector3(9.5f, 0, 0.5f), new Vector3(-6.5f, 0, 7.5f), new Vector3(-6.8f, 0, -7f), new Vector3(7f, 0, -6.8f) })
+            {
+                var u = G(b); float yaw = Mathf.Atan2(-u.x, -u.z) * Mathf.Rad2Deg;
+                var bench = Kit("Props", "Bench", praca, u, yaw, 1f, "prop");
+                if (bench) { ColisorPelosLimites(bench); Estatico(bench); }
+            }
+            var barracas = new (Vector3 p, string tipo, string a, string b)[]
+            {
+                (new Vector3(11.5f, 0, 3.5f), "Stall_Empty", "FarmCrate_Apple", "FarmCrate_Carrot"),
+                (new Vector3(12f, 0, -4.5f), "Stall_Cart_Empty", "Barrel_Apples", "FarmCrate_Apple"),
+                (new Vector3(-11f, 0, 5.5f), "Stall_Empty", "FarmCrate_Carrot", "Pot_1_Lid"),
+            };
+            foreach (var e in barracas)
+            {
+                var u = G(e.p); float yaw = Mathf.Atan2(-u.x, -u.z) * Mathf.Rad2Deg;
+                var st = Kit("Props", e.tipo, praca, u, yaw, 1f, "prop");
+                if (st) { ColisorPelosLimites(st, 0.85f); Estatico(st); }
+                var q = Quaternion.Euler(0, yaw, 0);
+                var c1 = Kit("Props", e.a, praca, u + q * new Vector3(0.5f, 0, 0.9f), yaw, 1f, "prop");
+                var c2 = Kit("Props", e.b, praca, u + q * new Vector3(-0.5f, 0, 0.9f), yaw + 12f, 1f, "prop");
+                if (c1) Estatico(c1); if (c2) Estatico(c2);
+            }
+            foreach (var (p, nome) in new[] { (new Vector3(7.5f, 0, 9.5f), "Barrel"), (new Vector3(8.3f, 0, 10.4f), "Barrel"), (new Vector3(11f, 0, 6.5f), "Crate_Wooden"), (new Vector3(11.2f, 0, 7.6f), "Crate_Wooden"), (new Vector3(-9.5f, 0, -6f), "Barrel"), (new Vector3(-10.4f, 0, -7f), "Crate_Wooden") })
+            {
+                var g = Kit("Props", nome, praca, G(p), (float)_rng.NextDouble() * 360f, 1f, "prop");
+                if (g) { ColisorPelosLimites(g); Estatico(g); }
+            }
+            // lampiões
+            foreach (var a in new[] { 30f, 150f, 210f, 330f })
+            {
+                var p = new Vector3(Mathf.Cos(a * Mathf.Deg2Rad), 0, Mathf.Sin(a * Mathf.Deg2Rad)) * 13.5f;
+                var t = Kit("Props", "Torch_Metal", praca, p, a, 1.4f, "prop");
+                if (t) { Estatico(t); var l = new GameObject("Luz").AddComponent<Light>(); l.transform.SetParent(t.transform, false); l.transform.localPosition = new Vector3(0, 1.6f, 0); l.type = LightType.Point; l.range = 7f; l.intensity = 1.2f; l.color = new Color(1f, 0.75f, 0.45f); l.shadows = LightShadows.None; }
+            }
+            Kit("Props", "Banner_1", praca, G(new Vector3(-4.2f, 0, -16f)), 180f, 1.2f, "prop");
+            Kit("Props", "Banner_2", praca, G(new Vector3(4.2f, 0, -16f)), 180f, 1.2f, "prop");
+        }
+
+        static void Calcamento(Transform pai)
+        {
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+            {
+                int i = v.Count;
+                foreach (var p in new[] { a, b, c, d }) { v.Add(new Vector3(p.x, Altura(p.x, p.z) + 0.035f, p.z)); uv.Add(new Vector2(p.x, p.z) * 0.3f); }
+                t.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
+            }
+            // disco em anéis
+            int seg = 72; float[] raios = { 0f, 4f, 8f, 12f, 16.2f };
+            for (int r = 0; r < raios.Length - 1; r++)
+                for (int k = 0; k < seg; k++)
+                {
+                    float a0 = k * Mathf.PI * 2f / seg, a1 = (k + 1) * Mathf.PI * 2f / seg;
+                    Vector3 P(float rr, float aa) => new(Mathf.Cos(aa) * rr, 0, Mathf.Sin(aa) * rr);
+                    Quad(P(raios[r], a0), P(raios[r], a1), P(raios[r + 1], a1), P(raios[r + 1], a0));
+                }
+            // estrada calçada até o portão
+            for (float z = 14f; z < 36f; z += 2f)
+                Quad(new Vector3(-3.4f, 0, z), new Vector3(-3.4f, 0, z + 2f), new Vector3(3.4f, 0, z + 2f), new Vector3(3.4f, 0, z));
+            var m = new Mesh { name = "Calcamento" };
+            m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0);
+            m.RecalculateNormals(); m.RecalculateBounds();
+            Salvar(m, GERADO + "/Calcamento.asset");
+            var go = new GameObject("Calcamento");
+            go.transform.SetParent(pai);
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var mat = NovoToon("Calcamento", Color.white, TexturaPedras());
+            mat.SetFloat("_OutlineWidth", 0f); mat.SetFloat("_RimForca", 0f); mat.SetFloat("_Faixa", -0.1f);
+            mat.SetColor("_ShadeColor", new Color(0.66f, 0.68f, 0.84f));
+            Salvar(mat, MATS + "/Calcamento.mat");
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.Off;
+            Estatico(go);
+        }
+
+        /// <summary>Paralelepípedos (Voronoi que repete sem emenda): pedras bege/cinza quentes, rejunte escuro, borda arredondada.</summary>
+        static Texture2D TexturaPedras()
+        {
+            const int N = 512, G = 8;
+            var rng = new System.Random(7);
+            var pts = new Vector2[G, G]; var cores = new Color[G, G];
+            Color[] paleta = { new(0.80f, 0.75f, 0.67f), new(0.74f, 0.70f, 0.64f), new(0.84f, 0.79f, 0.70f), new(0.70f, 0.66f, 0.62f), new(0.78f, 0.71f, 0.60f) };
+            for (int i = 0; i < G; i++) for (int j = 0; j < G; j++)
+            {
+                pts[i, j] = new Vector2(i + 0.2f + (float)rng.NextDouble() * 0.6f, j + 0.2f + (float)rng.NextDouble() * 0.6f);
+                cores[i, j] = paleta[rng.Next(paleta.Length)] * (0.95f + (float)rng.NextDouble() * 0.08f);
+            }
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
+            var px = new Color[N * N];
+            Color rejunte = new(0.46f, 0.42f, 0.40f);
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    Vector2 p = new((x + 0.5f) / N * G, (y + 0.5f) / N * G);
+                    float d1 = 9, d2 = 9; Color c = Color.white;
+                    int cx = (int)p.x, cy = (int)p.y;
+                    for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++)
+                    {
+                        int ix = cx + dx, iy = cy + dy;
+                        int wx = ((ix % G) + G) % G, wy = ((iy % G) + G) % G;
+                        Vector2 q = pts[wx, wy] + new Vector2(ix - wx, iy - wy);
+                        float d = (q - p).magnitude;
+                        if (d < d1) { d2 = d1; d1 = d; c = cores[wx, wy]; } else if (d < d2) d2 = d;
+                    }
+                    float borda = d2 - d1;
+                    float k = Suave(0.04f, 0.12f, borda);       // rejunte -> pedra
+                    float bojo = Mathf.Lerp(0.88f, 1.04f, Suave(0.05f, 0.35f, borda)); // pedra levemente abaulada
+                    float ruido = 0.96f + 0.06f * Mathf.PerlinNoise(x * 0.09f, y * 0.09f);
+                    px[y * N + x] = Color.Lerp(rejunte, c * bojo * ruido, k);
+                }
+            tex.SetPixels(px); tex.Apply();
+            string caminho = GERADO + "/Paralelepipedos.png";
+            File.WriteAllBytes(caminho, tex.EncodeToPNG());
+            AssetDatabase.ImportAsset(caminho);
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(caminho);
+        }
+
+        static GameObject Primitiva(PrimitiveType t, Transform pai, Vector3 pos, Vector3 escala, Material mat)
+        {
+            var go = GameObject.CreatePrimitive(t);
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(pai, false);
+            go.transform.localPosition = pos; go.transform.localScale = escala;
+            go.GetComponent<Renderer>().sharedMaterial = mat;
+            return go;
+        }
+
+        // ================================================================== casas (porte do construtor.gd: casa_vila)
+
+        static void Casas(Transform mundo)
+        {
+            var casas = new GameObject("Casas").transform; casas.SetParent(mundo);
+            var tamanhos = new[] { (6, 6, 2), (4, 6, 2), (6, 8, 2), (4, 4, 3), (6, 6, 2), (4, 6, 2), (6, 6, 2), (8, 8, 2) };
+            int i = 0;
+            foreach (int graus in new[] { 15, 45, 125, 150, 215, 240, 300, 325, 270 })
+            {
+                float a = graus * Mathf.Deg2Rad;
+                var centroG = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * (graus == 270 ? 25f : 22f);
+                var tam = graus == 270 ? (8, 10, 3) : tamanhos[i % tamanhos.Length];
+                CasaVila(casas, centroG, Mathf.PI / 2f - a, tam.Item1, tam.Item2, tam.Item3, 100 + i, graus == 270);
+                i++;
+            }
+            // torres do portão da estrada (sul, +Z na Unity)
+            foreach (float x in new[] { -6.5f, 6.5f })
+                CasaVila(casas, new Vector3(x, 0, 34f), 0f, 4, 4, 3, 200 + (int)x, false, torre: true, porta: false);
+        }
+
+        static void CasaVila(Transform pai, Vector3 centroG, float rotG, int larg, int prof, int andares, int semente, bool grande, bool torre = false, bool porta = true)
+        {
+            var rng = new System.Random(semente);
+            var corpo = new GameObject(torre ? "Torre" : grande ? "Cartorio" : "Casa");
+            corpo.transform.SetParent(pai);
+            var u = G(centroG);
+            u.y = Altura(u.x, u.z) - 0.05f;
+            corpo.transform.position = u;
+            corpo.transform.rotation = Quaternion.Euler(0, GY(rotG), 0);
+            var casa = corpo.transform;
+            const float ALT = 3.12f;
+            float hx = larg / 2f, hz = prof / 2f;
+            bool tijolo = grande || torre || rng.NextDouble() < 0.6;
+            var lados = new (Vector3 origem, Vector3 dir, float yaw, int n, bool frente)[]
+            {
+                (new Vector3(-hx, 0, -hz), Vector3.right, Mathf.PI, larg >> 1, true),
+                (new Vector3(-hx, 0, hz), Vector3.right, 0f, larg >> 1, false),
+                (new Vector3(-hx, 0, -hz), Vector3.forward, -Mathf.PI / 2f, prof >> 1, false),
+                (new Vector3(hx, 0, -hz), Vector3.forward, Mathf.PI / 2f, prof >> 1, false),
+            };
+            // base de pedra para esconder o desnível do terreno
+            var baseM = NovoToon("Base", new Color(0.66f, 0.62f, 0.58f), null);
+            if (!AssetDatabase.LoadAssetAtPath<Material>(MATS + "/Casa_Base.mat")) Salvar(baseM, MATS + "/Casa_Base.mat");
+            baseM = AssetDatabase.LoadAssetAtPath<Material>(MATS + "/Casa_Base.mat");
+            Primitiva(PrimitiveType.Cube, casa, new Vector3(0, -0.6f, 0), new Vector3(larg + 0.3f, 1.25f, prof + 0.3f), baseM);
+
+            for (int andar = 0; andar < andares; andar++)
+            {
+                float y = andar * ALT;
+                string mat = andar == 0 && tijolo ? "UnevenBrick" : "Plaster";
+                foreach (var l in lados)
+                    for (int i = 0; i < l.n; i++)
+                    {
+                        string nome = $"Wall_{mat}_Straight";
+                        bool ehPorta = false;
+                        if (porta && andar == 0 && l.frente && i == (l.n >> 1)) { nome = $"Wall_{mat}_Door_Round"; ehPorta = true; }
+                        else if ((i + andar) % 2 == 1 || (andar > 0 && rng.NextDouble() < 0.5))
+                            nome = rng.NextDouble() < 0.5 ? $"Wall_{mat}_Window_Wide_Round" : $"Wall_{mat}_Window_Thin_Round";
+                        var posG = l.origem + l.dir * (1f + 2f * i) + new Vector3(0, y, 0);
+                        var peca = Kit("Vila", nome, casa, G(posG), GY(l.yaw)) ?? Kit("Vila", "Wall_Plaster_Straight", casa, G(posG), GY(l.yaw));
+                        if (nome.Contains("Window_Thin")) { Kit("Vila", "Window_Thin_Round1", casa, G(posG), GY(l.yaw)); Kit("Vila", "WindowShutters_Thin_Round_Open", casa, G(posG), GY(l.yaw)); }
+                        else if (nome.Contains("Window_Wide")) Kit("Vila", rng.NextDouble() < 0.7 ? "WindowShutters_Wide_Round_Open" : "WindowShutters_Wide_Round_Closed", casa, G(posG), GY(l.yaw));
+                        if (ehPorta)
+                        {
+                            var b = Quaternion.Euler(0, GY(l.yaw), 0);
+                            Kit("Vila", "Door_1_Round", casa, G(posG + Quaternion.AngleAxis(l.yaw * Mathf.Rad2Deg, Vector3.up) * new Vector3(-0.55f, 0, 0)), GY(l.yaw));
+                            Kit("Vila", "DoorFrame_Round_WoodDark", casa, G(posG), GY(l.yaw));
+                            var lamp = Kit("Props", "Lantern_Wall", casa, G(posG) + b * new Vector3(0.95f, 2.2f, 0.12f), GY(l.yaw), 1f, "prop");
+                            if (lamp) { var lz = new GameObject("Luz").AddComponent<Light>(); lz.transform.SetParent(lamp.transform, false); lz.transform.localPosition = new Vector3(0, 0, 0.3f); lz.type = LightType.Point; lz.range = 5f; lz.intensity = 0.8f; lz.color = new Color(1f, 0.75f, 0.45f); lz.shadows = LightShadows.None; }
+                        }
+                    }
+                foreach (float cx in new[] { -hx, hx })
+                    foreach (float cz in new[] { -hz, hz })
+                        Kit("Vila", "Corner_Exterior_Wood", casa, G(new Vector3(cx, y, cz)), 0f);
+            }
+            float topo = andares * ALT;
+            var telhado = Kit("Vila", torre ? "Roof_Tower_RoundTiles" : $"Roof_RoundTiles_{larg}x{prof}", casa, G(new Vector3(0, topo, 0)), 0f);
+            if (!torre)
+                foreach (float lado in new[] { -1f, 1f })
+                    Kit("Vila", $"Roof_Front_Brick{larg}", casa, G(new Vector3(0, topo, lado * hz)), lado > 0 ? 0f : 180f);
+            if (!torre && rng.NextDouble() < 0.7) Kit("Vila", "Prop_Chimney", casa, G(new Vector3(hx * 0.5f, topo + 1f, hz * 0.3f)), 0f);
+            if (rng.NextDouble() < 0.5 && !torre) Kit("Vila", "Prop_Vine" + new[] { 1, 2, 4, 5 }[rng.Next(4)], casa, G(new Vector3(-hx + 0.2f, 0, -hz - 0.05f)), 180f, 1f, "folha");
+            float altCol = topo + (torre ? 6f : 3f);
+            Caixa(corpo, new Vector3(larg + 0.2f, altCol, prof + 0.2f), new Vector3(0, altCol / 2f, 0));
+            Estatico(corpo);
+        }
+
+        // ================================================================== natureza
+
+        static void Natureza(Transform mundo)
+        {
+            var nat = new GameObject("Natureza").transform; nat.SetParent(mundo);
+            string[] arvores = { "CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4", "CommonTree_5", "CommonTree_4", "CherryBlossom_1", "Pine_1", "Pine_3", "Pine_4", "Pine_1" };
+            string[] arbustos = { "Bush_Common", "Bush_Common_Flowers", "Bush_Large", "Bush_Large_Flowers" };
+            string[] flores = { "Flower_1_Group", "Flower_2_Group", "Flower_3_Group", "Flower_4_Group", "Flower_7_Group", "Clover_1", "Clover_2", "Fern_1", "Plant_1", "Plant_2" };
+            string[] pedras = { "Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3", "Rock_Big_1", "Rock_Big_2" };
+            int n = 0;
+            for (int tentativa = 0; tentativa < 2200 && n < 240; tentativa++)
+            {
+                float x = (float)(_rng.NextDouble() * 280 - 140), z = (float)(_rng.NextDouble() * 300 - 110);
+                if (Livre(x, z, 9f)) continue;
+                float h = Altura(x, z);
+                if (h > 28f) continue;
+                bool longe = new Vector2(x, z - 40).magnitude > 75f;
+                string nome = arvores[_rng.Next(arvores.Length)];
+                if (!longe && nome.StartsWith("Pine")) nome = "CommonTree_" + (1 + _rng.Next(5));
+                var t = Kit("Natureza", nome, nat, new Vector3(x, h - 0.15f, z), (float)_rng.NextDouble() * 360f, 0.9f + (float)_rng.NextDouble() * 0.7f, "arvore");
+                if (t) { var c = t.AddComponent<CapsuleCollider>(); c.radius = 0.45f; c.height = 5f; c.center = new Vector3(0, 2.5f, 0); Estatico(t); n++; }
+            }
+            for (int k = 0; k < 520; k++)
+            {
+                float x = (float)(_rng.NextDouble() * 220 - 110), z = (float)(_rng.NextDouble() * 230 - 70);
+                if (Livre(x, z, 3f)) continue;
+                float h = Altura(x, z);
+                if (h > 18f) continue;
+                double r = _rng.NextDouble();
+                string nome = r < 0.55 ? flores[_rng.Next(flores.Length)] : r < 0.85 ? arbustos[_rng.Next(arbustos.Length)] : pedras[_rng.Next(pedras.Length)];
+                bool pedra = nome.StartsWith("Rock");
+                var g = Kit("Natureza", nome, nat, new Vector3(x, h - (pedra ? 0.25f : 0.05f), z), (float)_rng.NextDouble() * 360f, pedra ? 0.8f + (float)_rng.NextDouble() : 0.8f + (float)_rng.NextDouble() * 0.6f, pedra ? "pedra" : "folha");
+                if (g) { if (pedra) ColisorPelosLimites(g, 0.8f); Estatico(g); }
+            }
+        }
+
+        /// <summary>True se o ponto cai na praça, na estrada, nas casas ou na plantação (não pôr árvore lá).</summary>
+        static bool Livre(float x, float z, float margem)
+        {
+            float dP = new Vector2(x, z).magnitude;
+            if (dP < 30f + margem * 0.5f) return true;
+            if (Mathf.Abs(x) < 6f + margem && z > 10f && z < CAMPO.z + 30f) return true;
+            if (new Vector2(x - CAMPO.x, z - CAMPO.z).magnitude < 30f + margem * 0.3f) return true;
+            return false;
+        }
+
+        static void Campo(Transform mundo)
+        {
+            var campo = new GameObject("Campo").transform; campo.SetParent(mundo);
+            // plantação de trigo (do lado leste do campo) com cerca
+            Vector3 c = CAMPO + new Vector3(14f, 0, 4f);
+            for (int k = 0; k < 340; k++)
+            {
+                float x = c.x + (float)(_rng.NextDouble() * 24 - 12), z = c.z + (float)(_rng.NextDouble() * 26 - 13);
+                var w = Kit("Natureza", "Grass_Wheat", campo, new Vector3(x, Altura(x, z) - 0.05f, z), (float)_rng.NextDouble() * 360f, 1.1f + (float)_rng.NextDouble() * 0.5f, "trigo");
+                if (w) Estatico(w);
+            }
+            for (float z = c.z - 14f; z <= c.z + 14f; z += 2f)
+                foreach (float x in new[] { c.x - 13.5f, c.x + 13.5f })
+                { var f = Kit("Vila", "Prop_WoodenFence_Single", campo, new Vector3(x, Altura(x, z), z), 90f, 1f, "prop"); if (f) Estatico(f); }
+            for (float x = c.x - 12.5f; x <= c.x + 12.5f; x += 2f)
+                foreach (float z in new[] { c.z - 14.5f, c.z + 14.5f })
+                {
+                    if (Mathf.Abs(x - c.x) < 3f && z < c.z) continue; // entrada
+                    var f = Kit("Vila", "Prop_WoodenFence_Single", campo, new Vector3(x, Altura(x, z), z), 0f, 1f, "prop"); if (f) Estatico(f);
+                }
+            // carroça e espantalho na beira
+            var carroca = Kit("Vila", "Prop_Wagon", campo, new Vector3(-6f, Altura(-6f, CAMPO.z - 18f), CAMPO.z - 18f), 70f, 1f, "prop");
+            if (carroca) { ColisorPelosLimites(carroca, 0.8f); Estatico(carroca); }
+            var boneco = Kit("Props", "Dummy", campo, new Vector3(c.x - 2f, Altura(c.x - 2f, c.z + 2f), c.z + 2f), 200f, 1.2f, "prop");
+            if (boneco) Estatico(boneco);
+            // pedras do caminho até o campo
+            for (float z = 26f; z < CAMPO.z - 16f; z += 2.4f)
+            {
+                var p = Kit("Natureza", "RockPath_Round_Small_" + (1 + _rng.Next(3)), campo, new Vector3((float)(_rng.NextDouble() * 3 - 1.5), Altura(0, z) - 0.03f, z), (float)_rng.NextDouble() * 360f, 1.4f, "pedra");
+                if (p) Estatico(p);
+            }
+        }
+
+        static void Limites(Transform mundo)
+        {
+            var lim = new GameObject("Limites").transform; lim.SetParent(mundo);
+            void Parede(Vector3 p, Vector3 s) { var g = new GameObject("Parede"); g.transform.SetParent(lim); g.transform.position = p; g.AddComponent<BoxCollider>().size = s; }
+            Parede(new Vector3(-118, 20, 40), new Vector3(4, 80, 320));
+            Parede(new Vector3(118, 20, 40), new Vector3(4, 80, 320));
+            Parede(new Vector3(0, 20, -92), new Vector3(240, 80, 4));
+            Parede(new Vector3(0, 20, 172), new Vector3(240, 80, 4));
+        }
+
+        // ================================================================== câmera e personagens
+
+        static CameraHeroi CriarCamera()
+        {
+            var go = new GameObject("Camera Principal") { tag = "MainCamera" };
+            var cam = go.AddComponent<Camera>();
+            cam.nearClipPlane = 0.1f; cam.farClipPlane = 600f; cam.fieldOfView = 58f;
+            var urp = go.AddComponent<UniversalAdditionalCameraData>();
+            urp.renderPostProcessing = true;
+            urp.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            urp.antialiasingQuality = AntialiasingQuality.Medium;
+            go.AddComponent<AudioListener>();
+            var ch = go.AddComponent<CameraHeroi>();
+            ch.colisao = 1 << 0;
+            return ch;
+        }
+
+        static readonly Dictionary<string, AnimationClip> _clipes = new();
+
+        static AnimationClip Clipe(string nome)
+        {
+            if (_clipes.Count == 0)
+                foreach (var f in new[] { "UAL1_humanoide", "UAL2_humanoide" })
+                    foreach (var o in AssetDatabase.LoadAllAssetsAtPath($"{ARTE}/Animacoes/{f}.fbx"))
+                        if (o is AnimationClip c && !c.name.StartsWith("__preview__")) _clipes[c.name] = c;
+            _clipes.TryGetValue(nome, out var r);
+            if (r == null) Debug.LogWarning("[Heroi] Falta clipe " + nome);
+            return r;
+        }
+
+        static AnimatorController ControladorHeroi()
+        {
+            string p = ARTE + "/Animadores/Heroi.controller";
+            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(p)) AssetDatabase.DeleteAsset(p);
+            var ac = AnimatorController.CreateAnimatorControllerAtPath(p);
+            ac.AddParameter("Vel", AnimatorControllerParameterType.Float);
+            ac.AddParameter("NoChao", AnimatorControllerParameterType.Bool);
+            var sm = ac.layers[0].stateMachine;
+            var loco = ac.CreateBlendTreeInController("Locomocao", out var arvore, 0);
+            arvore.blendParameter = "Vel";
+            arvore.useAutomaticThresholds = false;
+            arvore.AddChild(Clipe("Idle_Loop"), 0f);
+            arvore.AddChild(Clipe("Walk_Loop"), 1.8f);
+            arvore.AddChild(Clipe("Jog_Fwd_Loop"), 5f);
+            arvore.AddChild(Clipe("Sprint_Loop"), 8.5f);
+            sm.defaultState = loco;
+            foreach (var n in new[] { "Sword_Light_A", "Sword_Light_A_Rec", "Sword_Light_B", "Sword_Light_B_Rec", "Sword_Light_C", "Sword_Light_C_Rec",
+                                      "Sword_Heavy_A", "Sword_Heavy_A_Rec", "Sword_Dash", "Roll", "Hit_Chest", "Hit_Knockback", "Death01" })
+            {
+                var s = sm.AddState(n); s.motion = Clipe(n);
+            }
+            var pulo = sm.AddState("Jump_Start"); pulo.motion = Clipe("Jump_Start");
+            var ar = sm.AddState("Jump_Loop"); ar.motion = Clipe("Jump_Loop");
+            var pouso = sm.AddState("Jump_Land"); pouso.motion = Clipe("Jump_Land");
+            var t1 = pulo.AddTransition(ar); t1.hasExitTime = true; t1.exitTime = 0.9f; t1.duration = 0.1f;
+            var t2 = ar.AddTransition(pouso); t2.hasExitTime = false; t2.duration = 0.05f; t2.AddCondition(AnimatorConditionMode.If, 0, "NoChao");
+            var t2b = pulo.AddTransition(pouso); t2b.hasExitTime = false; t2b.duration = 0.05f; t2b.AddCondition(AnimatorConditionMode.If, 0, "NoChao");
+            var t3 = pouso.AddTransition(loco); t3.hasExitTime = true; t3.exitTime = 0.5f; t3.duration = 0.15f;
+            // golpes: voltar para a locomoção é feito pelo código (Dario.IrLivre)
+            return ac;
+        }
+
+        static readonly Dictionary<string, AnimatorController> _parados = new();
+        static AnimatorController ControladorParado(string clipe)
+        {
+            if (_parados.TryGetValue(clipe, out var feito) && feito) return feito;
+            string p = $"{ARTE}/Animadores/Parado_{clipe}.controller";
+            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(p)) AssetDatabase.DeleteAsset(p);
+            var ac = AnimatorController.CreateAnimatorControllerAtPath(p);
+            var sm = ac.layers[0].stateMachine;
+            var s = sm.AddState("Parado"); s.motion = Clipe(clipe); sm.defaultState = s;
+            _parados[clipe] = ac;
+            return ac;
+        }
+
+        static GameObject Vrm(string nome, Transform pai)
+        {
+            var pref = AssetDatabase.LoadAssetAtPath<GameObject>($"{ARTE}/Personagens/{nome}.vrm");
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(pref, pai);
+            go.name = "Modelo";
+            foreach (var t in go.GetComponentsInChildren<Transform>()) t.gameObject.layer = _camadaPersonagem;
+            return go;
+        }
+
+        static Heroi.Dario CriarDario(CameraHeroi cam)
+        {
+            var raiz = new GameObject("Dario");
+            raiz.layer = _camadaPersonagem;
+            raiz.transform.position = new Vector3(0, 0.1f, 9f);
+            var cc = raiz.AddComponent<CharacterController>();
+            cc.height = 1.65f; cc.radius = 0.32f; cc.center = new Vector3(0, 0.84f, 0); cc.stepOffset = 0.45f; cc.slopeLimit = 48f; cc.skinWidth = 0.04f;
+            var modelo = Vrm("dario", raiz.transform);
+            var anim = modelo.GetComponent<Animator>() ?? modelo.AddComponent<Animator>();
+            anim.runtimeAnimatorController = ControladorHeroi();
+            anim.applyRootMotion = false;
+            anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+
+            // espada na mão direita
+            Transform mao = anim.avatar && anim.avatar.isHuman ? BuscarOsso(modelo.transform, anim, HumanBodyBones.RightHand) : null;
+            Transform espada = null;
+            if (mao)
+            {
+                var suporte = new GameObject("Espada").transform;
+                suporte.SetParent(mao, false);
+                suporte.localPosition = new Vector3(0.0f, -0.03f, 0.02f);
+                suporte.localRotation = Quaternion.Euler(0f, 0f, -90f);
+                var e = Kit("Props", "Sword_Bronze", suporte, Vector3.zero, 0f, 0.9f, "prop");
+                if (e) { e.transform.localRotation = Quaternion.identity; foreach (var t in e.GetComponentsInChildren<Transform>()) t.gameObject.layer = _camadaPersonagem; }
+                espada = suporte;
+                // rastro na ponta
+                var ponta = new GameObject("Rastro");
+                ponta.transform.SetParent(suporte, false);
+                ponta.transform.localPosition = new Vector3(0, 0.85f, 0);
+                var tr = ponta.AddComponent<TrailRenderer>();
+                tr.time = 0.16f; tr.minVertexDistance = 0.03f;
+                tr.widthCurve = new AnimationCurve(new Keyframe(0, 0.5f), new Keyframe(1, 0f));
+                var g = new Gradient();
+                g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.98f, 0.9f), 0), new GradientColorKey(new Color(1f, 0.82f, 0.45f), 1) },
+                          new[] { new GradientAlphaKey(0.85f, 0), new GradientAlphaKey(0f, 1) });
+                tr.colorGradient = g;
+                var mt = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+                mt.SetFloat("_Surface", 1f); mt.SetFloat("_Blend", 2f);
+                mt.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); mt.EnableKeyword("_BLENDMODE_ADD");
+                mt.renderQueue = 3000;
+                Salvar(mt, MATS + "/Rastro.mat");
+                tr.sharedMaterial = mt;
+                tr.shadowCastingMode = ShadowCastingMode.Off;
+                ponta.AddComponent<Rastro>();
+            }
+            var d = raiz.AddComponent<Heroi.Dario>();
+            d.anim = anim; d.cam = cam; d.modelo = modelo.transform; d.espada = espada;
+            cam.alvo = raiz.transform;
+            cam.transform.position = raiz.transform.position + new Vector3(0, 2.2f, 4.5f);
+            return d;
+        }
+
+        static Transform BuscarOsso(Transform raiz, Animator anim, HumanBodyBones osso)
+        {
+            // GetBoneTransform só funciona em Play; no editor procuramos pelo nome mapeado no avatar
+            var hd = anim.avatar.humanDescription;
+            string nomeHumano = HumanTrait.BoneName[(int)osso];
+            foreach (var hb in hd.human)
+                if (hb.humanName == nomeHumano)
+                    return raiz.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == hb.boneName);
+            return null;
+        }
+
+        static List<GameObject> Moradores()
+        {
+            var lista = new List<GameObject>();
+            var celestina = Morador("celestina", new Vector3(-4.2f, 0, 4.8f), 140f, "Idle_Loop");
+            var conv = celestina.AddComponent<Conversavel>();
+            conv.nome = "Celestina";
+            conv.falas = new List<Fala>
+            {
+                new("Celestina", "Ah, o herói do sorteio! Já se machucou? Não? Calma, o dia mal começou."),
+                new("Celestina", "Curar é de graça, herói. A consulta é que custa 30 moedas. E a taxa de levantar do chão, mais 10."),
+            };
+            conv.respostas = new[] { "Pagar 30 moedas", "\"Põe na conta do reino.\"", "\"Eu me curo sozinho, valeu.\"" };
+            conv.depoisResposta0 = new List<Fala> { new("Celestina", "Pronto, novinho em folha! Volte sempre. De preferência com mais moedas.") };
+            conv.depoisResposta1 = new List<Fala> { new("Celestina", "O reino ainda me deve desde a Guerra dos Sapos. Anotei, viu? Com juros.") };
+            conv.depoisResposta2 = new List<Fala> { new("Celestina", "Claro, claro. Te vejo daqui a cinco minutos, deitado no chão.") };
+            lista.Add(celestina);
+            lista.Add(Morador("npc_h1", G(new Vector3(11.5f, 0, 3.5f)) * 0.82f, 0f, "Idle_Talking_Loop", true));
+            lista.Add(Morador("npc_m1", G(new Vector3(12f, 0, -4.5f)) * 0.8f, 0f, "Idle_Loop", true));
+            lista.Add(Morador("npc_h2", new Vector3(5.5f, 0, 26f), 200f, "Idle_FoldArms_Loop"));
+            return lista;
+        }
+
+        static GameObject Morador(string vrm, Vector3 pos, float yaw, string clipe, bool olharCentro = false)
+        {
+            var raiz = new GameObject(char.ToUpper(vrm[0]) + vrm.Substring(1));
+            raiz.transform.position = new Vector3(pos.x, Altura(pos.x, pos.z), pos.z);
+            if (olharCentro) yaw = Mathf.Atan2(-pos.x, -pos.z) * Mathf.Rad2Deg + 180f;
+            raiz.transform.rotation = Quaternion.Euler(0, yaw, 0);
+            var m = Vrm(vrm, raiz.transform);
+            var a = m.GetComponent<Animator>() ?? m.AddComponent<Animator>();
+            a.runtimeAnimatorController = ControladorParado(clipe);
+            a.applyRootMotion = false;
+            var cap = raiz.AddComponent<CapsuleCollider>(); cap.height = 1.7f; cap.radius = 0.3f; cap.center = new Vector3(0, 0.85f, 0);
+            return raiz;
+        }
+
+        // ================================================================== javali
+
+        static int _contJavali;
+        static GameObject PrefabJavali()
+        {
+            var raiz = new GameObject("Javali");
+            raiz.layer = _camadaPersonagem;
+            var cc = raiz.AddComponent<CharacterController>();
+            cc.height = 1.0f; cc.radius = 0.5f; cc.center = new Vector3(0, 0.55f, 0); cc.stepOffset = 0.3f;
+            var corpo = new GameObject("Corpo").transform; corpo.SetParent(raiz.transform, false);
+            var pig = Kit("Monstros", "Pig", corpo, Vector3.zero, 0f, 0.55f, "monstro");
+            // recolore o porco de rosa para javali marrom (mesmo shader toon)
+            if (pig)
+            {
+                foreach (var r in pig.GetComponentsInChildren<Renderer>())
+                {
+                    var ms = r.sharedMaterials;
+                    for (int i = 0; i < ms.Length; i++)
+                    {
+                        int k = _contJavali++;
+                        var m = new Material(ms[i]) { name = "Javali_" + k };
+                        m.SetColor("_BaseColor", new Color(0.62f, 0.44f, 0.34f));
+                        m.SetColor("_ShadeColor", new Color(0.58f, 0.52f, 0.72f));
+                        Salvar(m, $"{MATS}/Toon/Javali_{k}.mat");
+                        ms[i] = m;
+                    }
+                    r.sharedMaterials = ms;
+                }
+                // presas
+                var osso = NovoToon("Presa", new Color(0.98f, 0.95f, 0.86f), null); osso.SetFloat("_OutlineWidth", 1f);
+                Salvar(osso, MATS + "/Toon/Presa.mat");
+                var b = new Bounds(pig.transform.position, Vector3.zero);
+                foreach (var r in pig.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds);
+                foreach (float lado in new[] { -1f, 1f })
+                {
+                    var presa = Primitiva(PrimitiveType.Capsule, corpo, new Vector3(lado * b.extents.x * 0.35f, b.size.y * 0.35f, b.max.z - 0.05f), new Vector3(0.06f, 0.14f, 0.06f), osso);
+                    presa.transform.localRotation = Quaternion.Euler(-35f, 0, lado * -25f);
+                }
+                foreach (var t in pig.GetComponentsInChildren<Transform>()) t.gameObject.layer = _camadaPersonagem;
+            }
+            var j = raiz.AddComponent<Javali>();
+            j.corpo = corpo;
+            j.animacao = pig ? pig.GetComponentInChildren<Animation>() : null;
+            if (j.animacao)
+            {
+                foreach (AnimationState s in j.animacao)
+                {
+                    string n = s.name.ToLowerInvariant();
+                    if (n.Contains("walk")) j.animAndar = s.name;
+                    else if (n.Contains("run") || n.Contains("gallop")) j.animCorrer = s.name;
+                    else if (n.Contains("hit") || n.Contains("damage")) j.animDano = s.name;
+                    else if (n.Contains("death") || n.Contains("die")) j.animMorrer = s.name;
+                    else if (n.Contains("idle") && j.animParado == "") j.animParado = s.name;
+                }
+                // glTFast guarda os clipes no Animation; ligamos para tocar sozinho
+                j.animacao.playAutomatically = true;
+            }
+            j.vidaMax = 30f; j.dano = 12f;
+            var pref = PrefabUtility.SaveAsPrefabAsset(raiz, ARTE + "/Prefabs/Javali.prefab");
+            Object.DestroyImmediate(raiz);
+            return pref;
+        }
+
+        static void Missao(GameObject javali)
+        {
+            var go = new GameObject("Missao Campo");
+            var m = go.AddComponent<MissaoCampo>();
+            m.prefabJavali = javali;
+            m.centroCampo = CAMPO;
+            var pts = new List<Transform>();
+            var posicoes = new[] { new Vector3(-6, 0, 82), new Vector3(4, 0, 90), new Vector3(-12, 0, 94), new Vector3(8, 0, 76), new Vector3(-2, 0, 100) };
+            foreach (var p in posicoes)
+            {
+                var t = new GameObject("Ponto Javali").transform;
+                t.SetParent(go.transform);
+                t.position = new Vector3(p.x, Altura(p.x, p.z) + 0.3f, p.z);
+                t.rotation = Quaternion.Euler(0, (float)_rng.NextDouble() * 360f, 0);
+                pts.Add(t);
+            }
+            m.pontos = pts.ToArray();
+            go.AddComponent<Jogo>();
+        }
+
+        static void GramaInstanciada(MeshCollider chao)
+        {
+            var mat = new Material(Shader.Find("Heroi/Grama")) { name = "Grama", enableInstancing = true };
+            Salvar(mat, MATS + "/Grama.mat");
+            var go = new GameObject("Grama");
+            go.transform.position = new Vector3(0, 0, 40);
+            var g = go.AddComponent<Grama>();
+            g.material = mat; g.chao = chao; g.area = new Vector2(230, 250); g.densidade = 11f; g.distancia = 60f;
+            g.zonasSemGrama = new List<Vector4>
+            {
+                new(0, 0, 0, 17f),                 // praça (círculo)
+                new(0, 3.6f, 50f, 38f),            // estrada (retângulo)
+                new(CAMPO.x + 14f, 12f, CAMPO.z + 4f, 13f), // plantação
+            };
+        }
+
+        // ================================================================== retratos (render dos VRM)
+
+        static Dictionary<string, Texture2D> Retratos(Light sol)
+        {
+            var res = new Dictionary<string, Texture2D>();
+            var fogAntes = RenderSettings.fog; RenderSettings.fog = false;
+            var camGo = new GameObject("CamRetrato");
+            var cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0, 0, 0, 0);
+            cam.fieldOfView = 24f; cam.nearClipPlane = 0.05f;
+            var ud = camGo.AddComponent<UniversalAdditionalCameraData>(); ud.renderPostProcessing = false;
+            var rt = new RenderTexture(512, 512, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            cam.targetTexture = rt;
+            foreach (var nome in new[] { "dario", "celestina", "lira", "hilda" })
+            {
+                var raiz = new GameObject("Retrato_" + nome);
+                raiz.transform.position = new Vector3(500, -300, 500);
+                var m = Vrm(nome, raiz.transform);
+                var a = m.GetComponent<Animator>();
+                var cabeca = a && a.avatar && a.avatar.isHuman ? BuscarOsso(m.transform, a, HumanBodyBones.Head) : null;
+                Vector3 alvo = cabeca ? cabeca.position + Vector3.up * 0.06f : raiz.transform.position + Vector3.up * 1.45f;
+                Vector3 frente = m.transform.forward;
+                cam.transform.position = alvo + (frente * 0.95f + m.transform.right * -0.25f + Vector3.up * 0.04f);
+                cam.transform.LookAt(alvo - Vector3.up * 0.04f);
+                var luz = new GameObject("LuzRetrato").AddComponent<Light>();
+                luz.type = LightType.Point; luz.range = 4f; luz.intensity = 0.45f; luz.color = new Color(1f, 0.95f, 0.9f);
+                luz.transform.position = alvo + frente * 0.8f + Vector3.up * 0.5f;
+                var req = new RenderPipeline.StandardRequest { destination = rt };
+                if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req);
+                else cam.Render();
+                var antes = RenderTexture.active; RenderTexture.active = rt;
+                var tex = new Texture2D(512, 512, TextureFormat.RGBA32, false);
+                tex.ReadPixels(new Rect(0, 0, 512, 512), 0, 0); tex.Apply();
+                RenderTexture.active = antes;
+                string p = $"{ARTE}/Retratos/{nome}.png";
+                File.WriteAllBytes(p, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+                Object.DestroyImmediate(luz.gameObject);
+                Object.DestroyImmediate(raiz);
+                AssetDatabase.ImportAsset(p);
+                var imp = (TextureImporter)AssetImporter.GetAtPath(p);
+                imp.alphaIsTransparency = true; imp.mipmapEnabled = false; imp.textureCompression = TextureImporterCompression.Uncompressed;
+                imp.SaveAndReimport();
+                res[nome] = AssetDatabase.LoadAssetAtPath<Texture2D>(p);
+            }
+            cam.targetTexture = null; rt.Release();
+            Object.DestroyImmediate(camGo);
+            RenderSettings.fog = fogAntes;
+            return res;
+        }
+
+        // ================================================================== interface
+
+        static void Interface(Dictionary<string, Texture2D> retratos, Heroi.Dario dario)
+        {
+            string tssP = RAIZ + "/Dados/Tema.tss";
+            File.WriteAllText(tssP, "@import url(\"unity-theme://default\");\n");
+            AssetDatabase.ImportAsset(tssP);
+            var ps = ScriptableObject.CreateInstance<PanelSettings>();
+            ps.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            ps.referenceResolution = new Vector2Int(1920, 1080);
+            ps.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            ps.match = 0.5f;
+            ps.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(tssP);
+            Salvar(ps, RAIZ + "/Dados/PainelHud.asset");
+
+            var rt = new RenderTexture(256, 256, 16) { name = "Minimapa" };
+            Salvar(rt, GERADO + "/Minimapa.renderTexture");
+            var camMapa = new GameObject("Camera Minimapa").AddComponent<Camera>();
+            camMapa.orthographic = true; camMapa.orthographicSize = 34f;
+            camMapa.transform.position = new Vector3(0, 80, 9); camMapa.transform.rotation = Quaternion.Euler(90, 0, 0);
+            camMapa.targetTexture = rt; camMapa.nearClipPlane = 1f; camMapa.farClipPlane = 200f;
+            camMapa.cullingMask = ~(1 << _camadaPersonagem);
+            var ud = camMapa.gameObject.AddComponent<UniversalAdditionalCameraData>();
+            ud.renderPostProcessing = false; ud.renderShadows = false;
+
+            var go = new GameObject("HUD");
+            var doc = go.AddComponent<UIDocument>();
+            doc.panelSettings = ps;
+            var hud = go.AddComponent<Hud>();
+            hud.nunito = AssetDatabase.LoadAssetAtPath<Font>(ARTE + "/Fontes/Nunito.ttf");
+            hud.cinzel = AssetDatabase.LoadAssetAtPath<Font>(ARTE + "/Fontes/Cinzel.ttf");
+            retratos.TryGetValue("dario", out hud.retratoDario);
+            retratos.TryGetValue("celestina", out hud.retratoCelestina);
+            retratos.TryGetValue("lira", out hud.retratoLira);
+            retratos.TryGetValue("hilda", out hud.retratoHilda);
+            hud.texturaMapa = rt; hud.cameraMapa = camMapa;
+            var dlg = go.AddComponent<Dialogo>(); dlg.hud = hud;
+        }
+
+        static void Sons()
+        {
+            var go = new GameObject("Audio");
+            var som = go.AddComponent<Som>();
+            foreach (var g in AssetDatabase.FindAssets("t:AudioClip", new[] { RAIZ + "/Audio/Sons" }))
+                som.clipes.Add(AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g)));
+            var mus = go.AddComponent<Musica>();
+            mus.calma = AssetDatabase.LoadAssetAtPath<AudioClip>(RAIZ + "/Audio/Musicas/in_tranquil_spring.ogg");
+            mus.luta = AssetDatabase.LoadAssetAtPath<AudioClip>(RAIZ + "/Audio/Musicas/a_fight_in_the_fields.ogg");
+        }
+    }
+}
+#endif

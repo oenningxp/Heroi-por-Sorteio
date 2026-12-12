@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Ceu
+  m_Shader: {fileID: 4800000, guid: 30c9fbe0edc6e83418c871f9d36a250b, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Halo: 0.6
+    - _Nuvens: 0.45
+    - _TamSol: 0.025
+    - _VelNuvens: 0.004
+    m_Colors:
+    - _CorChao: {r: 0.54999995, g: 0.65999997, b: 0.72, a: 1}
+    - _CorHorizonte: {r: 0.88, g: 0.91, b: 0.92, a: 1}
+    - _CorMeio: {r: 0.52, g: 0.74, b: 0.95, a: 1}
+    - _CorSol: {r: 1, g: 0.95, b: 0.82, a: 1}
+    - _CorTopo: {r: 0.29999998, g: 0.56, b: 0.86, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
