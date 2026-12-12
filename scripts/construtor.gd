@@ -293,7 +293,8 @@ static func ambiente(pai: Node3D) -> Dictionary:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.22
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.9
+	env.tonemap_exposure = 1.0
+	env.tonemap_white = 3.0
 	env.glow_enabled = true
 	env.glow_intensity = 0.3
 	env.glow_hdr_threshold = 1.3

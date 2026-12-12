@@ -11,6 +11,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Toon = preload("res://scripts/toon.gd")
 const Interiores = preload("res://scripts/interiores.gd")
 const Estatua = preload("res://scripts/estatua.gd")
+const Terreno = preload("res://scripts/terreno.gd")
 
 var jogador: Jogador
 var grupo: Grupo
@@ -29,7 +30,10 @@ func _ready() -> void:
 	amb = C.ambiente(self)
 	_ceu()
 	C.chao(self, 700.0, cfg.get("chao", Color(0.42, 0.68, 0.34)))
+	var chao_plano := get_child(get_child_count() - 1) as Node3D
+	chao_plano.position.y = -0.12
 	_bordas()
+	var ate_aqui := get_child_count()
 	if cfg.has("cidade"):
 		_vila()
 	jogador = Jogador.new()
@@ -51,6 +55,7 @@ func _ready() -> void:
 	add_child(capitulo)
 	capitulo.call("preparar", jogador, grupo)
 	capitulo.call("montar")
+	_relevo(ate_aqui)
 	Som.musica(Progresso.reino)
 	_decorar()
 	Jogo.vida("Dario", jogador.vida, jogador.vida_max, Color(0.5, 0.85, 0.5))
@@ -70,6 +75,10 @@ func _fotos() -> void:
 	if cid != null:
 		pontos.append([(cid as Vector3) + Vector3(0, 0.3, 12), 0.0, "cidade"])
 	await get_tree().create_timer(6.0).timeout
+	if Progresso.flags.has("foto_chefe"):
+		await _foto_chefe()
+		get_tree().quit()
+		return
 	for p in pontos:
 		jogador.teleportar(p[0], p[1])
 		jogador._yaw = p[1]
@@ -78,6 +87,67 @@ func _fotos() -> void:
 		get_viewport().get_texture().get_image().save_png("res://_tmp/reino_%s_%s.png" % [Progresso.reino, p[2]])
 		print("captura reino ", p[2])
 	get_tree().quit()
+
+func _foto_chefe() -> void:
+	var cls = null
+	var mapa: Dictionary = capitulo.get_script().get_script_constant_map()
+	for k in mapa:
+		if mapa[k] is GDScript and String(k) != "APELIDOS":
+			var inst = (mapa[k] as GDScript).new()
+			if inst is CharacterBody3D and inst.get("vida_max") != null:
+				cls = inst
+				break
+			if inst is Node:
+				inst.free()
+	if cls == null:
+		print("sem chefe")
+		return
+	var ch: Node3D = cls
+	capitulo.get("mundo").add_child(ch)
+	ch.global_position = jogador.global_position + Vector3(0, 0.5, -9)
+	Dialogo.modo_teste = false
+	capitulo.set("testando", false)
+	Jogo.bloqueado = false
+	var job = capitulo.call("apresentar_chefe", ch)
+	for k in range(3):
+		await get_tree().create_timer(1.1).timeout
+		get_viewport().get_texture().get_image().save_png("res://_tmp/chefe_%s_%d.png" % [Progresso.reino, k])
+		print("captura chefe ", k)
+
+## Relevo: tudo que foi construído até aqui (vila, capítulo, estátuas) fica em chão plano.
+func _relevo(desde: int) -> void:
+	var raio: float = cfg.get("raio", 110.0)
+	var prot := []
+	var visitar := []
+	for i in range(desde, get_child_count()):
+		visitar.append(get_child(i))
+	while not visitar.is_empty():
+		var no = visitar.pop_back()
+		if no is Interiores:
+			continue
+		if no is VisualInstance3D and (no as Node3D).is_inside_tree():
+			var vi := no as VisualInstance3D
+			var bb: AABB = vi.global_transform * vi.get_aabb()
+			var c := bb.get_center()
+			if bb.size.x < 400.0 and bb.size.z < 400.0 and Vector2(c.x, c.z).length() < raio + 8.0 and c.y < 40.0 and absf(c.x) < 900.0:
+				prot.append(Rect2(bb.position.x - 3.0, bb.position.z - 3.0, bb.size.x + 6.0, bb.size.z + 6.0))
+		for f in no.get_children():
+			visitar.append(f)
+	for a in capitulo.call("areas_livres"):
+		var p: Vector3 = a[0]
+		var r := float(a[1]) + 3.0
+		prot.append(Rect2(p.x - r, p.z - r, r * 2.0, r * 2.0))
+	var e: Vector3 = cfg.get("entrada", Vector3.ZERO)
+	prot.append(Rect2(e.x - 12.0, e.z - 12.0, 24.0, 24.0))
+	if cfg.has("cidade"):
+		var cc: Vector3 = cfg["cidade"]
+		var rc := float(cfg.get("raio_cidade", 20.0)) + 6.0
+		prot.append(Rect2(cc.x - rc, cc.z - rc, rc * 2.0, rc * 2.0))
+	var t := Terreno.new()
+	t.name = "Terreno"
+	add_child(t)
+	t.montar(raio, cfg.get("chao", Color(0.42, 0.68, 0.34)), prot, float(cfg.get("relevo", 1.0)), hash(Progresso.reino))
+	Jogo.terreno = t
 
 func _estatua(qual: String, pos: Vector3, yaw: float) -> void:
 	var e := Estatua.new()

@@ -103,7 +103,7 @@ func npc(nome: String, cfg: Dictionary, pos: Vector3, yaw: float = 0.0, falas: A
 	var n := Npc.new()
 	n.nome = nome
 	n.cfg = cfg
-	n.position = pos
+	n.position = Jogo.no_chao(pos)
 	n.virado = yaw
 	n.falas = falas
 	mundo.add_child(n)
@@ -186,7 +186,7 @@ func marcar(pos: Vector3) -> void:
 	# anel dourado pulsando no chão (a bússola e o minimapa mostram a direção)
 	_marcador = Node3D.new()
 	mundo.add_child(_marcador)
-	_marcador.global_position = Vector3(pos.x, 0.06, pos.z)
+	_marcador.global_position = Vector3(pos.x, 0.06 + Jogo.altura(pos.x, pos.z), pos.z)
 	var t := TorusMesh.new()
 	t.inner_radius = 1.6
 	t.outer_radius = 1.9
@@ -223,6 +223,7 @@ func ir_ate(pos: Vector3, objetivo_txt: String = "", raio: float = 4.0) -> void:
 
 # ------------------------------------------------------------------ luta
 func inimigo(tipo: String, pos: Vector3, nv: int = -1) -> Node3D:
+	pos = Jogo.no_chao(pos)
 	var e := Inimigo.new()
 	e.tipo = tipo
 	e.nivel = nv if nv > 0 else nivel_inimigo()
@@ -259,7 +260,66 @@ func derrotar(lista: Array, objetivo_txt: String = "") -> void:
 	Jogo.combate = false
 
 ## Luta de chefe: espera ele cair.
+const APELIDOS := {
+	"Sir Protocolo": "O Cavaleiro Burocrata",
+	"Mestre Bordão": "O Mago que Não Sabe Magia",
+	"Almirante Maresia": "O Almirante que Enjoa no Mar",
+	"Ouraxes": "O Dragão Alérgico a Ouro",
+	"Mirabel": "A Ilusionista que se Perde nas Próprias Cópias",
+	"Gorgo": "O Gigante com Medo de Altura",
+	"Ignatius Atchim": "O Demônio do Fogo Resfriado",
+	"Madame Ponteira": "A Bruxa do Tempo Sempre Atrasada",
+	"Condessa Valéria": "A Vampira que Desmaia com Sangue",
+	"Mortimer": "O Necromante com Mortos em Greve",
+	"Rei Demônio": "Senhor do Castelo do Crepúsculo",
+}
+
+## Cena de entrada do chefe: faixas de cinema, câmera girando devagar em volta dele e o cartão com o nome.
+func apresentar_chefe(ch: Node3D) -> void:
+	var nome := String(ch.get("nome")).trim_suffix("?")
+	if not APELIDOS.has(nome) or testando:
+		return
+	Jogo.bloqueado = true
+	Jogo.cinema(true)
+	var cam := Camera3D.new()
+	cam.fov = 48.0
+	mundo.add_child(cam)
+	var alvo := ch.global_position + Vector3(0, 1.6 * maxf(ch.scale.y, 1.0), 0)
+	var frente := -ch.global_transform.basis.z
+	if jogador:
+		var para_dario := jogador.global_position - ch.global_position
+		para_dario.y = 0.0
+		if para_dario.length() > 0.5:
+			frente = para_dario.normalized()
+	var dist := 5.5 * maxf(ch.scale.y, 1.0)
+	var ang0 := atan2(frente.x, frente.z) - 0.55
+	var mover := func(t: float):
+		var a := ang0 + t * 0.75
+		var d := dist * (1.0 - 0.25 * t)
+		cam.global_position = alvo + Vector3(sin(a) * d, -0.7 + 0.9 * t, cos(a) * d)
+		cam.look_at(alvo, Vector3.UP)
+	mover.call(0.0)
+	cam.current = true
+	Som.efeito("rugido", 0.0, 0.0)
+	var m = ch.get("modelo")
+	if m and m.has_method("magia"):
+		m.call("magia")
+	var cima := "GENERAL DO REI DEMÔNIO" if nome != "Rei Demônio" else "O INIMIGO DO REINO"
+	Jogo.cartao_chefe(String(ch.get("nome")), APELIDOS[nome], cima)
+	var tw := create_tween()
+	tw.tween_method(mover, 0.0, 1.0, 3.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
+	await Jogo.escurecer(0.2)
+	cam.current = false
+	if jogador and jogador.get("camera"):
+		(jogador.get("camera") as Camera3D).current = true
+	cam.queue_free()
+	Jogo.cinema(false, 0.3)
+	await Jogo.clarear(0.25)
+	Jogo.bloqueado = false
+
 func lutar_chefe(ch: Node3D, objetivo_txt: String) -> void:
+	await apresentar_chefe(ch)
 	Jogo.objetivo(objetivo_txt)
 	Jogo.combate = true
 	if jogador.get("alvo_travado") == null:
@@ -299,7 +359,7 @@ func _coletavel(pos: Vector3, rotulo: String, item: String, cor: Color, faltam: 
 	a.add_child(col)
 	a.add_child(Efeitos.coletavel(rotulo, cor))
 	mundo.add_child(a)
-	a.global_position = pos
+	a.global_position = Jogo.no_chao(pos)
 	a.body_entered.connect(func(corpo):
 		if corpo == jogador and is_instance_valid(a):
 			a.queue_free()
@@ -365,12 +425,14 @@ func corrida(pontos: Array, tempo: float, titulo: String) -> bool:
 ## Escolta: o "alvo" (carrinho, caravana, fugitivo) anda pelo caminho só quando o Dario está perto.
 func escolta(alvo: Node3D, caminho: Array, vel: float = 3.0, perto: float = 9.0) -> void:
 	for p in caminho:
-		while alvo.global_position.distance_to(p) > 0.6:
+		while Vector2(alvo.global_position.x - p.x, alvo.global_position.z - p.z).length() > 0.6:
 			var d: Vector3 = p - alvo.global_position
 			d.y = 0.0
 			var passo := vel * 0.05 * (6.0 if testando else 1.0)
 			if testando or jogador.global_position.distance_to(alvo.global_position) < perto:
 				alvo.global_position += d.normalized() * minf(passo, d.length())
+				if not (alvo is CharacterBody3D):
+					alvo.global_position.y = Jogo.altura(alvo.global_position.x, alvo.global_position.z)
 				if d.length() > 0.1:
 					alvo.rotation.y = atan2(-d.x, -d.z)
 			await get_tree().create_timer(0.05).timeout
@@ -379,7 +441,7 @@ func escolta(alvo: Node3D, caminho: Array, vel: float = 3.0, perto: float = 9.0)
 func veiculo(pos: Vector3, cor: Color, tam: Vector3 = Vector3(1.6, 1.0, 2.4)) -> Node3D:
 	var n := Node3D.new()
 	mundo.add_child(n)
-	n.global_position = pos
+	n.global_position = Jogo.no_chao(pos)
 	C.visual(n, _caixa_mesh(tam), cor, Vector3(0, 0.6 + tam.y / 2.0, 0), 0.03)
 	for x in [-1.0, 1.0]:
 		for z in [-1.0, 1.0]:

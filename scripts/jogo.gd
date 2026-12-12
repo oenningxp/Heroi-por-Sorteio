@@ -65,6 +65,17 @@ var _chefe_barra: ProgressBar
 var _chefe_atual := ""
 var _prompt: Label
 var _fade: ColorRect
+var terreno: Node = null    # relevo do reino atual (scripts/terreno.gd)
+
+## Altura do chão no ponto (0 onde não tem relevo).
+func altura(x: float, z: float) -> float:
+	if terreno and is_instance_valid(terreno):
+		return terreno.call("altura", x, z)
+	return 0.0
+
+## Põe um ponto em cima do chão.
+func no_chao(p: Vector3) -> Vector3:
+	return Vector3(p.x, p.y + altura(p.x, p.z), p.z)
 
 # tela de carregamento (portas, viagens)
 var _carga: CanvasLayer
@@ -454,6 +465,7 @@ func barra(rotulo: String, valor: float, cor: Color = Color(1, 0.6, 0.4)) -> voi
 # ------------------------------------------------------------------ mapa
 ## Limpa o que o mapa desenha (chamar no começo de cada cena de mundo).
 func limpar_mapa(raio: float, cor: Color, nome: String) -> void:
+	terreno = null
 	formas_mapa.clear()
 	objetivo_pos = null
 	marcador_pessoal = null
@@ -626,6 +638,65 @@ func _montar_carga() -> void:
 	_carga_dica.add_theme_font_override("font", UI.fonte(600))
 	_carga_dica.add_theme_color_override("font_color", Color(0.82, 0.8, 0.9))
 	_carga_raiz.add_child(_carga_dica)
+
+# ------------------------------------------------------------------ cinema
+var _faixas: Array = []
+## Faixas pretas de cinema (em cima e embaixo).
+func cinema(ligar: bool, tempo: float = 0.45) -> void:
+	if _faixas.is_empty():
+		for k in range(2):
+			var f := ColorRect.new()
+			f.color = Color(0, 0, 0)
+			f.anchor_right = 1.0
+			f.anchor_top = float(k)
+			f.anchor_bottom = float(k)
+			f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(f)
+			_faixas.append(f)
+	var alt := get_viewport().get_visible_rect().size.y * 0.11
+	var tw := create_tween().set_parallel(true)
+	(_faixas[0] as ColorRect).offset_top = 0.0
+	tw.tween_property(_faixas[0], "offset_bottom", alt if ligar else 0.0, tempo)
+	tw.tween_property(_faixas[1], "offset_top", -alt if ligar else 0.0, tempo)
+	for n in [_objetivo_card, _hp_card, _vidas_caixa, _moedas_card, _feed, _chefe_card]:
+		if n:
+			tw.tween_property(n, "modulate:a", 0.0 if ligar else 1.0, tempo)
+	if hud_nav:
+		tw.tween_property(hud_nav, "modulate:a", 0.0 if ligar else 1.0, tempo)
+
+## Cartão de apresentação do chefe: "GENERAL DO REI DEMÔNIO" / nome / apelido.
+func cartao_chefe(nome: String, apelido: String, cima: String = "GENERAL DO REI DEMÔNIO", duracao: float = 2.6) -> void:
+	var vb := VBoxContainer.new()
+	vb.anchor_left = 0.0
+	vb.anchor_right = 1.0
+	vb.anchor_top = 0.6
+	vb.offset_left = 20.0
+	vb.add_theme_constant_override("separation", 2)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(vb)
+	var a := UI.rotulo(18, UI.OURO, true, 6)
+	a.text = cima
+	vb.add_child(a)
+	var b := UI.rotulo(64, Color(1, 0.96, 0.9), true, 14)
+	b.text = nome
+	vb.add_child(b)
+	var linha := ColorRect.new()
+	linha.color = Color(UI.OURO.r, UI.OURO.g, UI.OURO.b, 0.8)
+	linha.custom_minimum_size = Vector2(420, 2)
+	linha.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	vb.add_child(linha)
+	var c := UI.rotulo(24, Color(0.9, 0.88, 0.98), false, 7)
+	c.text = apelido
+	vb.add_child(c)
+	vb.modulate.a = 0.0
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(vb, "modulate:a", 1.0, 0.35)
+	tw.tween_property(vb, "offset_left", 80.0, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.set_parallel(false)
+	tw.tween_interval(duracao)
+	tw.tween_property(vb, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(vb.queue_free)
 
 ## Texto grande no meio da tela que some sozinho.
 func aviso(texto: String, cor: Color = Color(1, 0.86, 0.4), tamanho: int = 60, duracao: float = 1.8) -> void:

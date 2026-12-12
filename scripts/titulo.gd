@@ -12,6 +12,11 @@ func _ready() -> void:
 	Jogo.visible = false   # sem HUD (moedas, objetivo) na tela inicial
 	var args := OS.get_cmdline_user_args()
 	for a in args:
+		if a.begins_with("foto_chefe="):
+			_teste_capitulo(int(a.get_slice("=", 1)), false)
+			Progresso.flags["foto"] = true
+			Progresso.flags["foto_chefe"] = true
+			return
 		if a.begins_with("foto_cap="):
 			Progresso.flags["foto"] = true
 			_teste_capitulo(int(a.get_slice("=", 1)), false)

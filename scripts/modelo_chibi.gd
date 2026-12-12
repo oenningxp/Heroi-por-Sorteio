@@ -135,7 +135,13 @@ static func _cinza(tex: Texture2D) -> Texture2D:
 	img = img.duplicate() as Image
 	if img.is_compressed():
 		img.decompress()
-	img.adjust_bcs(1.25, 1.1, 0.0)
+	img.adjust_bcs(1.0, 1.1, 0.0)
+	# deixa o cinza com brilho médio ~0,8 (roupa vermelha escura não vira preta)
+	var media := img.duplicate() as Image
+	media.resize(1, 1, Image.INTERPOLATE_BILINEAR)
+	var lum := media.get_pixel(0, 0).get_luminance()
+	if lum > 0.02:
+		img.adjust_bcs(clampf(0.8 / lum, 0.8, 4.0), 1.0, 1.0)
 	img.generate_mipmaps()
 	var t := ImageTexture.create_from_image(img)
 	_tex_cinza[k] = t

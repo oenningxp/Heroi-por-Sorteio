@@ -58,6 +58,9 @@ void fragment() {
 	}
 	float borda = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	EMISSION = cor.rgb * borda * brilho_borda;
+	// sem reflexo do céu (no chão em ângulo raso ele deixava tudo branco-azulado)
+	SPECULAR = 0.0;
+	ROUGHNESS = 1.0;
 }
 
 void light() {

@@ -689,6 +689,7 @@ func _verificar_interacao() -> void:
 
 ## Move o jogador na hora (portas, cenas). yaw = pra onde ele olha.
 func teleportar(pos: Vector3, yaw: float) -> void:
+	pos.y = maxf(pos.y, Jogo.altura(pos.x, pos.z) + 0.3)
 	global_position = pos
 	velocity = Vector3.ZERO
 	_yaw = yaw

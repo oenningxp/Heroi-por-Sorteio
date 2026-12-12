@@ -25,6 +25,7 @@ static func pontos(areas: Array, evitar: Array, rng: RandomNumberGenerator) -> A
 					ok = false
 					break
 			if ok:
+				p.y = Jogo.altura(p.x, p.z)
 				lista.append(p)
 	return lista
 
