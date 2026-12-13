@@ -42,6 +42,12 @@ namespace Heroi
         public Vector3 FrenteChao => Quaternion.Euler(0, Yaw, 0) * Vector3.forward;
         public Vector3 DireitaChao => Quaternion.Euler(0, Yaw, 0) * Vector3.right;
 
+        /// <summary>Gira a câmera para trás do herói olhando na direção yaw.</summary>
+        public void Olhar(float yaw)
+        {
+            Yaw = yaw;
+        }
+
         void LateUpdate()
         {
             if (alvo == null) return;

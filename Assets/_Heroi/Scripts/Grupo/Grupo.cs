@@ -45,7 +45,41 @@ namespace Heroi
             new[] { "(Lira imita a Hilda roncando, com direito a baba)", "Hilda", "...eu ouvi isso." },
         };
 
-        void Awake() { Atual = this; Isca = null; }
+        Companheira _cel, _lir, _hil;
+
+        void Awake() { Atual = this; Isca = null; _cel = celestina; _lir = lira; _hil = hilda; }
+
+        /// <summary>Põe ou tira uma companheira do grupo (a história apresenta cada uma no seu momento).</summary>
+        public void Membro(string nome, bool noGrupo, bool teleportar = true)
+        {
+            Companheira c = nome == "Celestina" ? _cel : nome == "Lira" ? _lir : _hil;
+            if (c == null) return;
+            if (nome == "Celestina") celestina = noGrupo ? c : null;
+            else if (nome == "Lira") lira = noGrupo ? c : null;
+            else hilda = noGrupo ? c : null;
+            c.gameObject.SetActive(noGrupo);
+            if (noGrupo && teleportar && Dario.Atual) c.Teleportar(Dario.Atual.transform.position - Dario.Atual.Frente() * 2f + c.lado * 0.5f);
+            Hud.Atual?.MembroVisivel(nome == "Celestina" ? 0 : nome == "Lira" ? 1 : 2, noGrupo);
+        }
+
+        /// <summary>A Lira lançou o Cataclisma (centro da explosão).</summary>
+        public event System.Action<Vector3> CataclismaLancado;
+        Vector3? _alvoForcado;
+
+        /// <summary>Tutorial/história: a Lira carrega rápido e mira num ponto (a colina, o sapinho...).</summary>
+        public void Demonstrar(Vector3 alvo, float carga)
+        {
+            if (lira == null) return;
+            if (magia != Magia.Pronta) { magia = Magia.Pronta; Cancelar(); }
+            _alvoForcado = alvo; tempoCarga = carga; _demonstrando = true;
+            Carregar();
+        }
+        bool _demonstrando;
+
+        /// <summary>Libera o ronco da Hilda agora (luta do quartel).</summary>
+        public void ProntoParaRoncar() => _roncoCd = 0f;
+
+        public Companheira Referencia(string nome) => nome == "Celestina" ? _cel : nome == "Lira" ? _lir : _hil;
 
         void Start()
         {
@@ -92,6 +126,7 @@ namespace Heroi
 
         Vector3 AlvoAtual()
         {
+            if (_alvoForcado.HasValue) return _alvoForcado.Value;
             var m = MelhorAlvo();
             if (m.nota > 0f) return m.centro;
             var d = Dario.Atual;
@@ -113,7 +148,7 @@ namespace Heroi
                     _magiaT += dt;
                     if (_circulo) { _circulo.transform.Rotate(0, 120f * dt, 0); _circulo.transform.localScale = Vector3.one * (1f + 0.25f * _magiaT / tempoCarga); }
                     if (!_falouMeio && _magiaT > tempoCarga * 0.5f) { _falouMeio = true; Falar("Lira", "Ainda não tá pronta! Para de olhar pra mim!", "LIR_P_006"); }
-                    if (!EmCombate) { Cancelar(); Falar("Lira", "Acabou?! Eu tava QUASE! ...Tá, guardo pra próxima."); return; }
+                    if (!EmCombate && !_demonstrando) { Cancelar(); Falar("Lira", "Acabou?! Eu tava QUASE! ...Tá, guardo pra próxima."); return; }
                     if (_magiaT >= tempoCarga)
                     {
                         magia = Magia.Aguardando; _magiaT = 0f;
@@ -190,6 +225,8 @@ namespace Heroi
             foreach (var e in Combate.Alvos.ToArray())
                 if (e != null && e.Vivo && Vector3.Distance(e.transform.position, alvo) < raio)
                     e.ReceberDano(999f, true, (e.transform.position - alvo).normalized * 10f, true);
+            _alvoForcado = null; _demonstrando = false; tempoCarga = 15f;
+            CataclismaLancado?.Invoke(alvo);
         }
 
         /// <summary>Um novo dia (pousada/acampamento): a Lira recupera a voz e a magia.</summary>

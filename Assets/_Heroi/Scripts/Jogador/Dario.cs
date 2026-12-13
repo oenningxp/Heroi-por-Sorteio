@@ -116,13 +116,13 @@ namespace Heroi
             _invulneravel -= dt;
             _tSemLutar += dt;
 
-            bool podeControlar = !Jogo.EmDialogo && !Jogo.Pausado;
+            bool podeControlar = !Jogo.EmDialogo && !Jogo.Pausado && !Jogo.EmCena;
             Vector2 m = podeControlar ? Controles.Mover.ReadValue<Vector2>() : Vector2.zero;
             Vector3 dir = Vector3.ClampMagnitude(cam.DireitaChao * m.x + cam.FrenteChao * m.y, 1f);
 
             if (podeControlar)
             {
-                if (Controles.Atacar.WasPressedThisFrame()) { _bufferAtaque = 0.25f; _segurando = true; _tSegurando = 0f; }
+                if (Controles.Atacar.WasPressedThisFrame() && !Jogo.MouseSolto) { _bufferAtaque = 0.25f; _segurando = true; _tSegurando = 0f; }
                 if (Controles.Atacar.WasReleasedThisFrame()) _segurando = false;
                 if (Controles.Esquivar.WasPressedThisFrame()) _bufferEsquiva = 0.2f;
                 if (Controles.Travar.WasPressedThisFrame()) AlternarTrava();
@@ -467,6 +467,18 @@ namespace Heroi
             if (estado == "Locomocao") anim.speed = 1f;
             anim.CrossFadeInFixedTime(estado, fade, 0, inicio);
         }
+
+        /// <summary>Teleporta e vira o herói (e a câmera) para o lado pedido.</summary>
+        public void Teleportar(Vector3 pos, float yaw)
+        {
+            Teleportar(pos);
+            _yawModelo = yaw;
+            if (modelo) modelo.rotation = Quaternion.Euler(0, yaw, 0);
+            if (cam) cam.Olhar(yaw);
+        }
+
+        /// <summary>Ponto onde o herói volta se cair sem a Celestina.</summary>
+        public void DefinirPontoSeguro(Vector3 p) => _inicio = p;
 
         public void Teleportar(Vector3 pos)
         {

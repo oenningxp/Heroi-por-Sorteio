@@ -170,8 +170,7 @@ namespace Heroi
                 yield return null;
             }
             Destroy(anel); Destroy(dentro);
-            Efeitos.Faisca(pos + Vector3.up * 0.3f, true);
-            Efeitos.Poeira(pos);
+            Efeitos.Impacto(pos, raio);
             Som.Tocar("acerto", 0.9f, pos);
             foreach (IAliado v in new IAliado[] { Dario.Atual, Grupo.Atual ? Grupo.Atual.hilda : null })
                 if (v != null && v.Vivo)

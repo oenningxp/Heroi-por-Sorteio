@@ -1,0 +1,194 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace Heroi
+{
+    /// <summary>
+    /// Progresso do jogo: etapa da história, missões, nível/XP, moedas, poções, estátuas ativadas e posição.
+    /// Salva em JSON (Application.persistentDataPath/save0.json) nos marcos da história e a cada minuto.
+    /// </summary>
+    [DefaultExecutionOrder(-50)]
+    public class Progresso : MonoBehaviour
+    {
+        [System.Serializable]
+        public class Missao
+        {
+            public string id, titulo, texto;
+            public bool principal, feita;
+            public Vector3 alvo; public bool temAlvo;
+        }
+
+        [System.Serializable]
+        class Dados
+        {
+            public int etapa, moedas, xp, nivel = 4, pocoes;
+            public float vida = -1f;
+            public Vector3 pos; public bool temPos;
+            public List<string> flags = new();
+            public List<string> estatuas = new();
+            public List<Missao> missoes = new();
+            public bool magiaUsada;
+        }
+
+        public static Progresso Atual { get; private set; }
+        public static int Etapa;
+        public static int Pocoes;
+        public static readonly HashSet<string> Flags = new();
+        public static readonly HashSet<string> Estatuas = new();
+        public static readonly List<Missao> Missoes = new();
+        public static event System.Action Mudou;
+
+        /// <summary>Objetivo atual (estrela na tela e no minimapa).</summary>
+        public static string ObjetivoTexto = "";
+        public static Vector3? ObjetivoPos;
+
+        static string Caminho => Path.Combine(Application.persistentDataPath, "save0.json");
+        float _tSalvar = 60f;
+        bool _carregou;
+        Vector3? _posCarregada;
+        float _vidaCarregada = -1f;
+
+        void Awake()
+        {
+            Atual = this;
+            Etapa = 0; Pocoes = 0; Flags.Clear(); Estatuas.Clear(); Missoes.Clear();
+            ObjetivoTexto = ""; ObjetivoPos = null;
+            Carregar();
+        }
+
+        public static bool TemSave => File.Exists(Caminho);
+
+        void Carregar()
+        {
+            if (!File.Exists(Caminho)) return;
+            try
+            {
+                var d = JsonUtility.FromJson<Dados>(File.ReadAllText(Caminho));
+                Etapa = d.etapa; Pocoes = d.pocoes;
+                Jogo.Moedas = d.moedas; Jogo.Xp = d.xp; Jogo.Nivel = Mathf.Max(1, d.nivel);
+                foreach (var f in d.flags) Flags.Add(f);
+                foreach (var e in d.estatuas) Estatuas.Add(e);
+                Missoes.AddRange(d.missoes);
+                if (d.temPos) _posCarregada = d.pos;
+                _vidaCarregada = d.vida;
+                if (d.magiaUsada) Flags.Add("_magia_usada");
+                _carregou = true;
+            }
+            catch (System.Exception e) { Debug.LogWarning("[Heroi] Save com problema, começando do zero: " + e.Message); }
+        }
+
+        void Start()
+        {
+            var dario = Dario.Atual;
+            if (dario)
+            {
+                dario.nivel = Jogo.Nivel;
+                dario.vidaMax = VidaDoNivel(Jogo.Nivel);
+                dario.vida = _vidaCarregada > 0f ? Mathf.Min(_vidaCarregada, dario.vidaMax) : dario.vidaMax;
+                dario.Curar(0f);
+                if (_carregou && _posCarregada.HasValue && Etapa > 0) dario.Teleportar(_posCarregada.Value);
+            }
+            Jogo.GanharMoedas(0);
+            Mudou?.Invoke();
+        }
+
+        void Update()
+        {
+            _tSalvar -= Time.unscaledDeltaTime;
+            if (_tSalvar <= 0f) { _tSalvar = 60f; if (!Jogo.EmDialogo && !Jogo.EmCena && Etapa > 0) Salvar(); }
+            var tec = UnityEngine.InputSystem.Keyboard.current;
+            var pad = UnityEngine.InputSystem.Gamepad.current;
+            bool beber = (tec != null && tec.qKey.wasPressedThisFrame) || (pad != null && pad.dpad.up.wasPressedThisFrame);
+            if (beber && !Jogo.EmDialogo && !Jogo.Pausado) BeberPocao();
+        }
+
+        public static float VidaDoNivel(int n) => 140f + 15f * n;
+        public static int XpParaSubir(int n) => 60 + 30 * n;
+
+        public static void GanharXp(int q)
+        {
+            Jogo.Xp += q;
+            while (Jogo.Xp >= XpParaSubir(Jogo.Nivel))
+            {
+                Jogo.Xp -= XpParaSubir(Jogo.Nivel);
+                Jogo.Nivel++;
+                var d = Dario.Atual;
+                if (d) { d.nivel = Jogo.Nivel; d.vidaMax = VidaDoNivel(Jogo.Nivel); d.Curar(9999f); }
+                Hud.Atual?.Titulo($"Nível {Jogo.Nivel}!", new Color(1f, 0.86f, 0.45f), 60, 1.6f);
+                Som.Tocar("nivel", 0.9f);
+            }
+            Mudou?.Invoke();
+        }
+
+        public static void DarPocoes(int q) { Pocoes += q; Jogo.Aviso($"+{q} poção" + (q > 1 ? "ões" : "")); Mudou?.Invoke(); }
+
+        public static void BeberPocao()
+        {
+            var d = Dario.Atual;
+            if (d == null || d.Morto) return;
+            if (Pocoes <= 0) { Jogo.Aviso("Sem poções (Q)"); return; }
+            if (d.vida >= d.vidaMax) { Jogo.Aviso("Vida cheia"); return; }
+            Pocoes--;
+            d.Curar(80f + 6f * Jogo.Nivel);
+            Efeitos.Cura(d.transform.position);
+            Som.Tocar("cura", 0.8f);
+            Mudou?.Invoke();
+        }
+
+        // ------------------------------------------------------------ missões
+
+        public static Missao NovaMissao(string id, string titulo, string texto, bool principal, Vector3? alvo = null)
+        {
+            var m = Missoes.Find(x => x.id == id);
+            if (m == null) { m = new Missao { id = id }; Missoes.Add(m); if (!principal) Jogo.Aviso("Nova missão: " + titulo); }
+            m.titulo = titulo; m.texto = texto; m.principal = principal; m.feita = false;
+            m.temAlvo = alvo.HasValue; m.alvo = alvo ?? Vector3.zero;
+            if (principal) Objetivo(titulo, texto, alvo);
+            Mudou?.Invoke();
+            return m;
+        }
+
+        public static void Concluir(string id)
+        {
+            var m = Missoes.Find(x => x.id == id);
+            if (m == null || m.feita) return;
+            m.feita = true;
+            if (!m.principal) Jogo.Aviso("Missão concluída: " + m.titulo);
+            Mudou?.Invoke();
+        }
+
+        /// <summary>Muda o objetivo principal (texto na HUD + estrela).</summary>
+        public static void Objetivo(string titulo, string texto, Vector3? alvo)
+        {
+            ObjetivoTexto = texto; ObjetivoPos = alvo;
+            Hud.Atual?.Missao(titulo, texto);
+            var m = Missoes.Find(x => x.principal && !x.feita);
+            if (m != null) { m.titulo = titulo; m.texto = texto; m.temAlvo = alvo.HasValue; m.alvo = alvo ?? Vector3.zero; }
+            Mudou?.Invoke();
+        }
+
+        // ------------------------------------------------------------ salvar
+
+        public static void Salvar()
+        {
+            var d = new Dados
+            {
+                etapa = Etapa, moedas = Jogo.Moedas, xp = Jogo.Xp, nivel = Jogo.Nivel, pocoes = Pocoes,
+                flags = new List<string>(Flags), estatuas = new List<string>(Estatuas), missoes = new List<Missao>(Missoes),
+                magiaUsada = Grupo.Atual && Grupo.Atual.magia == Grupo.Magia.Usada,
+            };
+            var dario = Dario.Atual;
+            if (dario && dario.transform.position.x < 900f) { d.pos = dario.transform.position + Vector3.up * 0.2f; d.temPos = true; d.vida = dario.vida; }
+            try { File.WriteAllText(Caminho, JsonUtility.ToJson(d)); }
+            catch (System.Exception e) { Debug.LogWarning("[Heroi] Não deu para salvar: " + e.Message); }
+        }
+
+        public static void ApagarSave()
+        {
+            try { if (File.Exists(Caminho)) File.Delete(Caminho); } catch { }
+        }
+
+        void OnApplicationQuit() { if (Etapa > 0) Salvar(); }
+    }
+}

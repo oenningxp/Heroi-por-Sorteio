@@ -18,7 +18,7 @@ namespace Heroi.Editor
     /// Monta a fatia vertical (praça de Pedraluz + campo) do zero: Heroi ▸ Montar fatia vertical.
     /// Pode ser rodado de novo a qualquer momento: refaz a cena e os assets gerados.
     /// </summary>
-    public static class MontarFatia
+    public static partial class MontarFatia
     {
         const string RAIZ = "Assets/_Heroi";
         const string ARTE = RAIZ + "/Arte";
@@ -39,6 +39,8 @@ namespace Heroi.Editor
             Pastas();
             _shToon = Shader.Find("Heroi/Toon");
             _camadaPersonagem = GarantirCamada("Personagem", 8);
+            _camadaArvore = GarantirCamada("Arvore", 9);
+            _camadaMiudo = GarantirCamada("Miudo", 10);
             ConfigurarURP();
 
             var cena = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -48,24 +50,42 @@ namespace Heroi.Editor
             var chao = Chao();
             var mundo = new GameObject("Mundo");
             Praca(mundo.transform);
-            Casas(mundo.transform);
-            Natureza(mundo.transform);
+            var portas = Cidade(mundo.transform);
+            Aguas(mundo.transform);
+            var arred = Arredores(mundo.transform);
+            NaturezaMundo(mundo.transform);
             Campo(mundo.transform);
             Limites(mundo.transform);
+            Estatuas(mundo.transform);
 
             var cam = CriarCamera();
             var dario = CriarDario(cam);
             var npcs = Moradores();
-            var javali = PrefabJavali();
+            var gente = MoradoresMundo(mundo.transform);
+            var inter = Interiores(mundo.transform, portas, out var entraCartorio, out var entraPalacio);
+            var bestiario = Bestiario();
+            var pf = new Dictionary<string, GameObject>();
+            for (int i = 0; i < TIPOS.Length && i < bestiario.Length; i++) pf[TIPOS[i].id] = bestiario[i];
+            Ninhos(mundo.transform, pf);
             CriarNavMesh(mundo, chao);
             var grupo = CriarGrupo(dario);
             EspelhoNaPraca(mundo.transform);
-            Missao(javali);
-            GramaInstanciada(chao);
+            HistoriaCena(pf, bestiario, gente, inter, entraCartorio, entraPalacio, arred, sol);
+            var grama = GramaInstanciada(chao);
+            var graf = new GameObject("Graficos").AddComponent<Graficos>();
+            graf.grama = grama; graf.camadaArvore = _camadaArvore; graf.camadaMiudo = _camadaMiudo;
+            graf.ssao = AcharSsao();
             var retratos = Retratos(sol);
             Interface(retratos, dario);
             Sons();
+            CriarEfeitos();
 
+            // junta as malhas (desempenho): o mundo, menos o que liga/desliga ou se mexe
+            var pastaC = GERADO + "/Combinado";
+            if (AssetDatabase.IsValidFolder(pastaC)) AssetDatabase.DeleteAsset(pastaC);
+            foreach (Transform filho in mundo.transform)
+                if (filho.name != "Moradores" && filho.name != "Estatuas" && filho.name != "Limites" && filho.name != "Floresta")
+                    Combinar(filho, 50f, "Colina", "Barreira", "Fogueira", "Agua", "Estatua", "Placa");
             EditorSceneManager.SaveScene(cena, CENA);
             var lista = EditorBuildSettings.scenes.Where(s => s.path != CENA).ToList();
             lista.Insert(0, new EditorBuildSettingsScene(CENA, true));
@@ -96,13 +116,14 @@ namespace Heroi.Editor
 
         static void ConfigurarURP()
         {
-            var urp = GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
+            var urp = QualitySettings.renderPipeline as UniversalRenderPipelineAsset ?? GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
             if (urp == null) return;
-            urp.shadowDistance = 90f;
-            urp.shadowCascadeCount = 3;
+            urp.shadowDistance = 55f;
+            urp.shadowCascadeCount = 2;
             urp.supportsHDR = true;
             urp.msaaSampleCount = 1;            // SMAA na câmera
             urp.renderScale = 1f;
+            urp.supportsCameraDepthTexture = true;    // água (espuma na borda) e partículas suaves
             var so = new SerializedObject(urp);
             var soft = so.FindProperty("m_SoftShadowsSupported"); if (soft != null) soft.boolValue = true;
             var sres = so.FindProperty("m_MainLightShadowmapResolution"); if (sres != null) sres.intValue = 2048;
@@ -149,8 +170,8 @@ namespace Heroi.Editor
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = new Color(0.76f, 0.85f, 0.94f);
-            RenderSettings.fogStartDistance = 70f;
-            RenderSettings.fogEndDistance = 420f;
+            RenderSettings.fogStartDistance = 60f;
+            RenderSettings.fogEndDistance = 290f;
 
             var perfil = ScriptableObject.CreateInstance<VolumeProfile>();
             var ton = perfil.Add<Tonemapping>(true); ton.mode.Override(TonemappingMode.Neutral);
@@ -166,34 +187,14 @@ namespace Heroi.Editor
 
         // ================================================================== chão com relevo
 
-        static readonly Vector3 CAMPO = new(0, 0, 84);
+        static readonly Vector3 CAMPO = Terreno.CAMPO;
 
-        /// <summary>Altura do terreno: praça e estrada planas, campo ondulado, morros nas bordas (fecham a área).</summary>
-        public static float Altura(float x, float z)
-        {
-            float n = Mathf.PerlinNoise(x * 0.018f + 7.3f, z * 0.018f + 1.1f) * 2f - 1f;
-            float n2 = Mathf.PerlinNoise(x * 0.06f + 3f, z * 0.06f + 9f) * 2f - 1f;
-            float h = n * 3.2f + n2 * 0.6f;
-            // praça: plana
-            float dPraca = new Vector2(x, z).magnitude;
-            float kPraca = Suave(0f, 1f, (dPraca - 26f) / 16f);
-            // estrada: faixa plana em x≈0 entre a praça e o campo
-            float kEstrada = Suave(0f, 1f, (Mathf.Abs(x) - 5f) / 8f);
-            if (z < 14f || z > CAMPO.z) kEstrada = 1f;
-            // campo: ondulação suave
-            float dCampo = new Vector2(x - CAMPO.x, z - CAMPO.z).magnitude;
-            float kCampo = Suave(0f, 1f, (dCampo - 26f) / 14f);
-            float suave = Mathf.Min(kPraca, kEstrada);
-            h *= Mathf.Lerp(0.15f, 1f, Mathf.Min(suave, Mathf.Lerp(0.35f, 1f, kCampo)));
-            // morros nas bordas
-            float borda = Mathf.Max(Mathf.Abs(x) - 70f, 0f) + Mathf.Max(-z - 52f, 0f) + Mathf.Max(z - 132f, 0f);
-            h += Mathf.Min(borda * borda * 0.01f + borda * 0.2f * (0.7f + 0.3f * n), 26f + n * 6f);
-            return h * (1f - 0.0f) - 0.02f;
-        }
+        /// <summary>Altura do terreno (a forma do mundo mora em Terreno.cs, usada também em tempo de jogo).</summary>
+        public static float Altura(float x, float z) => Terreno.Altura(x, z);
 
         static MeshCollider Chao()
         {
-            float x0 = -150, x1 = 150, z0 = -120, z1 = 200, passo = 2f;
+            float x0 = Terreno.X0, x1 = Terreno.X1, z0 = Terreno.Z0, z1 = Terreno.Z1, passo = 2.5f;
             int nx = Mathf.RoundToInt((x1 - x0) / passo) + 1, nz = Mathf.RoundToInt((z1 - z0) / passo) + 1;
             var v = new Vector3[nx * nz]; var c = new Color[nx * nz]; var uv = new Vector2[nx * nz];
             Color grama = new(0.47f, 0.70f, 0.33f), gramaEsc = new(0.33f, 0.56f, 0.27f), gramaClara = new(0.62f, 0.78f, 0.36f);
@@ -206,20 +207,7 @@ namespace Heroi.Editor
                     int i = iz * nx + ix;
                     v[i] = new Vector3(x, h, z);
                     uv[i] = new Vector2(x, z) * 0.25f;
-                    float n = Mathf.PerlinNoise(x * 0.08f + 50f, z * 0.08f);
-                    float n2 = Mathf.PerlinNoise(x * 0.02f + 20f, z * 0.02f + 40f);
-                    Color col = Color.Lerp(gramaEsc, grama, n);
-                    col = Color.Lerp(col, gramaClara, Suave(0.55f, 0.85f, n2) * 0.7f);
-                    // terra da estrada (com borda irregular)
-                    float largEstrada = 3.2f + (Mathf.PerlinNoise(z * 0.15f, 3f) - 0.5f) * 1.4f;
-                    if (z > 12f && z < CAMPO.z - 16f) col = Color.Lerp(terra, col, Suave(largEstrada - 0.6f, largEstrada + 0.8f, Mathf.Abs(x)));
-                    // anel de terra batida em volta da praça
-                    float dP = new Vector2(x, z).magnitude;
-                    col = Color.Lerp(Color.Lerp(terra, col, 0.45f), col, Suave(15f, 19f + n * 3f, dP));
-                    // plantação
-                    if (Mathf.Abs(x - CAMPO.x - 14f) < 13f && Mathf.Abs(z - CAMPO.z - 4f) < 14f) col = Color.Lerp(trigo, col, 0.15f);
-                    // morros mais altos: pedra
-                    col = Color.Lerp(col, pedraMorro, Suave(9f, 22f, h) * 0.55f);
+                    var col = Terreno.Cor(x, z, h);
                     c[i] = col;
                 }
             var t = new List<int>();
@@ -309,6 +297,7 @@ namespace Heroi.Editor
             {
                 m.SetFloat("_Cutoff", 0.45f);
                 m.SetFloat("_Cull", 0f);
+                m.SetShaderPassEnabled("SRPDefaultUnlit", false);   // folhagem sem contorno: metade das chamadas de desenho
                 m.SetFloat("_NormalFofa", 0.85f);
                 m.SetFloat("_OutlineWidth", 0f);
                 m.SetColor("_ShadeColor", new Color(0.62f, 0.72f, 0.80f));
@@ -391,11 +380,29 @@ namespace Heroi.Editor
             // fonte
             var fonte = new GameObject("Fonte"); fonte.transform.SetParent(praca);
             var pedra = NovoToon("Fonte_Pedra", new Color(0.86f, 0.84f, 0.8f), null); Salvar(pedra, MATS + "/Fonte_Pedra.mat");
-            var agua = NovoToon("Fonte_Agua", new Color(0.45f, 0.78f, 0.96f), null);
-            agua.SetFloat("_Emissao", 1f); agua.SetColor("_EmissaoCor", new Color(0.08f, 0.16f, 0.22f)); agua.SetFloat("_OutlineWidth", 0f); agua.SetFloat("_RimForca", 0.5f);
+            Material agua;
+            var shAgua = Shader.Find("Heroi/Agua");   // água estilizada própria (Shaders/HeroiAgua.shader)
+            if (shAgua)
+            {
+                agua = new Material(shAgua) { name = "Fonte_Agua" };
+                agua.SetFloat("_Profundidade", 0.45f);
+                agua.SetFloat("_EspumaLargura", 0.12f);
+            }
+            else
+            {
+                agua = NovoToon("Fonte_Agua", new Color(0.45f, 0.78f, 0.96f), null);
+                agua.SetFloat("_Emissao", 1f); agua.SetColor("_EmissaoCor", new Color(0.08f, 0.16f, 0.22f)); agua.SetFloat("_OutlineWidth", 0f); agua.SetFloat("_RimForca", 0.5f);
+            }
             Salvar(agua, MATS + "/Fonte_Agua.mat");
-            Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 0.35f, 0), new Vector3(5f, 0.35f, 5f), pedra);
-            Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 0.62f, 0), new Vector3(4.4f, 0.04f, 4.4f), agua);
+            // bacia: fundo baixo + borda de blocos em anel + água entre eles
+            Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 0.12f, 0), new Vector3(5f, 0.12f, 5f), pedra);
+            for (int i = 0; i < 32; i++)
+            {
+                float ang = i * 360f / 32f;
+                var bloco = Primitiva(PrimitiveType.Cube, fonte.transform, Quaternion.Euler(0, ang, 0) * new Vector3(0, 0.4f, 2.32f), new Vector3(0.5f, 0.8f, 0.36f), pedra);
+                bloco.transform.localRotation = Quaternion.Euler(0, ang, 0);
+            }
+            Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 0.56f, 0), new Vector3(4.5f, 0.02f, 4.5f), agua);
             Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 1.3f, 0), new Vector3(0.7f, 1f, 0.7f), pedra);
             Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 2.25f, 0), new Vector3(2.2f, 0.12f, 2.2f), pedra);
             Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 2.36f, 0), new Vector3(1.9f, 0.03f, 1.9f), agua);
@@ -461,7 +468,7 @@ namespace Heroi.Editor
                     Quad(P(raios[r], a0), P(raios[r], a1), P(raios[r + 1], a1), P(raios[r + 1], a0));
                 }
             // estrada calçada até o portão
-            for (float z = 14f; z < 36f; z += 2f)
+            for (float z = 14f; z < 14f; z += 2f)
                 Quad(new Vector3(-3.4f, 0, z), new Vector3(-3.4f, 0, z + 2f), new Vector3(3.4f, 0, z + 2f), new Vector3(3.4f, 0, z));
             var m = new Mesh { name = "Calcamento" };
             m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0);
@@ -667,7 +674,7 @@ namespace Heroi.Editor
         {
             var campo = new GameObject("Campo").transform; campo.SetParent(mundo);
             // plantação de trigo (do lado leste do campo) com cerca
-            Vector3 c = CAMPO + new Vector3(14f, 0, 4f);
+            Vector3 c = CAMPO;
             for (int k = 0; k < 340; k++)
             {
                 float x = c.x + (float)(_rng.NextDouble() * 24 - 12), z = c.z + (float)(_rng.NextDouble() * 26 - 13);
@@ -684,12 +691,12 @@ namespace Heroi.Editor
                     var f = Kit("Vila", "Prop_WoodenFence_Single", campo, new Vector3(x, Altura(x, z), z), 0f, 1f, "prop"); if (f) Estatico(f);
                 }
             // carroça e espantalho na beira
-            var carroca = Kit("Vila", "Prop_Wagon", campo, new Vector3(-6f, Altura(-6f, CAMPO.z - 18f), CAMPO.z - 18f), 70f, 1f, "prop");
+            var carroca = Kit("Vila", "Prop_Wagon", campo, new Vector3(CAMPO.x - 18f, Altura(CAMPO.x - 18f, CAMPO.z - 18f), CAMPO.z - 18f), 70f, 1f, "prop");
             if (carroca) { ColisorPelosLimites(carroca, 0.8f); Estatico(carroca); }
             var boneco = Kit("Props", "Dummy", campo, new Vector3(c.x - 2f, Altura(c.x - 2f, c.z + 2f), c.z + 2f), 200f, 1.2f, "prop");
             if (boneco) Estatico(boneco);
             // pedras do caminho até o campo
-            for (float z = 26f; z < CAMPO.z - 16f; z += 2.4f)
+            for (float z = 26f; z < 26f; z += 2.4f)
             {
                 var p = Kit("Natureza", "RockPath_Round_Small_" + (1 + _rng.Next(3)), campo, new Vector3((float)(_rng.NextDouble() * 3 - 1.5), Altura(0, z) - 0.03f, z), (float)_rng.NextDouble() * 360f, 1.4f, "pedra");
                 if (p) Estatico(p);
@@ -700,10 +707,11 @@ namespace Heroi.Editor
         {
             var lim = new GameObject("Limites").transform; lim.SetParent(mundo);
             void Parede(Vector3 p, Vector3 s) { var g = new GameObject("Parede"); g.transform.SetParent(lim); g.transform.position = p; g.AddComponent<BoxCollider>().size = s; }
-            Parede(new Vector3(-118, 20, 40), new Vector3(4, 80, 320));
-            Parede(new Vector3(118, 20, 40), new Vector3(4, 80, 320));
-            Parede(new Vector3(0, 20, -92), new Vector3(240, 80, 4));
-            Parede(new Vector3(0, 20, 172), new Vector3(240, 80, 4));
+            float cx = (Terreno.X0 + Terreno.X1) / 2f, cz = (Terreno.Z0 + Terreno.Z1) / 2f, lx = Terreno.X1 - Terreno.X0, lz = Terreno.Z1 - Terreno.Z0;
+            Parede(new Vector3(Terreno.X0 + 12f, 40, cz), new Vector3(4, 160, lz));
+            Parede(new Vector3(Terreno.X1 - 12f, 40, cz), new Vector3(4, 160, lz));
+            Parede(new Vector3(cx, 40, Terreno.Z0 + 12f), new Vector3(lx, 160, 4));
+            Parede(new Vector3(cx, 40, Terreno.Z1 - 12f), new Vector3(lx, 160, 4));
         }
 
         // ================================================================== câmera e personagens
@@ -712,7 +720,9 @@ namespace Heroi.Editor
         {
             var go = new GameObject("Camera Principal") { tag = "MainCamera" };
             var cam = go.AddComponent<Camera>();
-            cam.nearClipPlane = 0.1f; cam.farClipPlane = 600f; cam.fieldOfView = 58f;
+            cam.nearClipPlane = 0.1f; cam.farClipPlane = 420f; cam.fieldOfView = 58f;
+            var corte = new float[32]; corte[_camadaArvore] = 185f; corte[_camadaMiudo] = 55f;
+            cam.layerCullDistances = corte; cam.layerCullSpherical = true;
             var urp = go.AddComponent<UniversalAdditionalCameraData>();
             urp.renderPostProcessing = true;
             urp.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
@@ -794,7 +804,7 @@ namespace Heroi.Editor
         {
             var raiz = new GameObject("Dario");
             raiz.layer = _camadaPersonagem;
-            raiz.transform.position = new Vector3(0, 0.1f, 9f);
+            raiz.transform.position = Terreno.INICIO + Vector3.up * 0.1f;
             var cc = raiz.AddComponent<CharacterController>();
             cc.height = 1.65f; cc.radius = 0.32f; cc.center = new Vector3(0, 0.84f, 0); cc.stepOffset = 0.45f; cc.slopeLimit = 48f; cc.skinWidth = 0.04f;
             var modelo = Vrm("dario", raiz.transform);
@@ -872,9 +882,7 @@ namespace Heroi.Editor
             conv.depoisResposta1 = new List<Fala> { new("Celestina", "O reino ainda me deve desde a Guerra dos Sapos. Anotei, viu? Com juros.") };
             conv.depoisResposta2 = new List<Fala> { new("Celestina", "Claro, claro. Te vejo daqui a cinco minutos, deitado no chão.") };
             lista.Add(celestina);
-            lista.Add(Morador("npc_h1", G(new Vector3(11.5f, 0, 3.5f)) * 0.82f, 0f, "Idle_Talking_Loop", true));
-            lista.Add(Morador("npc_m1", G(new Vector3(12f, 0, -4.5f)) * 0.8f, 0f, "Idle_Loop", true));
-            lista.Add(Morador("npc_h2", new Vector3(5.5f, 0, 26f), 200f, "Idle_FoldArms_Loop"));
+
             return lista;
         }
 
@@ -962,7 +970,7 @@ namespace Heroi.Editor
                         {
                             int k = _contJavali++;
                             var m = new Material(ms[i]) { name = tp.id + "_" + k };
-                            m.SetColor("_BaseColor", tp.tinta);
+                            m.SetColor("_BaseColor", Color.Lerp(tp.tinta, Color.white, 0.35f));
                             m.SetColor("_ShadeColor", Color.Lerp(tp.tinta, new Color(0.55f, 0.5f, 0.75f), 0.55f));
                             Salvar(m, $"{MATS}/Toon/Inimigo_{tp.id}_{k}.mat");
                             ms[i] = m;
@@ -1062,7 +1070,25 @@ namespace Heroi.Editor
             return pref;
         }
 
-        static void Missao(GameObject javali)
+        static void HistoriaCena(Dictionary<string, GameObject> pf, GameObject[] bestiario, Gente gente, Interior inter, Portal entraCartorio, Portal entraPalacio, Arred arred, Light sol)
+        {
+            var go = new GameObject("Jogo");
+            go.AddComponent<Jogo>();
+            go.AddComponent<Progresso>();
+            var clima = go.AddComponent<Clima>(); clima.sol = sol;
+            var h = go.AddComponent<Historia>();
+            h.arauto = gente.arauto; h.guarda = gente.guarda; h.prefeita = gente.prefeita; h.curandeira = gente.curandeira; h.cozinheiro = gente.cozinheiro; h.escriturario = gente.escriturario;
+            h.escriva = inter.escriva; h.rei = inter.rei; h.multidao = inter.multidao.ToArray();
+            h.portaCartorio = entraCartorio; h.portaPalacio = entraPalacio; h.saidaCartorio = inter.saidaCartorio; h.saidaPalacio = inter.saidaPalacio;
+            h.salaTrono = new Vector3(1000, 0, 200); h.salaCartorio = new Vector3(1000, 0, 0);
+            h.colina = arred.colina; h.barreiraPonte = arred.barreira; h.fogueira = arred.fogueira;
+            h.prefabPorco = PrefabPorco();
+            h.javali = pf["javali"]; h.lobo = pf["lobo"]; h.sapo = pf["sapo"]; h.sapoGigante = pf["sapo_gigante"]; h.burocrata = pf["burocrata"];
+            h.sirProtocolo = PrefabSirProtocolo();
+            h.bestiario = bestiario;
+        }
+
+        static void MissaoAntiga(GameObject javali)
         {
             var go = new GameObject("Missao Campo");
             var m = go.AddComponent<MissaoCampo>();
@@ -1087,7 +1113,20 @@ namespace Heroi.Editor
             go.AddComponent<Jogo>();
         }
 
-        static void GramaInstanciada(MeshCollider chao)
+        static ScriptableRendererFeature AcharSsao()
+        {
+            var urp = QualitySettings.renderPipeline as UniversalRenderPipelineAsset ?? GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
+            if (urp == null) return null;
+            var so = new SerializedObject(urp);
+            var l = so.FindProperty("m_RendererDataList");
+            if (l == null || l.arraySize == 0) return null;
+            var rd = l.GetArrayElementAtIndex(0).objectReferenceValue as ScriptableRendererData;
+            if (rd == null) return null;
+            foreach (var f in rd.rendererFeatures) if (f && f.name.Contains("Ambient")) return f;
+            return null;
+        }
+
+        static Grama GramaInstanciada(MeshCollider chao)
         {
             var mat = new Material(Shader.Find("Heroi/Grama")) { name = "Grama", enableInstancing = true };
             Salvar(mat, MATS + "/Grama.mat");
@@ -1101,6 +1140,7 @@ namespace Heroi.Editor
                 new(0, 3.6f, 50f, 38f),            // estrada (retângulo)
                 new(CAMPO.x + 14f, 12f, CAMPO.z + 4f, 13f), // plantação
             };
+            return g;
         }
 
         // ================================================================== fase 2: grupo, navmesh, espelho, aparência
@@ -1318,9 +1358,10 @@ namespace Heroi.Editor
             var rt = new RenderTexture(256, 256, 16) { name = "Minimapa" };
             Salvar(rt, GERADO + "/Minimapa.renderTexture");
             var camMapa = new GameObject("Camera Minimapa").AddComponent<Camera>();
-            camMapa.orthographic = true; camMapa.orthographicSize = 34f;
-            camMapa.transform.position = new Vector3(0, 80, 9); camMapa.transform.rotation = Quaternion.Euler(90, 0, 0);
+            camMapa.orthographic = true; camMapa.orthographicSize = 42f;
+            camMapa.transform.position = new Vector3(0, 80, 9); camMapa.transform.rotation = Quaternion.Euler(90, 180, 0);   // norte (-Z, o palácio) para cima
             camMapa.targetTexture = rt; camMapa.nearClipPlane = 1f; camMapa.farClipPlane = 200f;
+            var corteMapa = new float[32]; corteMapa[_camadaMiudo] = 1f; corteMapa[_camadaArvore] = 120f; camMapa.layerCullDistances = corteMapa;
             camMapa.cullingMask = ~(1 << _camadaPersonagem);
             var ud = camMapa.gameObject.AddComponent<UniversalAdditionalCameraData>();
             ud.renderPostProcessing = false; ud.renderShadows = false;
@@ -1337,6 +1378,24 @@ namespace Heroi.Editor
             retratos.TryGetValue("hilda", out hud.retratoHilda);
             hud.texturaMapa = rt; hud.cameraMapa = camMapa;
             var dlg = go.AddComponent<Dialogo>(); dlg.hud = hud;
+        }
+
+        static void CriarEfeitos()
+        {
+            Heroi.Editor.ConverterHovl.Converter();
+            var go = new GameObject("Biblioteca de Efeitos");
+            var b = go.AddComponent<BibliotecaEfeitos>();
+            const string P = "Assets/Hovl Studio/Magic effects pack/Prefabs/";
+            foreach (var (nome, arq) in new[] {
+                ("acerto", "Sparks/Sparks explode white"), ("acerto_critico", "Hits and explosions/Star hit"),
+                ("poeira", "Smoke effects/Dust puff"), ("cura", "Character auras/Healing"),
+                ("circulo_magico", "Magic circles/Magic circle"), ("explosao", "Hits and explosions/Explosion"),
+                ("meteoros", "AoE effects/Meteors AOE"), ("impacto_chao", "AoE effects/Ground AOE explosion") })
+            {
+                var pf = AssetDatabase.LoadAssetAtPath<GameObject>(P + arq + ".prefab");
+                if (pf) b.itens.Add(new BibliotecaEfeitos.Item { nome = nome, prefab = pf });
+                else Debug.LogWarning("[Heroi] Falta efeito " + arq);
+            }
         }
 
         static void Sons()

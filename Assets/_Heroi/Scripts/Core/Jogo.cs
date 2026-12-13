@@ -3,8 +3,11 @@ using UnityEngine;
 namespace Heroi
 {
     /// <summary>Estado global simples da fatia: diálogo aberto, pausa, avisos e música de luta.</summary>
+    [DefaultExecutionOrder(-100)]
     public class Jogo : MonoBehaviour
     {
+        /// <summary>Cena de história rodando: o Dario não anda nem ataca.</summary>
+        public static bool EmCena;
         public static Jogo Atual { get; private set; }
         public static bool EmDialogo;
         public static bool Pausado;
@@ -13,7 +16,7 @@ namespace Heroi
         public static bool EmCombateAgora => Atual != null && Atual._tCombate < 6f;
 
         public static int Xp, Nivel = 4;
-        public static void GanharXp(int q) { Xp += q; }
+        public static void GanharXp(int q) => Progresso.GanharXp(q);
 
         public static void GanharMoedas(int q) { Moedas += q; MoedasMudaram?.Invoke(Moedas); }
         public static void GastarMoedas(int q) { Moedas = Mathf.Max(0, Moedas - q); MoedasMudaram?.Invoke(Moedas); }
@@ -23,7 +26,7 @@ namespace Heroi
         void Awake()
         {
             Atual = this;
-            EmDialogo = false; Pausado = false; Moedas = 1250;
+            EmDialogo = false; Pausado = false; EmCena = false; Moedas = 20; Xp = 0; Nivel = 4;
             Application.targetFrameRate = -1;
             Controles.Garantir();
         }
@@ -36,18 +39,42 @@ namespace Heroi
 
             if (Controles.Pausar.WasPressedThisFrame() && !EmDialogo)
             {
-                Pausado = !Pausado;
-                Time.timeScale = Pausado ? 0f : 1f;
-                Cursor.lockState = Pausado ? CursorLockMode.None : CursorLockMode.Locked;
-                Cursor.visible = Pausado;
-                Hud.Atual?.MostrarMenu(Pausado);
+                if (Pausado) FecharMenu(); else AbrirMenu(null);
             }
-            // clicar na janela do jogo prende o mouse de novo
-            if (!Pausado && !EmDialogo && Cursor.lockState != CursorLockMode.Locked &&
-                UnityEngine.InputSystem.Mouse.current != null && UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame)
+            var tec = UnityEngine.InputSystem.Keyboard.current;
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            // segurar Alt solta o mouse (para clicar nos ícones da tela), igual Genshin
+            bool alt = tec != null && (tec.leftAltKey.isPressed || tec.rightAltKey.isPressed);
+            if (!Pausado && !EmDialogo)
             {
-                Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
+                if (alt && !MouseSolto) { MouseSolto = true; Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
+                else if (!alt && MouseSolto) { MouseSolto = false; Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
+                // clicar na janela do jogo (fora da interface) prende o mouse de novo
+                if (!MouseSolto && Cursor.lockState != CursorLockMode.Locked && mouse != null && mouse.leftButton.wasPressedThisFrame
+                    && !(Hud.Atual && Hud.Atual.SobreInterface(mouse.position.ReadValue())))
+                { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
             }
+            else MouseSolto = false;
+        }
+
+        /// <summary>Mouse solto com Alt: o Dario não ataca com o clique.</summary>
+        public static bool MouseSolto;
+
+        public static void AbrirMenu(string aba)
+        {
+            if (EmDialogo) return;
+            Pausado = true; MouseSolto = false;
+            Time.timeScale = 0f;
+            Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+            Hud.Atual?.MostrarMenu(true, aba);
+        }
+
+        public static void FecharMenu()
+        {
+            Pausado = false;
+            Time.timeScale = 1f;
+            Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
+            Hud.Atual?.MostrarMenu(false);
         }
 
         /// <summary>Um inimigo viu o herói: segura a música de luta por alguns segundos.</summary>

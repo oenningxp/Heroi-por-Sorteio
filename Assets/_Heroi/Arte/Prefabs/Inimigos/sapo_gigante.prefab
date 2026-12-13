@@ -218,7 +218,7 @@ PrefabInstance:
     - target: {fileID: 3144323173049364802, guid: b95c05af52390e444b95924c768c6a58, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: f95a7e7607f2e4748904910ea454893f, type: 2}
+      objectReference: {fileID: 2100000, guid: 9fe7703f0ef34b9449ae67bccc4a9549, type: 2}
     - target: {fileID: 3366414031656064041, guid: b95c05af52390e444b95924c768c6a58, type: 3}
       propertyPath: m_Layer
       value: 8
@@ -230,7 +230,7 @@ PrefabInstance:
     - target: {fileID: 8768341175064689284, guid: b95c05af52390e444b95924c768c6a58, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: f55379f5e4ba157469f2103f647179bf, type: 2}
+      objectReference: {fileID: 2100000, guid: f95a7e7607f2e4748904910ea454893f, type: 2}
     - target: {fileID: 8771091787928289351, guid: b95c05af52390e444b95924c768c6a58, type: 3}
       propertyPath: m_Name
       value: Alien

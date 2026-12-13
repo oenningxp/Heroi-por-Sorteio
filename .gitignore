@@ -23,3 +23,19 @@ sysinfo.txt
 *.apk
 *.aab
 /_envio/
+
+# Pacotes da Unity Asset Store: baixar pelo Package Manager (My Assets), não redistribuir
+/Assets/Hovl Studio/
+/Assets/Hovl Studio.meta
+/Assets/Houidisoft technology/
+/Assets/Houidisoft technology.meta
+/Assets/Swordsman Skills Free Icons Art/
+/Assets/Swordsman Skills Free Icons Art.meta
+/Assets/RGP icons free start pack/
+/Assets/RGP icons free start pack.meta
+/Assets/TutorialInfo/
+/Assets/TutorialInfo.meta
+
+# Malhas combinadas geradas pelo montador (Heroi/Montar fatia vertical): regeneradas a cada montagem
+/Assets/_Heroi/Arte/Gerado/Combinado/
+/Assets/_Heroi/Arte/Gerado/Combinado.meta

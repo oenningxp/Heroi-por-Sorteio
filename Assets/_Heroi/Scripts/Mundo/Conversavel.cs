@@ -14,6 +14,8 @@ namespace Heroi
         public List<Fala> depoisResposta0 = new(), depoisResposta1 = new(), depoisResposta2 = new();
         public Animator anim;
         public bool girar = true;   // companheiras giram pelo próprio script
+        /// <summary>Se definido (história), roda isto no lugar das falas.</summary>
+        public System.Action acaoCustom;
 
         static Conversavel _perto;
         Quaternion _rotInicial;
@@ -25,7 +27,7 @@ namespace Heroi
             var d = Dario.Atual;
             if (d == null || Dialogo.Atual == null) return;
             float dist = Vector3.Distance(d.transform.position, transform.position);
-            bool pertoAgora = dist < raio && !Jogo.EmDialogo;
+            bool pertoAgora = dist < raio && !Jogo.EmDialogo && !Jogo.EmCena && (acaoCustom != null || (falas != null && falas.Count > 0));
 
             if (pertoAgora && (_perto == null || _perto == this)) { _perto = this; Hud.Atual?.Interacao(acao + " com " + nome); }
             else if (_perto == this) { _perto = null; Hud.Atual?.Interacao(null); }
@@ -41,14 +43,15 @@ namespace Heroi
 
             if (_perto == this && Controles.Interagir.WasPressedThisFrame())
             {
-                Dialogo.Atual.Abrir(falas, respostas, Responder);
+                if (acaoCustom != null) { _perto = null; Hud.Atual?.Interacao(null); acaoCustom(); }
+                else if (falas != null && falas.Count > 0) Dialogo.Atual.Abrir(falas, respostas, Responder);
             }
         }
 
         void Responder(int i)
         {
             var lista = i == 0 ? depoisResposta0 : i == 1 ? depoisResposta1 : depoisResposta2;
-            if (i == 0 && Dario.Atual) Dario.Atual.Curar(9999f);
+            if (i == 0 && Dario.Atual && nome == "Celestina") { Dario.Atual.Curar(9999f); Jogo.GastarMoedas(30); }
             if (lista != null && lista.Count > 0) Dialogo.Atual.Abrir(lista);
         }
     }

@@ -52,32 +52,61 @@ namespace Heroi
             return m;
         }
 
-        void Espalhar()
+        // blocos gerados sob demanda perto da câmera (o mundo é grande demais para espalhar tudo no começo)
+        readonly Dictionary<Vector2Int, Bloco> _mapa = new();
+        readonly Queue<Vector2Int> _fila = new();
+        readonly HashSet<Vector2Int> _naFila = new();
+
+        void Espalhar() { }
+
+        Bloco Gerar(Vector2Int k)
         {
-            var rng = new System.Random(1234);
-            Vector3 o = transform.position - new Vector3(area.x, 0, area.y) * 0.5f;
-            int nx = Mathf.CeilToInt(area.x / tamBloco), nz = Mathf.CeilToInt(area.y / tamBloco);
+            var rng = new System.Random(k.x * 73856093 ^ k.y * 19349663);
             int porBloco = Mathf.RoundToInt(tamBloco * tamBloco * densidade);
             var lista = new List<Matrix4x4>(porBloco);
-            for (int bx = 0; bx < nx; bx++)
-                for (int bz = 0; bz < nz; bz++)
+            Vector3 b0 = new(k.x * tamBloco, 0, k.y * tamBloco);
+            for (int i = 0; i < porBloco; i++)
+            {
+                float x = b0.x + (float)rng.NextDouble() * tamBloco;
+                float z = b0.z + (float)rng.NextDouble() * tamBloco;
+                if (Bloqueado(x, z) || Terreno.SemGrama(x, z)) continue;
+                if (!chao.Raycast(new Ray(new Vector3(x, 200f, z), Vector3.down), out var hit, 400f)) continue;
+                if (hit.normal.y < 0.75f) continue;
+                float alt = 0.28f + (float)rng.NextDouble() * 0.32f;
+                float larg = 0.8f + (float)rng.NextDouble() * 0.6f;
+                var rot = Quaternion.Euler((float)rng.NextDouble() * 16f - 8f, (float)rng.NextDouble() * 360f, (float)rng.NextDouble() * 16f - 8f);
+                lista.Add(Matrix4x4.TRS(hit.point - Vector3.up * 0.03f, rot, new Vector3(larg, alt, larg)));
+            }
+            return new Bloco { centro = b0 + new Vector3(tamBloco, 0, tamBloco) * 0.5f, matrizes = lista.ToArray() };
+        }
+
+        void Pedir(Vector3 c)
+        {
+            int r = Mathf.CeilToInt(distancia / tamBloco);
+            int cx = Mathf.FloorToInt(c.x / tamBloco), cz = Mathf.FloorToInt(c.z / tamBloco);
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++)
                 {
-                    lista.Clear();
-                    Vector3 b0 = o + new Vector3(bx * tamBloco, 0, bz * tamBloco);
-                    for (int i = 0; i < porBloco; i++)
-                    {
-                        float x = b0.x + (float)rng.NextDouble() * tamBloco;
-                        float z = b0.z + (float)rng.NextDouble() * tamBloco;
-                        if (Bloqueado(x, z)) continue;
-                        if (!chao.Raycast(new Ray(new Vector3(x, 200f, z), Vector3.down), out var hit, 400f)) continue;
-                        if (hit.normal.y < 0.75f) continue;
-                        float alt = 0.28f + (float)rng.NextDouble() * 0.32f;
-                        float larg = 0.8f + (float)rng.NextDouble() * 0.6f;
-                        var rot = Quaternion.Euler((float)rng.NextDouble() * 16f - 8f, (float)rng.NextDouble() * 360f, (float)rng.NextDouble() * 16f - 8f);
-                        lista.Add(Matrix4x4.TRS(hit.point - Vector3.up * 0.03f, rot, new Vector3(larg, alt, larg)));
-                    }
-                    if (lista.Count > 0) _blocos.Add(new Bloco { centro = b0 + new Vector3(tamBloco, 0, tamBloco) * 0.5f, matrizes = lista.ToArray() });
+                    var k = new Vector2Int(cx + dx, cz + dz);
+                    if (_mapa.ContainsKey(k) || _naFila.Contains(k)) continue;
+                    Vector3 centro = new((k.x + 0.5f) * tamBloco, 0, (k.y + 0.5f) * tamBloco);
+                    if ((centro - new Vector3(c.x, 0, c.z)).sqrMagnitude > (distancia + tamBloco) * (distancia + tamBloco)) continue;
+                    _fila.Enqueue(k); _naFila.Add(k);
                 }
+            // gera poucos blocos por quadro para não travar
+            int orcamento = _mapa.Count < 8 ? 64 : 3;
+            while (_fila.Count > 0 && orcamento-- > 0)
+            {
+                var k = _fila.Dequeue(); _naFila.Remove(k);
+                _mapa[k] = Gerar(k);
+            }
+            // esquece blocos muito longe
+            if (_mapa.Count > 900)
+            {
+                var longe = new List<Vector2Int>();
+                foreach (var kv in _mapa) if ((kv.Value.centro - c).sqrMagnitude > 4f * distancia * distancia) longe.Add(kv.Key);
+                foreach (var k in longe) _mapa.Remove(k);
+            }
         }
 
         bool Bloqueado(float x, float z)
@@ -100,8 +129,9 @@ namespace Heroi
             var cam = Camera.main;
             if (cam == null || material == null) return;
             Vector3 c = cam.transform.position;
+            Pedir(c);
             float d2 = distancia * distancia;
-            foreach (var b in _blocos)
+            foreach (var b in _mapa.Values)
             {
                 float dx = b.centro.x - c.x, dz = b.centro.z - c.z;
                 float dd = dx * dx + dz * dz;

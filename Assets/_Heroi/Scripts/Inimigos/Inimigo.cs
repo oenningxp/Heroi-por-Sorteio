@@ -45,6 +45,7 @@ namespace Heroi
         public float Vida01 => Mathf.Clamp01(_vida / vidaMax);
         public string EstadoTexto => _e.ToString();
         public event System.Action<Inimigo> Morreu;
+        public event System.Action Atordoou;
 
         void Awake()
         {
@@ -205,6 +206,7 @@ namespace Heroi
         void FicarTonto()
         {
             _e = E.Atordoado; _t = 0f; _vel = Vector3.zero;
+            Atordoou?.Invoke();
             Hud.Atual?.Numero(transform.position + Vector3.up * 1.6f, "ATORDOADO!", new Color(1f, 0.9f, 0.3f), true);
             Som.Tocar("magia2", 0.7f, transform.position);
             if (_estrelas == null) _estrelas = Efeitos.Estrelinhas(transform, alturaMira + 0.9f);
@@ -214,6 +216,14 @@ namespace Heroi
         {
             if (dirn.sqrMagnitude < 0.001f) return;
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dirn, Vector3.up), Mathf.Clamp01(dt * rapidez));
+        }
+
+        /// <summary>Inimigos mais longe de Pedraluz são mais fortes.</summary>
+        public void Fortalecer(int niveis)
+        {
+            if (niveis <= 0) return;
+            float k = 1f + 0.25f * niveis;
+            vidaMax *= k; _vida = vidaMax; dano *= 1f + 0.15f * niveis; xp = Mathf.RoundToInt(xp * k);
         }
 
         public void ReceberDano(float qtd, bool critico, Vector3 empurrao, bool pesado)
@@ -246,6 +256,12 @@ namespace Heroi
             Anim(animMorrer, 1f, true);
             Efeitos.Poeira(transform.position + Vector3.up * 0.3f);
             Jogo.GanharXp(xp);
+            if (Random.value < 0.35f)
+            {
+                int m = Random.Range(2, 8);
+                Jogo.GanharMoedas(m);
+                Hud.Atual?.Numero(transform.position + Vector3.up * 1.2f, "+" + m + " moedas", new Color(1f, 0.85f, 0.35f), false);
+            }
             Morreu?.Invoke(this);
         }
 

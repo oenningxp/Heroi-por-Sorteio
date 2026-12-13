@@ -69,13 +69,19 @@ namespace Heroi
 
         public static void Faisca(Vector3 pos, bool critico)
         {
+            if (BibliotecaEfeitos.Tocar(critico ? "acerto_critico" : "acerto", pos, critico ? 0.7f : 0.5f, 0.15f, 1.5f)) return;
             Novo("Faisca", pos, critico ? new Color(1f, 0.8f, 0.35f) * 2.5f : new Color(1f, 0.95f, 0.8f) * 1.8f, critico ? 26 : 14, critico ? 9f : 6f, 0.22f, 0.3f, 0.6f);
         }
 
         public static void Brilho(Vector3 pos, Color cor) => Novo("Brilho", pos, cor * 2f, 20, 3f, 0.3f, 0.5f);
 
-        public static void Poeira(Vector3 pos) => Novo("Poeira", pos, new Color(0.85f, 0.8f, 0.7f, 0.8f), 18, 2.5f, 0.6f, 0.8f, -0.05f);
+        public static void Poeira(Vector3 pos) { if (!BibliotecaEfeitos.Tocar("poeira", pos, 0.8f, 0.2f, 2.5f)) Novo("Poeira", pos, new Color(0.85f, 0.8f, 0.7f, 0.8f), 18, 2.5f, 0.6f, 0.8f, -0.05f); }
 
+        /// <summary>Impacto no chão (carimbo do chefe, investida pesada).</summary>
+        public static void Impacto(Vector3 pos, float raio)
+        {
+            if (!BibliotecaEfeitos.Tocar("impacto_chao", pos, raio / 3f, 0.3f, 3f)) { Faisca(pos + Vector3.up * 0.3f, true); Poeira(pos); }
+        }
 
         static readonly System.Collections.Generic.Dictionary<Color, Material> _brilhos = new();
         /// <summary>Material que brilha sozinho (projéteis, anéis de chefe).</summary>
@@ -91,6 +97,7 @@ namespace Heroi
 
         public static void Cura(Vector3 pos)
         {
+            if (BibliotecaEfeitos.Tocar("cura", pos, 0.8f, 1.2f, 3.5f)) return;
             var ps = Novo("Cura", pos + Vector3.up * 0.2f, new Color(0.55f, 1f, 0.6f) * 1.8f, 26, 1.6f, 0.22f, 1.1f, -0.25f);
             var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Circle; sh.radius = 0.6f;
             ps.transform.rotation = Quaternion.Euler(-90, 0, 0);
@@ -120,6 +127,8 @@ namespace Heroi
         /// <summary>Círculo mágico girando aos pés de quem conjura, com brilho subindo.</summary>
         public static GameObject CirculoMagico(Transform dono, Color cor)
         {
+            var hovl = BibliotecaEfeitos.Tocar("circulo_magico", dono.position + Vector3.up * 0.05f, 0.9f, 0f, 0f, dono);
+            if (hovl) return hovl;   // quem chamou destrói quando a magia acaba
             var go = AnelChao(dono.position, 1.6f, cor);
             go.transform.SetParent(dono, true);
             var ps = Novo("Brilho", dono.position, cor * 2f, 0, 1.2f, 0.12f, 1.2f, -0.2f);
@@ -136,6 +145,14 @@ namespace Heroi
         /// <summary>A explosão do Cataclisma Estelar: coluna de luz, estrelas caindo e poeira.</summary>
         public static void Explosao(Vector3 pos, float raio)
         {
+            if (BibliotecaEfeitos.Tocar("explosao", pos, raio / 4f, 0.4f, 4f))
+            {
+                BibliotecaEfeitos.Tocar("meteoros", pos, raio / 6f, 0.8f, 4f);
+                var lz = new GameObject("Clarao").AddComponent<Light>();
+                lz.transform.position = pos + Vector3.up * 3f; lz.type = LightType.Point; lz.range = raio * 2.5f; lz.intensity = 8f; lz.color = new Color(1f, 0.9f, 0.7f);
+                Object.Destroy(lz.gameObject, 0.5f);
+                return;
+            }
             var luz = Novo("Explosao", pos + Vector3.up, new Color(1f, 0.92f, 0.65f) * 3f, 160, raio * 1.4f, 1.2f, 1.2f, 0.4f);
             var sh = luz.shape; sh.radius = raio * 0.2f;
             Novo("Estrelas", pos + Vector3.up * 14f, new Color(0.8f, 0.75f, 1f) * 3f, 90, 18f, 0.5f, 1.4f, 2.5f);
