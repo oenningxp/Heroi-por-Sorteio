@@ -251,6 +251,7 @@ namespace Heroi.Editor
             var sh = Shader.Find("Heroi/Agua");
             var mat = new Material(sh) { name = "Agua_Mundo" };
             mat.SetFloat("_Profundidade", 1.8f); mat.SetFloat("_EspumaLargura", 0.35f); mat.SetFloat("_Ondas", 0.9f);
+            mat.SetFloat("_Mundo", 1f); mat.SetFloat("_Linhas", 0.6f);
             Salvar(mat, MATS + "/Agua_Mundo.mat");
             var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.Off;
             // não deixa o Dario entrar fundo no rio (parede invisível na margem, exceto nas pontes): água rasa vira obstáculo

@@ -389,6 +389,7 @@ namespace Heroi.Editor
                 agua = new Material(shAgua) { name = "Fonte_Agua" };
                 agua.SetFloat("_Profundidade", 0.45f);
                 agua.SetFloat("_EspumaLargura", 0.12f);
+                agua.SetFloat("_Aneis", 1f); agua.SetFloat("_Ondas", 3.5f); agua.SetFloat("_Linhas", 0.3f);
             }
             else
             {
@@ -409,6 +410,20 @@ namespace Heroi.Editor
             Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 2.25f, 0), new Vector3(2.2f, 0.12f, 2.2f), pedra);
             Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 2.36f, 0), new Vector3(1.9f, 0.03f, 1.9f), agua);
             Primitiva(PrimitiveType.Sphere, fonte.transform, new Vector3(0, 2.75f, 0), new Vector3(0.55f, 0.55f, 0.55f), pedra);
+            // água que se mexe: jato, guarda-chuva, cortina e respingos (FonteAgua monta em tempo de jogo)
+            var fa = fonte.AddComponent<FonteAgua>();
+            var shQueda = Shader.Find("Heroi/AguaCaindo");
+            if (shQueda) { fa.agua = new Material(shQueda) { name = "Fonte_Queda" }; Salvar(fa.agua, MATS + "/Fonte_Queda.mat"); }
+            var shPart = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (shPart)
+            {
+                var rp = new Material(shPart) { name = "Fonte_Respingo" };
+                rp.SetFloat("_Surface", 1f); rp.SetFloat("_Blend", 0f);
+                rp.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); rp.SetOverrideTag("RenderType", "Transparent");
+                rp.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha); rp.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                rp.SetInt("_ZWrite", 0); rp.renderQueue = 3100; rp.SetColor("_BaseColor", Color.white);
+                Salvar(rp, MATS + "/Fonte_Respingo.mat"); fa.respingo = rp;
+            }
             var col = fonte.AddComponent<CapsuleCollider>(); col.radius = 2.55f; col.height = 6f; col.center = new Vector3(0, 1f, 0);
             Estatico(fonte);
 

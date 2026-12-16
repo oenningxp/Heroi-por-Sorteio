@@ -25,9 +25,12 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _Aneis: 1
     - _Brilho: 1.2
     - _EspumaLargura: 0.12
-    - _Ondas: 2.5
+    - _Linhas: 0.3
+    - _Mundo: 0
+    - _Ondas: 3.5
     - _Profundidade: 0.45
     - _Velocidade: 0.6
     m_Colors:
