@@ -65,9 +65,9 @@ namespace Heroi
             new() { id = "mares",      nome = "Porto dos Mares",       capitulo = "Capítulo 3", centro = new(1050, 0, 260),   raio = 58, bioma = Bioma.Costa,     corChao = new(0.52f, 0.74f, 0.40f) },
             new() { id = "solcaldo",   nome = "Solcaldo",              capitulo = "Capítulo 4", centro = new(820, 0, 1120),   raio = 58, bioma = Bioma.Deserto,   corChao = new(0.90f, 0.78f, 0.52f) },
             new() { id = "bosque",     nome = "Reino do Bosque",       capitulo = "Capítulo 5", centro = new(-900, 0, 160),   raio = 58, bioma = Bioma.Floresta,  corChao = new(0.28f, 0.50f, 0.27f) },
-            new() { id = "picos",      nome = "Picos Altos",           capitulo = "Capítulo 7", centro = new(-60, 0, -1080),  raio = 56, bioma = Bioma.Montanha,  corChao = new(0.56f, 0.62f, 0.50f) },
+            new() { id = "picos",      nome = "Picos Altos",           capitulo = "Capítulo 9", centro = new(-60, 0, -1080),  raio = 56, bioma = Bioma.Montanha,  corChao = new(0.56f, 0.62f, 0.50f) },
             new() { id = "gelo",       nome = "Reino do Gelo",         capitulo = "Capítulo 8", centro = new(-880, 0, -820),  raio = 56, bioma = Bioma.Neve,      corChao = new(0.92f, 0.95f, 1.0f) },
-            new() { id = "rubro",      nome = "Reino Rubro",           capitulo = "Capítulo 9", centro = new(-880, 0, 1120),  raio = 56, bioma = Bioma.Vulcao,    corChao = new(0.42f, 0.30f, 0.27f) },
+            new() { id = "rubro",      nome = "Reino Rubro",           capitulo = "Capítulo 7", centro = new(-880, 0, 1120),  raio = 56, bioma = Bioma.Vulcao,    corChao = new(0.42f, 0.30f, 0.27f) },
             new() { id = "crepusculo", nome = "Terras do Crepúsculo",  capitulo = "Capítulo 10", centro = new(0, 0, 1560),    raio = 60, bioma = Bioma.Crepusculo, corChao = new(0.50f, 0.42f, 0.66f) },
         };
 

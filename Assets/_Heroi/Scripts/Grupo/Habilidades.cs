@@ -183,6 +183,7 @@ namespace Heroi
             if (q == Quem.Lira)
             {
                 var g = Grupo.Atual;
+                if (g != null && g.guardarCataclisma) { if (jogador) Jogo.Aviso("(a Lira aperta o cajado: está guardando a magia para o golpe final)"); return false; }
                 if (g == null || g.magia != Grupo.Magia.Pronta)
                 {
                     if (jogador) Jogo.Aviso(g != null && g.magia == Grupo.Magia.Usada ? "(Lira aponta a garganta: só amanhã)" : "Já está carregando!");

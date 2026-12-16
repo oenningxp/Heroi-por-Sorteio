@@ -55,6 +55,9 @@ namespace Heroi
             parado = false;
         }
 
+        /// <summary>Começa a agir sem a cena de entrada (cópias, ajudantes).</summary>
+        public void Ativar() => parado = false;
+
         protected IAliado Alvo()
         {
             if (Grupo.Isca != null) return Grupo.Isca;
@@ -103,7 +106,7 @@ namespace Heroi
 
         // ------------------------------------------------------------ dano
 
-        public void ReceberDano(float qtd, bool critico, Vector3 empurrao, bool pesado)
+        public virtual void ReceberDano(float qtd, bool critico, Vector3 empurrao, bool pesado)
         {
             if (morto) return;
             float real = qtd * (vulneravel ? multDentro : multFora);

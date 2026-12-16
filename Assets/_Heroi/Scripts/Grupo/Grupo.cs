@@ -22,6 +22,8 @@ namespace Heroi
         public enum Magia { Pronta, Carregando, Aguardando, Usada }
         public Magia magia = Magia.Pronta;
         public float tempoCarga = 15f;
+        /// <summary>Luta final: a Lira guarda o Cataclisma para o golpe final (o Rei Demônio pede).</summary>
+        public bool guardarCataclisma;
         float _magiaT;
         bool _falouMeio;
         float _tMimica = 30f;
@@ -161,7 +163,7 @@ namespace Heroi
             switch (magia)
             {
                 case Magia.Pronta:
-                    if (!PodeAgir || !EmCombate) { Cajadada(); return; }
+                    if (!PodeAgir || !EmCombate || guardarCataclisma) { Cajadada(); return; }
                     // vale a pena: 3 ou mais inimigos juntos
                     if (MelhorAlvo().nota >= 3f) Carregar();
                     else Cajadada();

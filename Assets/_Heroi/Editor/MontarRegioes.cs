@@ -764,6 +764,45 @@ namespace Heroi.Editor
             var placa = Primitiva(PrimitiveType.Cube, fila.transform, cartorio + new Vector3(-5.6f, 2.2f, -3.4f), new Vector3(1.6f, 0.6f, 0.06f), mPapel);
             Primitiva(PrimitiveType.Cylinder, fila.transform, cartorio + new Vector3(-5.6f, 1f, -3.5f), new Vector3(0.08f, 1f, 0.08f), AssetDatabase.LoadAssetAtPath<Material>(MATS + "/Tabua.mat"));
         }
+
+        // ================================================================== generais dos capítulos 2–10 e o final
+
+        /// <summary>
+        /// Prefabs dos generais (e do Rei) para os capítulos: modelo do Tripo + controlador de chefe, sem o script.
+        /// O capítulo põe a IA certa (MestreBordao, Ouraxes...) com AddComponent na hora da luta.
+        /// </summary>
+        static GameObject[] GeneraisPrefabs()
+        {
+            var ac = AssetDatabase.LoadAssetAtPath<AnimatorController>(ARTE + "/Animadores/Chefe.controller");
+            var lista = new List<GameObject>();
+            var dados = new (string chave, float escala, float altura, float raio)[]
+            {
+                ("sirprotocolo", 1.3f, 2.1f, 0.5f), ("mestrebordao", 1.3f, 2.1f, 0.5f), ("almirantemaresia", 1.3f, 2.1f, 0.5f),
+                ("ouraxes", 1.5f, 3.6f, 1.6f), ("mirabel", 1.25f, 2f, 0.5f), ("gorgo", 1.9f, 6f, 1.8f),
+                ("ignatius", 1.35f, 2.2f, 0.55f), ("madameponteira", 1.3f, 2.1f, 0.5f), ("condessavaleria", 1.3f, 2.1f, 0.5f),
+                ("mortimer", 1.3f, 2.1f, 0.5f), ("reidemonio", 1.3f, 2.6f, 0.6f), ("rei", 1f, 1.8f, 0.4f),
+            };
+            foreach (var (chave, escala, altura, raio) in dados)
+            {
+                if (TripoModelos.Prefab(chave) == null && chave != "rei") { Debug.LogWarning("[Heroi] General sem modelo do Tripo: " + chave); }
+                var go = new GameObject(chave);
+                go.layer = _camadaPersonagem;
+                var cc = go.AddComponent<CharacterController>();
+                cc.height = altura; cc.radius = raio; cc.center = new Vector3(0, altura / 2f + 0.02f, 0); cc.stepOffset = 0.4f;
+                var m = Vrm(chave, go.transform);
+                m.transform.localScale *= escala;
+                var a = m.GetComponent<Animator>();
+                bool humano = a && a.avatar && a.avatar.isHuman;
+                if (humano && ac) { a.runtimeAnimatorController = ac; a.applyRootMotion = false; a.cullingMode = AnimatorCullingMode.AlwaysAnimate; }
+                else if (a) Object.DestroyImmediate(a);
+                foreach (var t in go.GetComponentsInChildren<Transform>()) t.gameObject.layer = _camadaPersonagem;
+                if (!AssetDatabase.IsValidFolder(ARTE + "/Prefabs/Generais")) AssetDatabase.CreateFolder(ARTE + "/Prefabs", "Generais");
+                var pref = PrefabUtility.SaveAsPrefabAsset(go, ARTE + "/Prefabs/Generais/" + chave + ".prefab");
+                Object.DestroyImmediate(go);
+                lista.Add(pref);
+            }
+            return lista.ToArray();
+        }
     }
 }
 #endif

@@ -1,0 +1,458 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Heroi
+{
+    /// <summary>O fim do jogo (flags do final).</summary>
+    public static class Final
+    {
+        public static bool Concluido => Progresso.Flags.Contains("final_feito");
+    }
+
+    /// <summary>
+    /// Capítulo 10 — Os portões em greve (Castelo do Crepúsculo) e o FINAL: a sala do trono, o Rei Demônio,
+    /// a revelação e a escolha do destino do Rei (depois, o epílogo em Pedraluz). Porte do crepusculo.gd.
+    /// </summary>
+    public class CapCrepusculo : Capitulo
+    {
+        static readonly Vector3 ACAMPAMENTO = V(0, 70), MURALHA = V(0, 25), PATIO = V(0, -10), TRONO = V(0, -62);
+        readonly List<GameObject> _portao = new();
+        Conversavel _cozinheiro;
+
+        public CapCrepusculo() { cap = 10; regiaoId = "crepusculo"; titulo = "Os portões em greve"; origem = ACAMPAMENTO; }
+
+        protected override void Montar()
+        {
+            var pedra = new Color(0.3f, 0.27f, 0.34f);
+            var pedraEscura = new Color(0.26f, 0.23f, 0.3f);
+            // muralha com portão
+            foreach (float lado in new[] { -1f, 1f })
+            {
+                Caixa(new Vector3(40, 10, 3), MURALHA + V(24f * lado, 5, 0), pedra);
+                Cilindro(3.1f, 14f, MURALHA + V(5.5f * lado, 7, 0), pedraEscura);
+            }
+            if (!Feito) foreach (float x in new[] { -2.5f, 0f, 2.5f }) _portao.Add(Caixa(new Vector3(2.4f, 8, 0.6f), MURALHA + V(x, 4, 0), new Color(0.35f, 0.22f, 0.18f)));
+            // pátio e paredes laterais
+            foreach (float lado in new[] { -1f, 1f }) Caixa(new Vector3(3, 10, 90), V(44f * lado, 5, -20), pedra);
+            Caixa(new Vector3(90, 10, 3), V(0, 5, -78), pedra);
+            var piso = Caixa(new Vector3(85, 0.2f, 100), V(0, 0.05f, -28), new Color(0.32f, 0.3f, 0.36f));
+            // sala do trono: plataforma, trono e a almofada
+            Caixa(new Vector3(30, 0.6f, 22), TRONO + V(0, 0.3f, 0), new Color(0.25f, 0.18f, 0.3f));
+            Caixa(new Vector3(3, 4.5f, 1.5f), TRONO + V(0, 2.85f, -9), new Color(0.4f, 0.2f, 0.45f));
+            var alm = Caixa(new Vector3(1.6f, 0.35f, 1.2f), TRONO + V(0, 1.4f, -8.4f), new Color(0.85f, 0.75f, 0.35f), 6f);
+            Object.Destroy(alm.GetComponent<Collider>());
+            foreach (float x in new[] { -12f, 12f }) foreach (float z in new[] { -6f, 6f }) Luz(TRONO + V(x, 3f, z), new Color(0.75f, 0.45f, 1f), 2f, 12f);
+            NomeLugar("Castelo do Crepúsculo", MURALHA + V(0, 10), 16f);
+            NomeLugar("Sala do Trono", TRONO, 12f);
+            // acampamento do grupo
+            Luz(ACAMPAMENTO + V(0, 1.2f, 0), new Color(1f, 0.6f, 0.3f), 2.5f, 10f);
+            var ch = Cilindro(0.5f, 1.2f, ACAMPAMENTO + V(0, 0.6f, 0), Color.white, false);
+            ch.GetComponent<Renderer>().sharedMaterial = Efeitos.MaterialBrilho(new Color(1f, 0.55f, 0.2f));
+            NomeLugar("Acampamento do Grupo", ACAMPAMENTO, 10f);
+
+            _cozinheiro = Npc("Demônio Cozinheiro", PATIO + V(-25, -10), Mathf.PI / 2f);
+            Secundaria(_cozinheiro, "fuga", "O cozinheiro que quer fugir", "Escolte o Demônio Cozinheiro até a saída do castelo", new[]
+            {
+                L("Demônio Cozinheiro", "Psst! Herói! Eu só sei fazer sopa. Me tira daqui? Ninguém elogia minha sopa neste castelo.", "COZ_C10_001"),
+                L("Hilda", "Sopa! Meu sonho do prólogo!", "HIL_C10_001"),
+            }, Fuga);
+        }
+
+        public override void PosCapitulo()
+        {
+            foreach (var p in _portao) if (p) Object.Destroy(p);
+            _portao.Clear();
+        }
+
+        void Placa(string texto, Vector3 posMundo)
+        {
+            var go = new GameObject("Placa");
+            go.transform.SetParent(raiz); go.transform.position = posMundo;
+            var tm = go.AddComponent<TextMesh>();
+            tm.text = texto; tm.fontSize = 48; tm.characterSize = 0.06f; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center;
+            tm.color = new Color(0.98f, 0.9f, 0.7f);
+            tm.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            go.GetComponent<MeshRenderer>().sharedMaterial = tm.font.material;
+            go.transform.rotation = Quaternion.Euler(0, 180f, 0);
+        }
+
+        public override IEnumerator Historia()
+        {
+            yield return TituloCapitulo();
+            Principal("Rompa as defesas externas do castelo", MURALHA + V(0, 16));
+            yield return Falar(
+                L("Dario", "O Castelo do Crepúsculo. O fim da linha.", "DAR_C10_001"),
+                L("Celestina", "Se a gente morrer aqui, ninguém me reembolsa. Então ninguém morre.", "CEL_C10_001"),
+                L("Lira", "(só sons, segurando o cajado lendário com as duas mãos) Hm.", "LIR_C10_001"),
+                L("Hilda", "Castelo grande. Muitas camas. Vamos.", "HIL_C10_002"));
+            yield return IrAte(MURALHA + V(0, 24), "Chegue à muralha do castelo", 10f);
+            var barricadas = new List<Barricada>();
+            for (int i = 0; i < 3; i++)
+            {
+                var go = new GameObject("Barricada"); go.transform.SetParent(raiz);
+                go.transform.position = G(MURALHA + V(-14 + i * 14, 14));
+                barricadas.Add(go.AddComponent<Barricada>());
+            }
+            var defensores = Bando(new[] { "soldado", "morto_vivo", "diabrete" }, 6, MURALHA + V(0, 16), 10f);
+            while (barricadas.Exists(b => b != null && b.Vivo))
+            {
+                int n = barricadas.FindAll(b => b != null && b.Vivo).Count;
+                ObjetivoMundo($"Quebre as barricadas ({3 - n}/3) · golpes pesados ajudam!", G(MURALHA + V(0, 14)));
+                yield return new WaitForSeconds(0.3f);
+            }
+            yield return Derrotar(defensores, "Derrote os defensores da muralha");
+            // a greve
+            foreach (var p in _portao) if (p) Object.Destroy(p);
+            _portao.Clear();
+            string[] placas = { "HORA EXTRA JÁ!", "MAJESTADE, PAGUE\nA HORA EXTRA", "PLANO DENTAL\n(SOBROU POUCO DENTE)", "CAFÉ NO TURNO\nDA NOITE", "GREVE!" };
+            var grevistas = new List<GameObject>();
+            var pfMorto = host.PrefabInimigo("morto_vivo");
+            for (int i = 0; i < 5; i++)
+            {
+                var p = G(MURALHA + V(-6 + i * 3, -4));
+                GameObject g;
+                if (pfMorto)
+                {
+                    g = Object.Instantiate(pfMorto, p, Quaternion.identity);
+                    var e = g.GetComponent<Inimigo>(); if (e) Object.Destroy(e);
+                    g.SetActive(true);
+                }
+                else g = new GameObject("Grevista");
+                g.transform.position = p;
+                grevistas.Add(g);
+                Placa(placas[i], p + Vector3.up * 2.6f);
+            }
+            yield return Falar(
+                L("Morto-vivo grevista", "Ninguém passa! Estamos em GREVE!", "MOR_C10_001"),
+                L("Dario", "\"Majestade, pague a hora extra\"? Majestade? Do Rei Demônio?", "DAR_C10_002"),
+                L("Morto-vivo grevista", "Ele chama a gente de \"meus súditos\". Súdito também tem direito!", "MOR_C10_002"));
+            Pista(10);
+            var conv = Personagem("sirprotocolo", "Sir Protocolo", G(MURALHA + V(6, 10)), 180f, L("Sir Protocolo", "Em três vias, por favor."));
+            var protocolo = conv ? conv.gameObject : null;
+            yield return Falar(
+                L("Sir Protocolo", "Pontual como sempre, Herói. Vim prestar meus serviços. Fui demitido do exército por \"excesso de formulários\".", "PRO_C10_001"),
+                L("Sir Protocolo", "Uma greve é um processo. E processo é comigo. Tragam as três reivindicações e eu redijo o acordo.", "PRO_C10_002"),
+                L("Dario", "Você... vai nos AJUDAR?", "DAR_C10_003"),
+                L("Sir Protocolo", "Mediante formulário. Já preenchi. Em três vias.", "PRO_C10_003"));
+            yield return Coletar(new[] { PATIO + V(-20, 5), PATIO + V(18, -2), PATIO + V(0, 15) }, "reivindicação", "Ache as 3 reivindicações (café, dentadura, livro de ponto)", new Color(0.7f, 0.95f, 0.7f));
+            yield return FalarCom(conv, "Leve as reivindicações ao Sir Protocolo");
+            yield return Falar(
+                L("Sir Protocolo", "Café, dentaduras e o livro de ponto. Acordo redigido. Carimbo, carimbo, carimbo.", "PRO_C10_004"),
+                L("Morto-vivo grevista", "Ganhamos! Vitória da classe morta-viva! Vamos fundar um sindicato!", "MOR_C10_003"),
+                L("Celestina", "Sindicato? Cobrança de contribuição? Quero participar.", "CEL_C10_002"));
+            foreach (var g in grevistas) if (g) Object.Destroy(g);
+            foreach (Transform t in raiz) if (t.name == "Placa") Object.Destroy(t.gameObject);
+            // o Mortimer sozinho
+            yield return IrAte(PATIO + V(0, -8), "Entre no pátio do castelo", 6f);
+            var m = General<Mortimer>("mortimer", PATIO + V(0, -18));
+            yield return Falar(
+                L("Mortimer", "Meus mortos-vivos! Ataquem! ...Por que vocês estão sentados?", "MRT_C10_001"),
+                L("Morto-vivo grevista", "(de longe) Estamos no intervalo do café!", "MOR_C10_004"),
+                L("Mortimer", "Tá. TÁ BOM. Eu luto sozinho. Eu sou um necromante, eu sei fazer as coisas sozinho!", "MRT_C10_002"),
+                L("", "Cada vez que o Mortimer tenta invocar os mortos-vivos, eles se recusam, e ele fica atordoado de raiva."));
+            yield return LutarChefe(m, "Derrote o Mortimer");
+            yield return Falar(
+                L("Mortimer", "Ninguém me respeita... nem os mortos...", "MRT_C10_003"),
+                L("Sir Protocolo", "Mortimer, há uma vaga de tesoureiro no sindicato. Interessa?", "PRO_C10_005"),
+                L("Mortimer", "...Tem plano dental?", "MRT_C10_004"));
+            if (m) Object.Destroy(m.gameObject);
+            Progresso.Concluir("cap10");
+            Progresso.GanharXp(300);
+            Jogo.GanharMoedas(100);
+            yield return Espera(1f);
+            yield return FinalDoJogo();
+            if (protocolo) Object.Destroy(protocolo.gameObject);
+            Progresso.Flags.Add("cap10_feito");
+            PosCapitulo();
+            Progresso.Salvar();
+            host.CapituloTerminou(this);
+            // epílogo em Pedraluz
+            var ped = host.Pedraluz;
+            if (ped != null) yield return ped.Epilogo(EscolhaEpilogo);
+        }
+
+        string EscolhaEpilogo = "perdoar";
+
+        IEnumerator FinalDoJogo()
+        {
+            Progresso.NovaMissao("final", "Final — O Rei Demônio", "Suba à sala do trono", true, G(TRONO + V(0, 9)));
+            yield return IrAte(TRONO + V(0, 9), "Suba à sala do trono", 5f);
+            yield return Falar(
+                L("Dario", "Uma almofada no trono. Com o brasão de Pedraluz bordado.", "DAR_FN_001"),
+                L("Dario", "O carimbo. As moedas. O papel. A cópia com coroa. O enxofre. O \"chefe que nunca está de dia\".", "DAR_FN_002"),
+                L("Celestina", "Não. Não, não, não. Ele paga em dia.", "CEL_FN_001"));
+            yield return Falar(
+                L("Hilda", "Gente. Antes de entrar. Eu durmo em todo lugar porque, acordada, eu tenho medo de não proteger vocês.", "HIL_FN_001"),
+                L("Hilda", "Então hoje eu fico acordada. O tempo todo. ...Quase todo.", "HIL_FN_002"),
+                L("Lira", "(só sons, segurando a mão de cada um, um por um, e depois apontando pro próprio peito) Hm.", "LIR_FN_001"),
+                L("Dario", "Essa eu entendi, Lira. Todo mundo entendeu.", "DAR_FN_003"),
+                L("Celestina", "Eu... vou curar vocês de graça hoje. Só hoje. Não se acostumem. E não contem pra ninguém.", "CEL_FN_002"),
+                L("Dario", "Eu fui sorteado. Ninguém me escolheu. Mas eu escolho ficar. Vamos.", "DAR_FN_004"));
+            var rd = General<ReiDemonio>("reidemonio", TRONO + V(0, 0.9f, -4));
+            if (Gr) { Gr.guardarCataclisma = true; if (Gr.magia != Grupo.Magia.Pronta) Gr.magia = Grupo.Magia.Pronta; }
+            yield return Falar(
+                L("Rei Demônio", "Então chegou, Herói da Loteria. Você não devia ter tanta sorte.", "RDM_FN_001"),
+                L("Rei Demônio", "(a voz por trás da máscara parece... conhecida. E muito cansada.)"),
+                L("Dario", "Eu também acho. Mas tenho.", "DAR_FN_005"));
+            rd.FaseNova += f => host.StartCoroutine(FalasFase(f));
+            yield return LutarChefe(rd, "Derrote o Rei Demônio");
+            if (Gr) Gr.guardarCataclisma = false;
+            yield return Revelacao();
+            if (rd) Object.Destroy(rd.gameObject);
+        }
+
+        IEnumerator FalasFase(int f)
+        {
+            if (f == 2)
+            {
+                Rapida("Rei Demônio", "Eu... só vou fechar os olhos... um segundinho...");
+                yield return Espera(2f);
+                Rapida("Hilda", "Ele vai cochilar? Então eu também... zzz...");
+                yield return Espera(2f);
+                Rapida("Dario", "HILDA, NÃO!");
+            }
+            else if (f == 3)
+            {
+                Rapida("Rei Demônio", "CHEGA! Toda a minha energia! Toda a noite que eu não dormi!");
+                yield return Espera(2.2f);
+                Rapida("Lira", "(só sons, erguendo o cajado lendário) Hm!");
+            }
+        }
+
+        IEnumerator Revelacao()
+        {
+            yield return Falar(
+                L("", "A máscara do Rei Demônio racha e cai no chão."),
+                L("", "Por baixo dela, de olheiras enormes, dormindo em pé: o Rei Aldemar III."),
+                L("Celestina", "...Ele não paga em dia. Ele É o atraso.", "CEL_FN_003"),
+                L("Rei Aldemar III", "(acordando) Hm? Ah. Herói. Você me achou. Finalmente.", "REI_FN_001"),
+                L("Rei Aldemar III", "De dia eu governava Pedraluz. De noite, comandava o exército. Anos assim. Sem dormir.", "REI_FN_002"),
+                L("Rei Aldemar III", "Eu não conseguia mais sair de nenhum dos dois. Então criei a loteria. Pra alguém me parar sem ninguém saber.", "REI_FN_003"),
+                L("Rei Aldemar III", "Sorteei o homem mais sortudo do reino. Que azar o meu. Que sorte a de todo mundo.", "REI_FN_004"),
+                L("Dario", "\"Boa sorte, Herói. Sinceramente.\"", "DAR_FN_006"),
+                L("Rei Aldemar III", "Era literal.", "REI_FN_005"));
+            yield return Escolha("", "O que o Dario faz com o Rei Aldemar?", "Perdoar (ele abdica e finalmente dorme)", "Prender (julgamento, com o Sir Protocolo)", "Deixar governar só de dia");
+            int r = Mathf.Clamp(Escolhido, 0, 2);
+            string[] escolhas = { "perdoar", "prender", "dia" };
+            EscolhaEpilogo = escolhas[r];
+            Progresso.Flags.Add("epilogo_" + escolhas[r]);
+            string[] d = { "Vai dormir, Majestade. O senhor merece.", "O senhor vai responder por isso. Com papelada.", "O senhor fica. Mas de dia. E às dez da noite, cama." };
+            string[] rr = { "Obrigado... (já roncando)", "Justo. Tem cama na cela?", "Com toque de recolher? ...Aceito. Aceito com lágrimas." };
+            yield return Falar(
+                L("Dario", d[r], $"DAR_FN_{7 + r:000}"),
+                L("Rei Aldemar III", rr[r], $"REI_FN_{6 + r:000}"));
+            Progresso.Concluir("final");
+            Progresso.GanharXp(500);
+            Jogo.GanharMoedas(300);
+            Progresso.Flags.Add("final_feito");
+            Hud.Atual?.Titulo("O REI DEMÔNIO FOI DERROTADO", new Color(1f, 0.86f, 0.45f), 60, 3f);
+            yield return Espera(3.5f);
+        }
+
+        IEnumerator Fuga()
+        {
+            var c = _cozinheiro.transform;
+            yield return Escolta(c, new[] { PATIO + V(-25, 10), MURALHA + V(0, -6), MURALHA + V(0, 14), ACAMPAMENTO + V(3, 4) }, 3.4f);
+            yield return Falar(
+                L("Demônio Cozinheiro", "Livre! Vou abrir uma sopa-taria em Pedraluz. A primeira tigela é sua.", "COZ_C10_002"),
+                L("Hilda", "(já dormindo na tigela)", "HIL_C10_003"));
+            Progresso.DarPocoes(3);
+            ConcluirSecundaria("fuga", 200, 80);
+        }
+    }
+
+    /// <summary>Barricada da muralha: aguenta vários golpes (pesados contam o dobro).</summary>
+    public class Barricada : MonoBehaviour, IAlvo
+    {
+        float _vida = 160f;
+        bool _morta;
+        public bool Vivo => !_morta;
+        public float AlturaMira => 1.2f;
+
+        void Start()
+        {
+            var col = gameObject.AddComponent<BoxCollider>(); col.size = new Vector3(5, 2.5f, 1.2f); col.center = new Vector3(0, 1.25f, 0);
+            for (int i = 0; i < 4; i++)
+            {
+                var t = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Destroy(t.GetComponent<Collider>());
+                t.transform.SetParent(transform, false);
+                t.transform.localPosition = new Vector3(0, 0.4f + i * 0.6f, 0); t.transform.localScale = new Vector3(5.2f, 0.5f, 0.4f);
+                t.transform.localRotation = Quaternion.Euler(0, 0, Random.Range(-7f, 7f));
+                t.GetComponent<Renderer>().sharedMaterial = Capitulo.Mat(new Color(0.45f, 0.3f, 0.22f));
+            }
+        }
+
+        void OnEnable() => Combate.Registrar(this);
+        void OnDisable() => Combate.Remover(this);
+
+        public void ReceberDano(float qtd, bool critico, Vector3 empurrao, bool pesado)
+        {
+            if (_morta) return;
+            _vida -= qtd * (pesado ? 2f : 1f);
+            Efeitos.Poeira(transform.position + Vector3.up);
+            Hud.Atual?.Numero(transform.position + Vector3.up * 2.4f, Mathf.RoundToInt(qtd * (pesado ? 2f : 1f)).ToString(), Color.white, false);
+            if (_vida <= 0f)
+            {
+                _morta = true;
+                Combate.Remover(this);
+                Efeitos.Impacto(transform.position, 3f);
+                Jogo.Aviso("Barricada quebrada!");
+                Destroy(gameObject);
+            }
+        }
+    }
+
+    /// <summary>General 10 — Mortimer, necromante sem exército: tenta invocar, ninguém vem, e ele fica tonto de raiva.</summary>
+    public class Mortimer : Chefe
+    {
+        protected override void Awake()
+        {
+            nome = "Mortimer"; apelido = "O Necromante com Mortos em Greve";
+            vidaMax = 640f; danoBase = 20f;
+            base.Awake();
+        }
+
+        protected override Vector3 IA(float dt)
+        {
+            var a = Alvo();
+            if (a == null || vulneravel) return Vector3.zero;
+            var d = transform.position - a.transform.position; d.y = 0;
+            Vector3 v = Vector3.zero;
+            if (d.magnitude < 7f) v = AndarAte(transform.position + d.normalized * 4f, 3f, dt, 0.5f);
+            else Olhar(a.transform.position, dt);
+            if (cd <= 0f)
+            {
+                if (Random.value < 0.35f)
+                {
+                    cd = 3f;
+                    Acao("Spell_Simple_Shoot");
+                    Grupo.Atual?.Falar("Mortimer", "Levantem-se, meus servos!");
+                    string[] f = { "Tô de folga!", "Só com hora extra!", "Volta segunda!" };
+                    StartCoroutine(Resposta(f[Random.Range(0, f.Length)]));
+                    AbrirJanela(4f, "ESPUMANDO DE RAIVA!");
+                }
+                else
+                {
+                    cd = 1.8f;
+                    Acao("OverhandThrow");
+                    for (int i = 0; i < 2 + fase; i++)
+                        Arremesso(a.transform.position + new Vector3(Random.Range(-2f, 2f), 0, Random.Range(-2f, 2f)), danoBase, new Color(0.5f, 0.95f, 0.5f), 1f);
+                }
+            }
+            return v;
+        }
+
+        IEnumerator Resposta(string t) { yield return new WaitForSeconds(1.4f); Grupo.Atual?.Falar("Morto-vivo grevista", t); }
+    }
+
+    /// <summary>
+    /// O Rei Demônio. Fase 1: magia sombria e sombras dos generais. Fase 2: cochila entre ataques (janelas)
+    /// e a Hilda tenta dormir junto. Fase 3: desespero; quase no fim, a Lira lança o Cataclisma guardado (golpe final).
+    /// </summary>
+    public class ReiDemonio : Chefe
+    {
+        float _tCochilo = 8f;
+        bool _liraLancou;
+        public event System.Action<int> FaseNova;
+        static readonly string[] SOMBRAS = { "Sombra do Sir Protocolo", "Sombra do Mestre Bordão", "Sombra do Almirante", "Sombra do Ouraxes", "Sombra da Mirabel" };
+
+        protected override void Awake()
+        {
+            nome = "Rei Demônio"; apelido = "Senhor do Castelo do Crepúsculo";
+            vidaMax = 1500f; danoBase = 26f; multFora = 0.4f; multDentro = 1.5f;
+            base.Awake();
+        }
+
+        protected override void FaseMudou(int f) { base.FaseMudou(f); FaseNova?.Invoke(f); }
+
+        protected override Vector3 IA(float dt)
+        {
+            var a = Alvo();
+            if (a == null) return Vector3.zero;
+            if (fase >= 2)
+            {
+                _tCochilo -= dt;
+                if (_tCochilo <= 0f)
+                {
+                    _tCochilo = Random.Range(9f, 12f);
+                    string[] f = { "zzz... (acorda) EU NÃO DORMI!", "Só... descansando... os olhos...", "Cinco minutinhos... ZZZ" };
+                    Grupo.Atual?.Falar("Rei Demônio", f[Random.Range(0, f.Length)]);
+                    AbrirJanela(4f, "COCHILOU!");
+                    if (Grupo.Atual && Grupo.Atual.HildaIA && Random.value < 0.6f) Grupo.Atual.RoncarIA(6f, 0.3f);
+                }
+            }
+            if (vulneravel) return Vector3.zero;
+            if (fase == 3 && !_liraLancou && vida < vidaMax * 0.12f && Grupo.Atual && Grupo.Atual.lira) { _liraLancou = true; StartCoroutine(GolpeFinal()); }
+            float dist = Vector3.Distance(transform.position, a.transform.position);
+            Vector3 v = dist > 6f ? AndarAte(a.transform.position, 3f + fase * 0.5f, dt, 5f) : Vector3.zero;
+            if (dist <= 6f) Olhar(a.transform.position, dt);
+            if (cd <= 0f)
+            {
+                float r = Random.value;
+                if (fase == 1 && r < 0.25f) { cd = 4f; InvocarSombras(); }
+                else if (r < 0.6f)
+                {
+                    cd = 2.2f - fase * 0.3f;
+                    Acao("Spell_Simple_Shoot");
+                    for (int i = 0; i < 3 + fase * 2; i++)
+                        Area(a.transform.position + new Vector3(Random.Range(-5f, 5f), 0, Random.Range(-5f, 5f)), 2.2f, 1f + i * 0.1f, danoBase, new Color(0.55f, 0.2f, 0.8f));
+                }
+                else
+                {
+                    cd = 2.6f;
+                    Acao("Sword_Heavy_A");
+                    for (int k = 0; k < 3; k++) Area(transform.position, 3f + k * 3.5f, 0.9f + k * 0.35f, danoBase * 0.8f, new Color(0.4f, 0.1f, 0.6f));
+                }
+            }
+            return v;
+        }
+
+        void InvocarSombras()
+        {
+            Grupo.Atual?.Falar("Rei Demônio", "Venham, sombras dos meus generais!");
+            var pf = Capitulos.Atual ? Capitulos.Atual.PrefabInimigo("sombra") : null;
+            if (pf == null) return;
+            for (int i = 0; i < 2; i++)
+            {
+                var p = transform.position + new Vector3(Random.Range(-6f, 6f), 0.4f, Random.Range(2f, 6f));
+                var go = Instantiate(pf, p, Quaternion.identity); go.SetActive(true);
+                var e = go.GetComponent<Inimigo>(); if (e) e.Fortalecer(9);
+                Hud.Atual?.Numero(p + Vector3.up * 2.4f, SOMBRAS[Random.Range(0, SOMBRAS.Length)], new Color(0.7f, 0.5f, 0.9f), false);
+            }
+        }
+
+        IEnumerator GolpeFinal()
+        {
+            parado = true;
+            var g = Grupo.Atual;
+            g.Falar("Lira", "(pela primeira vez em todo o capítulo, com voz) AGORA É A MINHA VEZ!");
+            g.guardarCataclisma = false;
+            g.magia = Grupo.Magia.Pronta;
+            bool caiu = false;
+            System.Action<Vector3> ouvir = _ => caiu = true;
+            g.CataclismaLancado += ouvir;
+            g.Demonstrar(transform.position, 2.5f);
+            float lim = 12f;
+            while (!caiu && lim > 0f) { lim -= Time.deltaTime; yield return null; }
+            g.CataclismaLancado -= ouvir;
+            vulneravel = true;
+            base.ReceberDano(vida / multDentro + 10f, true, Vector3.zero, true);
+        }
+
+        public override void ReceberDano(float qtd, bool critico, Vector3 empurrao, bool pesado)
+        {
+            // só o Cataclisma da Lira dá o golpe final
+            float mult = vulneravel ? multDentro : multFora;
+            float real = qtd >= 900f ? vidaMax * 0.3f : qtd * mult;
+            if (!_liraLancou && vida - real <= vidaMax * 0.05f)
+            {
+                float maxReal = Mathf.Max(0f, vida - vidaMax * 0.05f);
+                if (maxReal <= 0.5f) { Hud.Atual?.Numero(transform.position + Vector3.up * 3f, "Ainda não...", new Color(0.8f, 0.7f, 1f), false); return; }
+                qtd = Mathf.Min(maxReal / mult, 899f);
+            }
+            base.ReceberDano(qtd, critico, empurrao, pesado);
+        }
+    }
+}

@@ -1139,6 +1139,9 @@ namespace Heroi.Editor
             h.javali = pf["javali"]; h.lobo = pf["lobo"]; h.sapo = pf["sapo"]; h.sapoGigante = pf["sapo_gigante"]; h.burocrata = pf["burocrata"];
             h.sirProtocolo = PrefabSirProtocolo();
             h.bestiario = bestiario;
+            var caps = go.AddComponent<Capitulos>();
+            caps.inimigos = bestiario;
+            caps.generais = GeneraisPrefabs();
         }
 
         static void MissaoAntiga(GameObject javali)
