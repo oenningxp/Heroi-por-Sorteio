@@ -1,0 +1,158 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7193351971423405742
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8000169300358672564}
+  - component: {fileID: 8515829213892992208}
+  - component: {fileID: 4673560000795251248}
+  m_Layer: 0
+  m_Name: Planta_brasa_flor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8000169300358672564
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7193351971423405742}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1963843108693669910}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8515829213892992208
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7193351971423405742}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38fe660f2d0aa244a80a7da681e08872, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Heroi.Planta
+  item: brasa_flor
+  quantidade: 1
+  tempoVolta: 600
+--- !u!205 &4673560000795251248
+LODGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7193351971423405742}
+  serializedVersion: 3
+  m_LocalReferencePoint: {x: 0, y: 0.47500005, z: 0}
+  m_Size: 0.9500001
+  m_FadeMode: 0
+  m_AnimateCrossFading: 0
+  m_LastLODIsBillboard: 0
+  m_LODs:
+  - screenRelativeHeight: 0.012
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 701372887071093536}
+  m_Enabled: 1
+  m_GlobalIlluminationLOD: 0
+--- !u!1001 &3407307589400105524
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8000169300358672564}
+    m_Modifications:
+    - target: {fileID: 2806576957965852948, guid: 0c6319d602ce1d04f8d2a03204287eb3, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2806576957965852948, guid: 0c6319d602ce1d04f8d2a03204287eb3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: b46a670f3389194449727a6ac4bf2c19, type: 2}
+    - target: {fileID: 3149670049427839761, guid: 0c6319d602ce1d04f8d2a03204287eb3, type: 3}
+      propertyPath: m_Name
+      value: FlorSol
+      objectReference: {fileID: 0}
+    - target: {fileID: 3749748978206861858, guid: 0c6319d602ce1d04f8d2a03204287eb3, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.95046407
+      objectReference: {fileID: 0}
+    - target: {fileID: 3749748978206861858, guid: 0c6319d602ce1d04f8d2a03204287eb3, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.95046407
+      objectReference: {fileID: 0}
+    - target: {fileID: 3749748978206861858, guid: 0c6319d602ce1d04f8d2a03204287eb3, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.95046407
+      objectReference: {fileID: 0}
+    - target: {fileID: 3749748978206861858, guid: 0c6319d602ce1d04f8d2a03204287eb3, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3749748978206861858, guid: 0c6319d602ce1d04f8d2a03204287eb3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3749748978206861858, guid: 0c6319d602ce1d04f8d2a03204287eb3, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3749748978206861858, guid: 0c6319d602ce1d04f8d2a03204287eb3, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3749748978206861858, guid: 0c6319d602ce1d04f8d2a03204287eb3, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3749748978206861858, guid: 0c6319d602ce1d04f8d2a03204287eb3, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3749748978206861858, guid: 0c6319d602ce1d04f8d2a03204287eb3, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3749748978206861858, guid: 0c6319d602ce1d04f8d2a03204287eb3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3749748978206861858, guid: 0c6319d602ce1d04f8d2a03204287eb3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3749748978206861858, guid: 0c6319d602ce1d04f8d2a03204287eb3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 0c6319d602ce1d04f8d2a03204287eb3, type: 3}
+--- !u!23 &701372887071093536 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 2806576957965852948, guid: 0c6319d602ce1d04f8d2a03204287eb3, type: 3}
+  m_PrefabInstance: {fileID: 3407307589400105524}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1963843108693669910 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3749748978206861858, guid: 0c6319d602ce1d04f8d2a03204287eb3, type: 3}
+  m_PrefabInstance: {fileID: 3407307589400105524}
+  m_PrefabAsset: {fileID: 0}

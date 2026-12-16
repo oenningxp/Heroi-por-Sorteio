@@ -53,8 +53,46 @@ namespace Heroi
 
         static string Chave(Quem q) => Troca.NOMES[(int)q].ToLowerInvariant();
 
-        public static int NivelE(Quem q) => 1 + (Progresso.Flags.Contains($"hab:{Chave(q)}:E:2") ? 1 : 0) + (Progresso.Flags.Contains($"hab:{Chave(q)}:E:3") ? 1 : 0);
-        public static int NivelQ(Quem q) => 1 + (Progresso.Flags.Contains($"hab:{Chave(q)}:Q:2") ? 1 : 0) + (Progresso.Flags.Contains($"hab:{Chave(q)}:Q:3") ? 1 : 0);
+        public static int NivelE(Quem q) => NivelDe(q, "E");
+        public static int NivelQ(Quem q) => NivelDe(q, "Q");
+        static int NivelDe(Quem q, string tipo) { int n = 1; for (int i = 2; i <= 5; i++) if (Progresso.Flags.Contains($"hab:{Chave(q)}:{tipo}:{i}")) n = i; return n; }
+
+        /// <summary>Nível máximo da E e da Q: 3, ou 5 depois da Pedra de Ascensão.</summary>
+        public static int NivelMax(Quem q) => Ascendido(q) ? 5 : 3;
+        public static bool Ascendido(Quem q) => Progresso.Flags.Contains("asc:" + Chave(q));
+
+        /// <summary>Plantas que cada herói usa para evoluir (principal, secundária).</summary>
+        public static (string a, string b) Materiais(Quem q) => q switch
+        {
+            Quem.Celestina => ("alga_perolada", "cacto_gota"),
+            Quem.Lira => ("cogumelo_lunar", "flor_crepusculo"),
+            Quem.Hilda => ("lirio_gelo", "musgo_alto"),
+            _ => ("flor_sol", "erva_cura"),
+        };
+
+        /// <summary>Custo em materiais para chegar ao nível "alvo" (2 a 5). Também custa 1 ponto.</summary>
+        public static (string id, int n)[] Custo(Quem q, int alvo)
+        {
+            var (a, b) = Materiais(q);
+            return alvo switch
+            {
+                2 => new[] { (a, 4), ("fragmento_estelar", 2) },
+                3 => new[] { (a, 6), (b, 3), ("cristal_estelar", 2) },
+                4 => new[] { (a, 10), (b, 6), ("cristal_estelar", 3) },
+                _ => new[] { (a, 14), (b, 10), ("cristal_estelar", 5) },
+            };
+        }
+
+        public static bool Ascender(Quem q)
+        {
+            if (Ascendido(q)) return false;
+            if (!Mochila.Gastar("pedra_ascensao", 1)) { Jogo.Aviso("Precisa de uma Pedra de Ascensão (baús esplêndidos)"); return false; }
+            Progresso.Flags.Add("asc:" + Chave(q));
+            Hud.Atual?.Titulo($"{Troca.NOMES[(int)q]} ascendeu! Níveis 4 e 5 liberados", new Color(1f, 0.8f, 0.35f), 40, 1.8f);
+            Som.Tocar("nivel", 0.8f);
+            Progresso.Salvar();
+            return true;
+        }
 
         public static bool ClasseLiberada(string id) => id == "espadachim" || Progresso.Flags.Contains("classe:" + id);
 
@@ -77,14 +115,20 @@ namespace Heroi
         }
 
         /// <summary>2 pontos por nível do grupo acima do 3.</summary>
-        public static int Pontos => Mathf.Max(0, 2 * (Jogo.Nivel - 3) - Gastos());
+        public static int Pontos => Mathf.Max(0, 2 * (Jogo.Nivel - 3) + Extras() - Gastos());
+
+        /// <summary>Estrelas de Habilidade achadas em baús (+1 ponto cada).</summary>
+        static int Extras() { int n = 0; foreach (var f in Progresso.Flags) if (f.StartsWith("ptextra:")) n++; return n; }
 
         /// <summary>Sobe a E ou a Q (tipo "E"/"Q") de alguém. Custa 1 ponto.</summary>
         public static bool Melhorar(Quem q, string tipo)
         {
             int atual = tipo == "E" ? NivelE(q) : NivelQ(q);
-            if (atual >= 3) { Jogo.Aviso("Já está no nível máximo"); return false; }
+            if (atual >= NivelMax(q)) { Jogo.Aviso(atual >= 5 ? "Já está no nível máximo" : "Nível máximo: use uma Pedra de Ascensão"); return false; }
             if (Pontos <= 0) { Jogo.Aviso("Sem pontos de habilidade (suba de nível)"); return false; }
+            var custo = Custo(q, atual + 1);
+            if (!Mochila.TemTudo(custo)) { Jogo.Aviso("Faltam materiais: " + Mochila.Texto(custo)); return false; }
+            Mochila.GastarTudo(custo);
             Progresso.Flags.Add($"hab:{Chave(q)}:{tipo}:{atual + 1}");
             Som.Tocar("nivel", 0.6f);
             Progresso.Salvar();
@@ -120,7 +164,7 @@ namespace Heroi
                 Quem.Hilda => 9f,
                 _ => ClasseEquipada switch { "arqueiro" => 7f, "mago" => 10f, "clerigo" => 14f, "guardiao" => 15f, _ => 8f },
             };
-            return b * (1f - 0.15f * (NivelE(q) - 1));
+            return b * (1f - 0.13f * (NivelE(q) - 1));
         }
 
         /// <summary>0 = acabou de usar, 1 = pronta.</summary>
@@ -494,7 +538,7 @@ namespace Heroi
         {
             var g = Grupo.Atual; var d = Dario.Atual;
             int nv = NivelQ(Quem.Lira);
-            float carga = 4f - (nv - 1);
+            float carga = Mathf.Max(1f, 4f - 0.75f * (nv - 1));
             g.magia = Grupo.Magia.Carregando;
             _cataclismaJogador = true;
             d.UsarHabilidade("Spell_Double_Idle_Loop", carga + 1.4f, 1f);
@@ -529,7 +573,7 @@ namespace Heroi
         }
 
         /// <summary>Tempo de carga do Cataclisma quando a Lira está na IA (nível da suprema).</summary>
-        public static float CargaCataclismaIA => 15f - 3.5f * (NivelQ(Quem.Lira) - 1);
+        public static float CargaCataclismaIA => Mathf.Max(3f, 15f - 3f * (NivelQ(Quem.Lira) - 1));
         public static float RaioCataclisma => 15f + 3f * (NivelQ(Quem.Lira) - 1);
     }
 }

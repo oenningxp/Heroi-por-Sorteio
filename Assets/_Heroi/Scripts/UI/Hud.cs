@@ -732,7 +732,7 @@ namespace Heroi
             var t = Rotulo(topo, "Habilidades", 40, Color.white, cinzel, true); Sombra(t);
             var pts = Rotulo(topo, $"{Habilidades.Pontos} pontos", 24, new Color(0.24f, 0.18f, 0.1f), nunito, true);
             pts.style.backgroundColor = OuroClaro; pts.style.paddingLeft = 16; pts.style.paddingRight = 16; pts.style.paddingTop = 4; pts.style.paddingBottom = 4; Redondo(pts, 16);
-            var dica = Rotulo(topo, "Tab troca de personagem  ·  E habilidade  ·  Q suprema  ·  2 pontos por nível", 19, new Color(0.95f, 0.93f, 0.86f), nunito, false);
+            var dica = Rotulo(topo, "Tab troca  ·  E habilidade  ·  Q suprema  ·  2 pontos por nível + materiais da mochila", 19, new Color(0.95f, 0.93f, 0.86f), nunito, false);
             dica.style.marginLeft = 12;
             p.Add(topo);
 
@@ -751,8 +751,15 @@ namespace Heroi
                 Rotulo(cab, Troca.NOMES[i], 30, Ardosia, cinzel, true);
                 c.Add(cab);
 
-                LinhaHab(c, "E", Habilidades.NomeE(q), Habilidades.TEXTO_E[i], Habilidades.NivelE(q), () => { Habilidades.Melhorar(q, "E"); PreencherHabilidades(); });
-                LinhaHab(c, "Q", Habilidades.NOME_Q[i], Habilidades.TEXTO_Q[i], Habilidades.NivelQ(q), () => { Habilidades.Melhorar(q, "Q"); PreencherHabilidades(); });
+                LinhaHab(c, q, "E", Habilidades.NomeE(q), Habilidades.TEXTO_E[i], Habilidades.NivelE(q), () => { Habilidades.Melhorar(q, "E"); PreencherHabilidades(); });
+                LinhaHab(c, q, "Q", Habilidades.NOME_Q[i], Habilidades.TEXTO_Q[i], Habilidades.NivelQ(q), () => { Habilidades.Melhorar(q, "Q"); PreencherHabilidades(); });
+                if (!Habilidades.Ascendido(q))
+                {
+                    bool tem = Mochila.Tem("pedra_ascensao", 1);
+                    var asc = Rotulo(c, tem ? "Ascender (1 Pedra de Ascensão) · libera Nv 4 e 5" : "Ascensão: precisa de Pedra de Ascensão (baús esplêndidos)", 14, tem ? Color.white : new Color(0.45f, 0.42f, 0.4f), nunito, true);
+                    asc.style.whiteSpace = WhiteSpace.Normal; asc.style.marginTop = 10; asc.style.alignSelf = Align.FlexStart;
+                    if (tem) { asc.style.paddingLeft = 12; asc.style.paddingRight = 12; asc.style.paddingTop = 3; asc.style.paddingBottom = 3; Redondo(asc, 12); asc.style.backgroundColor = new Color(0.85f, 0.6f, 0.2f); Clicavel(asc, () => { Habilidades.Ascender(q); PreencherHabilidades(); }); }
+                }
 
                 if (q == Quem.Dario)
                 {
@@ -776,7 +783,7 @@ namespace Heroi
             p.Add(cols);
         }
 
-        void LinhaHab(VisualElement pai, string tecla, string nome, string texto, int nivel, System.Action melhorar)
+        void LinhaHab(VisualElement pai, Quem quem, string tecla, string nome, string texto, int nivel, System.Action melhorar)
         {
             var bloco = new VisualElement(); bloco.style.marginTop = 14;
             var l = new VisualElement(); Linha(l, 10);
@@ -784,15 +791,20 @@ namespace Heroi
             k.style.width = 32; k.style.height = 32; Redondo(k, 16); k.style.unityTextAlign = TextAnchor.MiddleCenter;
             k.style.backgroundColor = tecla == "E" ? new Color(0.2f, 0.33f, 0.52f) : new Color(0.45f, 0.3f, 0.62f);
             var n = Rotulo(l, nome, 19, Ardosia, nunito, true); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.whiteSpace = WhiteSpace.Normal;
-            Rotulo(l, $"Nv {nivel}/3", 18, new Color(0.75f, 0.55f, 0.15f), nunito, true);
+            int max = Habilidades.NivelMax(quem);
+            Rotulo(l, $"Nv {nivel}/{max}", 18, new Color(0.75f, 0.55f, 0.15f), nunito, true);
             bloco.Add(l);
             var d = Rotulo(bloco, texto, 16, new Color(0.35f, 0.37f, 0.45f), nunito, false); d.style.whiteSpace = WhiteSpace.Normal; d.style.marginTop = 4;
-            if (nivel < 3)
+            if (nivel < max)
             {
-                var b = Rotulo(bloco, "Melhorar (1 ponto)", 15, Color.white, nunito, true);
+                var custo = Habilidades.Custo(quem, nivel + 1);
+                bool temMat = Mochila.TemTudo(custo);
+                var cm = Rotulo(bloco, "Custo: " + Mochila.Texto(custo), 13, temMat ? new Color(0.3f, 0.5f, 0.3f) : new Color(0.7f, 0.35f, 0.3f), nunito, true);
+                cm.style.whiteSpace = WhiteSpace.Normal; cm.style.marginTop = 4;
+                var b = Rotulo(bloco, "Melhorar (1 ponto + materiais)", 15, Color.white, nunito, true);
                 b.style.alignSelf = Align.FlexStart; b.style.marginTop = 6;
                 b.style.paddingLeft = 12; b.style.paddingRight = 12; b.style.paddingTop = 3; b.style.paddingBottom = 3; Redondo(b, 12);
-                b.style.backgroundColor = Habilidades.Pontos > 0 ? new Color(0.36f, 0.6f, 0.3f) : new Color(0.55f, 0.55f, 0.6f);
+                b.style.backgroundColor = Habilidades.Pontos > 0 && temMat ? new Color(0.36f, 0.6f, 0.3f) : new Color(0.55f, 0.55f, 0.6f);
                 Clicavel(b, melhorar);
             }
             pai.Add(bloco);
@@ -801,18 +813,119 @@ namespace Heroi
         void PreencherItens()
         {
             var c = _painel["Itens"]; c.Clear();
-            c.style.flexGrow = 1; c.style.paddingLeft = 40; c.style.paddingTop = 10;
-            var t = Rotulo(c, "Itens", 40, Color.white, cinzel, true); Sombra(t);
-            void Linha2(string a, string b)
+            c.style.flexGrow = 1; c.style.paddingLeft = 30; c.style.paddingTop = 6;
+            var topo = new VisualElement(); Linha(topo, 18);
+            var t = Rotulo(topo, "Mochila", 40, Color.white, cinzel, true); Sombra(t);
+            var ci = new System.Globalization.CultureInfo("pt-BR");
+            var resumo = Rotulo(topo, $"{Jogo.Moedas.ToString("#,0", ci)} moedas  ·  {Progresso.Pocoes} poções de cura (R)  ·  Nível {Jogo.Nivel} ({Jogo.Xp}/{Progresso.XpParaSubir(Jogo.Nivel)} XP)", 20, Creme, nunito, true);
+            Sombra(resumo);
+            c.Add(topo);
+
+            var corpo = new VisualElement(); corpo.style.flexDirection = FlexDirection.Row; corpo.style.flexGrow = 1; corpo.style.marginTop = 12;
+            // grade de itens
+            var grade = new VisualElement(); grade.style.flexDirection = FlexDirection.Row; grade.style.flexWrap = Wrap.Wrap;
+            grade.style.width = 760; grade.style.alignContent = Align.FlexStart;
+            // detalhe do item escolhido
+            var det = new VisualElement(); det.style.flexGrow = 1; det.style.marginLeft = 20; det.style.maxWidth = 520;
+            det.style.backgroundColor = Creme; Redondo(det, 22); det.style.paddingLeft = 20; det.style.paddingRight = 20; det.style.paddingTop = 16; det.style.paddingBottom = 16;
+            det.style.alignSelf = Align.FlexStart;
+
+            void Detalhe(Mochila.Item it)
             {
-                var l = new VisualElement(); l.style.flexDirection = FlexDirection.Row; l.style.marginTop = 16; l.style.maxWidth = 700; l.style.justifyContent = Justify.SpaceBetween;
-                Rotulo(l, a, 28, Creme, nunito, true); Rotulo(l, b, 28, Color.white, nunito, true); c.Add(l);
+                det.Clear();
+                if (it == null) { Rotulo(det, "Mochila vazia por enquanto. Colha plantas (F) e abra baús pelo mundo!", 20, Ardosia, nunito, true).style.whiteSpace = WhiteSpace.Normal; return; }
+                var cab = new VisualElement(); Linha(cab, 12);
+                var bola = new VisualElement(); bola.style.width = 40; bola.style.height = 40; Redondo(bola, 20); bola.style.backgroundColor = it.cor; Borda(bola, 3, Color.white);
+                cab.Add(bola);
+                Rotulo(cab, it.nome, 28, Ardosia, cinzel, true);
+                det.Add(cab);
+                Rotulo(det, $"Você tem: {Mochila.Qtd(it.id)}", 19, new Color(0.6f, 0.45f, 0.15f), nunito, true).style.marginTop = 8;
+                var tx = Rotulo(det, it.texto, 18, new Color(0.3f, 0.32f, 0.4f), nunito, false); tx.style.whiteSpace = WhiteSpace.Normal; tx.style.marginTop = 8;
+                var on = Rotulo(det, "Onde achar: " + it.onde, 17, new Color(0.35f, 0.5f, 0.35f), nunito, true); on.style.whiteSpace = WhiteSpace.Normal; on.style.marginTop = 8;
+                if (Mochila.Usavel(it.id) && Mochila.Qtd(it.id) > 0)
+                {
+                    var b = Rotulo(det, "Usar", 18, Color.white, nunito, true);
+                    b.style.alignSelf = Align.FlexStart; b.style.marginTop = 12; b.style.paddingLeft = 18; b.style.paddingRight = 18; b.style.paddingTop = 5; b.style.paddingBottom = 5;
+                    Redondo(b, 14); b.style.backgroundColor = new Color(0.36f, 0.6f, 0.3f);
+                    Clicavel(b, () => { Mochila.Usar(it.id); Som.Tocar("clique", 0.6f); PreencherItens(); });
+                }
             }
-            Linha2("Moedas", Jogo.Moedas.ToString("#,0", new System.Globalization.CultureInfo("pt-BR")));
-            Linha2("Poções de cura (tecla R)", Progresso.Pocoes.ToString());
-            Linha2("Nível do Dario", Jogo.Nivel.ToString());
-            Linha2("Experiência", $"{Jogo.Xp} / {Progresso.XpParaSubir(Jogo.Nivel)}");
-            Linha2("Estátuas de viagem ativadas", Progresso.Estatuas.Count.ToString());
+
+            Mochila.Item primeiro = null;
+            foreach (var kv in Mochila.Tudo())
+            {
+                var it = Mochila.Info(kv.Key); if (it == null) continue;
+                primeiro ??= it;
+                var cel = new VisualElement();
+                cel.style.width = 140; cel.style.height = 128; cel.style.marginRight = 12; cel.style.marginBottom = 12;
+                Redondo(cel, 18); cel.style.backgroundColor = new Color(0.08f, 0.1f, 0.16f, 0.55f); Borda(cel, 2, new Color(Ouro.r, Ouro.g, Ouro.b, 0.6f));
+                cel.style.alignItems = Align.Center; cel.style.justifyContent = Justify.Center;
+                var bola = new VisualElement(); bola.style.width = 52; bola.style.height = 52; Redondo(bola, 26); bola.style.backgroundColor = it.cor; Borda(bola, 3, Creme);
+                bola.pickingMode = PickingMode.Ignore;
+                cel.Add(bola);
+                var n = Rotulo(cel, it.nome, 15, Color.white, nunito, true); n.style.marginTop = 6; n.style.unityTextAlign = TextAnchor.MiddleCenter; n.style.whiteSpace = WhiteSpace.Normal; Sombra(n);
+                var q = Rotulo(cel, "x" + kv.Value, 17, OuroClaro, nunito, true); Sombra(q);
+                q.style.position = Position.Absolute; q.style.right = 10; q.style.top = 6;
+                var item = it;
+                Clicavel(cel, () => { Som.Tocar("clique", 0.5f); Detalhe(item); });
+                grade.Add(cel);
+            }
+            Detalhe(primeiro);
+            corpo.Add(grade);
+
+            // coluna da direita: detalhe + baús por reino
+            var dir = new VisualElement(); dir.style.flexGrow = 1;
+            dir.Add(det);
+            var baus = new VisualElement(); baus.style.marginLeft = 20; baus.style.marginTop = 16;
+            var tb = Rotulo(baus, "Baús abertos", 24, Color.white, cinzel, true); Sombra(tb);
+            var cont = new Dictionary<string, (int a, int t)>();
+            foreach (var bau in Bau.Todos) { cont.TryGetValue(bau.regiao, out var v); cont[bau.regiao] = (v.a + (bau.Aberto ? 1 : 0), v.t + 1); }
+            foreach (var r in Terreno.REGIOES)
+            {
+                if (!cont.TryGetValue(r.id, out var v)) continue;
+                var l = new VisualElement(); l.style.flexDirection = FlexDirection.Row; l.style.justifyContent = Justify.SpaceBetween; l.style.maxWidth = 420; l.style.marginTop = 4;
+                var a1 = Rotulo(l, r.nome, 18, Creme, nunito, true); Sombra(a1);
+                var a2 = Rotulo(l, $"{v.a}/{v.t}", 18, v.a == v.t ? new Color(0.7f, 1f, 0.6f) : Color.white, nunito, true); Sombra(a2);
+                baus.Add(l);
+            }
+            dir.Add(baus);
+            corpo.Add(dir);
+            c.Add(corpo);
+        }
+
+        readonly List<VisualElement> _bausMapa = new();
+        float _tBausMapa;
+
+        /// <summary>Baús fechados perto aparecem no minimapa como quadradinhos (dourado = esplêndido).</summary>
+        void AtualizarBausMapa(Dario d)
+        {
+            if (_mapaEl == null || !cameraMapa) return;
+            _tBausMapa -= Time.unscaledDeltaTime;
+            if (_tBausMapa > 0f) return;
+            _tBausMapa = 0.1f;
+            int n = 0;
+            if (d && !Terreno.EhInterior(d.transform.position))
+            {
+                float escala = 105f / cameraMapa.orthographicSize;
+                foreach (var b in Bau.Todos)
+                {
+                    if (b.Aberto) continue;
+                    var p = b.transform.position;
+                    Vector2 o = new Vector2(-(p.x - d.transform.position.x), p.z - d.transform.position.z) * escala;
+                    if (o.magnitude > 92f) continue;
+                    if (n >= _bausMapa.Count)
+                    {
+                        var e = new VisualElement(); e.pickingMode = PickingMode.Ignore;
+                        e.style.position = Position.Absolute; e.style.width = 12; e.style.height = 10; Redondo(e, 2); Borda(e, 2, Ardosia);
+                        _mapaEl.Add(e); _seta?.BringToFront(); _bausMapa.Add(e);
+                    }
+                    var el = _bausMapa[n++];
+                    el.style.display = DisplayStyle.Flex;
+                    el.style.left = 105f + o.x - 6f; el.style.top = 105f + o.y - 5f;
+                    el.style.backgroundColor = b.tipo == Bau.Tipo.Esplendido ? new Color(1f, 0.8f, 0.25f) : b.tipo == Bau.Tipo.Comum ? new Color(0.78f, 0.55f, 0.3f) : new Color(0.62f, 0.7f, 0.85f);
+                }
+            }
+            for (int i = n; i < _bausMapa.Count; i++) _bausMapa[i].style.display = DisplayStyle.None;
         }
 
         public void MostrarLugar(string nome) { _lugarT.text = nome; _tLugar = 4f; }
@@ -871,6 +984,7 @@ namespace Heroi
                 e.style.opacity = o;
             }
             if (cameraMapa) cameraMapa.enabled = Time.frameCount % 3 == 0;
+            AtualizarBausMapa(d);
             var tec = UnityEngine.InputSystem.Keyboard.current;
             if (tec != null && tec.f3Key.wasPressedThisFrame) { _mostrarFps = !_mostrarFps; _fps.style.display = _mostrarFps ? DisplayStyle.Flex : DisplayStyle.None; }
             _fpsAcum += dt; _fpsQuadros++;

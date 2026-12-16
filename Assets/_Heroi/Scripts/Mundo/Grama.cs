@@ -112,8 +112,18 @@ namespace Heroi
             }
         }
 
+        // clareiras pequenas em volta de plantas colhíveis e baús (grade de 0,5 m), para a grama não esconder
+        static readonly HashSet<long> _clareiras = new();
+        static long Celula(int cx, int cz) => ((long)cx << 32) ^ (uint)cz;
+        public static void Clareira(Vector3 p, float raio)
+        {
+            int r = Mathf.CeilToInt(raio * 2f), cx = Mathf.FloorToInt(p.x * 2f), cz = Mathf.FloorToInt(p.z * 2f);
+            for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) if (i * i + j * j <= r * r) _clareiras.Add(Celula(cx + i, cz + j));
+        }
+
         bool Bloqueado(float x, float z)
         {
+            if (_clareiras.Count > 0 && _clareiras.Contains(Celula(Mathf.FloorToInt(x * 2f), Mathf.FloorToInt(z * 2f)))) return true;
             foreach (var zz in zonasSemGrama)
             {
                 float dx = x - zz.x, dz = z - zz.z;

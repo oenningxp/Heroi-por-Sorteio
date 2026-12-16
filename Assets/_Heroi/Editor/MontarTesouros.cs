@@ -1,0 +1,216 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Heroi.Editor
+{
+    // Plantas colhíveis e baús espalhados pelo mundo aberto (determinístico: mesma semente, mesmo lugar).
+    public static partial class MontarFatia
+    {
+        // item -> (peça do Tripo em Tripo/Cenario, tinta, altura em metros)
+        static readonly Dictionary<string, (string peca, Color tinta, float altura)> PLANTAS = new()
+        {
+            { "erva_cura", ("ErvaCura", Color.white, 0.75f) },
+            { "flor_sol", ("FlorSol", Color.white, 0.95f) },
+            { "cogumelo_lunar", ("CogumeloLunar", Color.white, 0.65f) },
+            { "cacto_gota", ("CactoGota", Color.white, 0.9f) },
+            { "lirio_gelo", ("LirioGelo", Color.white, 0.9f) },
+            { "brasa_flor", ("FlorSol", new Color(1f, 0.45f, 0.32f), 0.95f) },
+            { "alga_perolada", ("ErvaCura", new Color(0.55f, 0.95f, 1f), 0.65f) },
+            { "musgo_alto", ("ErvaCura", new Color(0.8f, 0.88f, 0.62f), 0.6f) },
+            { "flor_crepusculo", ("LirioGelo", new Color(0.88f, 0.62f, 1f), 0.95f) },
+        };
+
+        const int MAX_PLANTAS = 2600;
+        static readonly Dictionary<string, GameObject> _pfPlanta = new();
+
+        static GameObject PrefabPlanta(string item)
+        {
+            if (_pfPlanta.TryGetValue(item, out var pf) && pf) return pf;
+            if (!PLANTAS.TryGetValue(item, out var info)) return null;
+            var baseP = TripoModelos.Cenario(info.peca);
+            if (baseP == null) return null;
+            var raiz = new GameObject("Planta_" + item);
+            var mod = (GameObject)PrefabUtility.InstantiatePrefab(baseP);
+            mod.transform.SetParent(raiz.transform, false);
+            var rs = mod.GetComponentsInChildren<Renderer>();
+            var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+            mod.transform.localScale = Vector3.one * (info.altura / Mathf.Max(0.01f, b.size.y));
+            {
+                // material próprio de cada planta: tinta + um brilho leve da cor do item (destaca no meio da grama)
+                var m0 = rs[0].sharedMaterial;
+                var m = new Material(m0) { name = "Planta_" + item };
+                m.SetColor("_BaseColor", info.tinta);
+                var cor = Heroi.Mochila.Info(item)?.cor ?? Color.white;
+                m.SetFloat("_Emissao", 1f); m.SetColor("_EmissaoCor", cor * 0.22f);
+                m.SetFloat("_RimForca", 0.45f);
+                m.enableInstancing = true;
+                Salvar(m, MATS + "/Planta_" + item + ".mat");
+                foreach (var r in rs) { var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) ms[i] = m; r.sharedMaterials = ms; }
+            }
+            foreach (var r in rs) { r.shadowCastingMode = ShadowCastingMode.Off; r.sharedMaterial.enableInstancing = true; }
+            var pl = raiz.AddComponent<Heroi.Planta>(); pl.item = item;
+            var lod = raiz.AddComponent<LODGroup>();
+            lod.SetLODs(new[] { new LOD(0.012f, rs) });
+            string pasta = GERADO + "/Plantas";
+            if (!AssetDatabase.IsValidFolder(pasta)) AssetDatabase.CreateFolder(GERADO, "Plantas");
+            pf = PrefabUtility.SaveAsPrefabAsset(raiz, $"{pasta}/Planta_{item}.prefab");
+            Object.DestroyImmediate(raiz);
+            _pfPlanta[item] = pf;
+            return pf;
+        }
+
+        static bool LivreParaTesouro(float x, float z, float margem)
+        {
+            if (x < Terreno.X0 + 120f || x > Terreno.X1 - 60f || z < Terreno.Z0 + 120f || z > Terreno.Z1 - 120f) return false;
+            if (x > Terreno.MAR_X + 10f) return false;
+            if (Terreno.NaAgua(x, z) || Terreno.DistAgua(x, z) < 1.5f) return false;
+            if (Terreno.Ocupado(x, z, margem)) return false;
+            float h = Altura(x, z);
+            if (h > 60f) return false;
+            // inclinação
+            float dx = Altura(x + 1f, z) - Altura(x - 1f, z), dz = Altura(x, z + 1f) - Altura(x, z - 1f);
+            if (Mathf.Sqrt(dx * dx + dz * dz) > 1.1f) return false;
+            // longe das vilas dos reinos
+            foreach (var r in Terreno.REGIOES) if (new Vector2(x - r.centro.x, z - r.centro.z).magnitude < r.raio + 12f) return false;
+            return true;
+        }
+
+        static void Tesouros(Transform mundo, Dictionary<string, GameObject> pf)
+        {
+            var raiz = new GameObject("Tesouros").transform; raiz.SetParent(mundo);
+            var plantas = new GameObject("Plantas").transform; plantas.SetParent(raiz);
+            var rng = new System.Random(16122026);
+            float R() => (float)rng.NextDouble();
+
+            // ---------------- plantas: tufos de 1 a 3, mais perto de rios e das trilhas
+            int total = 0, tentativas = 0;
+            while (total < MAX_PLANTAS && tentativas < 200000)
+            {
+                tentativas++;
+                float x = Mathf.Lerp(Terreno.X0, Terreno.X1, R()), z = Mathf.Lerp(Terreno.Z0, Terreno.Z1, R());
+                if (!LivreParaTesouro(x, z, 0f)) continue;
+                float da = Terreno.DistAgua(x, z), de = Terreno.DistEstrada(x, z);
+                float chance = da < 18f ? 0.9f : de < 14f ? 0.7f : 0.3f;
+                var reg = Terreno.RegiaoDe(x, z);
+                // perto de um reino tem mais (é onde o jogador anda)
+                if (reg != null && new Vector2(x - reg.centro.x, z - reg.centro.z).magnitude < 260f) chance += 0.2f;
+                if (R() > chance) continue;
+                var tipos = Heroi.Coleta.PlantasDe(reg != null ? reg.id : "pedraluz");
+                string item = tipos[rng.Next(tipos.Length)];
+                var pfp = PrefabPlanta(item); if (!pfp) continue;
+                int n = 2 + rng.Next(3);
+                for (int k = 0; k < n && total < MAX_PLANTAS; k++)
+                {
+                    float px = x + (k == 0 ? 0f : (R() - 0.5f) * 3.2f), pz = z + (k == 0 ? 0f : (R() - 0.5f) * 3.2f);
+                    if (k > 0 && !LivreParaTesouro(px, pz, 0f)) continue;
+                    var go = (GameObject)PrefabUtility.InstantiatePrefab(pfp, plantas);
+                    go.transform.SetPositionAndRotation(NoChao(px, pz, -0.03f), Quaternion.Euler(0, R() * 360f, 0));
+                    go.transform.localScale = Vector3.one * (0.85f + R() * 0.35f);
+                    total++;
+                }
+            }
+
+            // ---------------- baús
+            var baus = new GameObject("Baus").transform; baus.SetParent(raiz);
+            var pfBau = new Dictionary<Heroi.Bau.Tipo, GameObject>();
+            foreach (Heroi.Bau.Tipo t in System.Enum.GetValues(typeof(Heroi.Bau.Tipo))) pfBau[t] = PrefabBau(t);
+            int nb = 0;
+            foreach (var r in Terreno.REGIOES)
+            {
+                Reino d = null; foreach (var x in REINOS) if (x.id == r.id) d = x;
+                int nivel = d != null ? d.nivel : 0;
+                var guardas = new List<GameObject>();
+                if (d != null && d.mobs != null) foreach (var m in d.mobs) if (pf.TryGetValue(m, out var g)) guardas.Add(g);
+                if (guardas.Count == 0) foreach (var m in new[] { "javali", "lobo" }) if (pf.TryGetValue(m, out var g)) guardas.Add(g);
+                float alcance = r.id == "pedraluz" || r.id == "brumavale" ? 215f : 360f;
+                var pedido = new (Heroi.Bau.Tipo t, int n)[] { (Heroi.Bau.Tipo.Comum, 12), (Heroi.Bau.Tipo.Precioso, 4), (Heroi.Bau.Tipo.Guardado, 1), (Heroi.Bau.Tipo.Esplendido, r.id == "crepusculo" || r.id == "picos" ? 2 : 1) };
+                var usados = new List<Vector3>();
+                foreach (var (tipo, qtd) in pedido)
+                    for (int i = 0; i < qtd; i++)
+                    {
+                        // preciosos e esplêndidos: o mais alto/escondido entre vários sorteios
+                        int sorteios = tipo == Heroi.Bau.Tipo.Comum ? 1 : tipo == Heroi.Bau.Tipo.Esplendido ? 14 : 6;
+                        Vector3? melhor = null; float nota = float.MinValue;
+                        for (int tent = 0; tent < 200 && sorteios > 0; tent++)
+                        {
+                            float ang = R() * Mathf.PI * 2f, dist = Mathf.Lerp(r.raio + 25f, alcance, Mathf.Sqrt(R()));
+                            float x = r.centro.x + Mathf.Cos(ang) * dist, z = r.centro.z + Mathf.Sin(ang) * dist;
+                            if (!LivreParaTesouro(x, z, 2f)) continue;
+                            var reg = Terreno.RegiaoDe(x, z); if (reg == null || reg.id != r.id) continue;
+                            bool perto = false; foreach (var u in usados) if ((new Vector2(u.x - x, u.z - z)).magnitude < 45f) { perto = true; break; }
+                            if (perto) continue;
+                            sorteios--;
+                            float h = Altura(x, z);
+                            float n = tipo == Heroi.Bau.Tipo.Comum ? 0f : h + dist * 0.05f + (Terreno.DistEstrada(x, z) > 40f ? 8f : 0f) + (Terreno.DistAgua(x, z) < 8f ? 5f : 0f);
+                            if (n > nota) { nota = n; melhor = new Vector3(x, h, z); }
+                        }
+                        if (!melhor.HasValue) continue;
+                        var p = melhor.Value; usados.Add(p);
+                        var go = (GameObject)PrefabUtility.InstantiatePrefab(pfBau[tipo], baus);
+                        go.name = $"Bau {Heroi.Bau.NomeTipo(tipo)} {r.id} {i}";
+                        go.transform.SetPositionAndRotation(NoChao(p.x, p.z, -0.02f), Quaternion.Euler(0, R() * 360f, 0));
+                        var b = go.GetComponent<Heroi.Bau>();
+                        b.id = $"{r.id}_{tipo}_{i}".ToLowerInvariant(); b.regiao = r.id; b.nivel = nivel;
+                        if (tipo == Heroi.Bau.Tipo.Guardado) b.guardas = guardas.ToArray();
+                        nb++;
+                    }
+            }
+            Debug.Log($"[Heroi] Tesouros: {total} plantas e {nb} baús");
+        }
+
+        static GameObject PrefabBau(Heroi.Bau.Tipo tipo)
+        {
+            Color madeira, faixa, extra;
+            switch (tipo)
+            {
+                case Heroi.Bau.Tipo.Precioso: madeira = new Color(0.32f, 0.42f, 0.62f); faixa = new Color(0.82f, 0.85f, 0.92f); extra = new Color(0.55f, 0.75f, 1f); break;
+                case Heroi.Bau.Tipo.Esplendido: madeira = new Color(0.96f, 0.93f, 0.86f); faixa = new Color(1f, 0.76f, 0.28f); extra = new Color(1f, 0.55f, 0.35f); break;
+                case Heroi.Bau.Tipo.Guardado: madeira = new Color(0.45f, 0.2f, 0.28f); faixa = new Color(0.4f, 0.38f, 0.42f); extra = new Color(0.9f, 0.3f, 0.3f); break;
+                default: madeira = new Color(0.58f, 0.38f, 0.22f); faixa = new Color(0.5f, 0.5f, 0.54f); extra = new Color(0.9f, 0.75f, 0.35f); break;
+            }
+            string nome = "Bau" + tipo;
+            var mM = NovoToon(nome + "_Madeira", madeira, null); Salvar(mM, MATS + $"/{nome}_Madeira.mat");
+            var mF = NovoToon(nome + "_Faixa", faixa, null); Salvar(mF, MATS + $"/{nome}_Faixa.mat");
+            var mE = NovoToon(nome + "_Detalhe", extra, null); mE.SetFloat("_Emissao", 1f); mE.SetColor("_EmissaoCor", extra * 0.35f); Salvar(mE, MATS + $"/{nome}_Detalhe.mat");
+            float esc = tipo == Heroi.Bau.Tipo.Esplendido ? 1.25f : tipo == Heroi.Bau.Tipo.Comum ? 0.95f : 1.1f;
+            var raiz = new GameObject(nome);
+            var corpo = new GameObject("Corpo").transform; corpo.SetParent(raiz.transform, false); corpo.localScale = Vector3.one * esc;
+            const float W = 1.0f, H = 0.52f, D = 0.66f;
+            Primitiva(PrimitiveType.Cube, corpo, new Vector3(0, H / 2f, 0), new Vector3(W, H, D), mM);
+            Primitiva(PrimitiveType.Cube, corpo, new Vector3(0, 0.04f, 0), new Vector3(W + 0.06f, 0.08f, D + 0.06f), mF);
+            foreach (float fx in new[] { -0.36f, 0.36f })
+                Primitiva(PrimitiveType.Cube, corpo, new Vector3(fx, H / 2f, 0), new Vector3(0.09f, H + 0.02f, D + 0.04f), mF);
+            // tampa (pivô na dobradiça de trás)
+            var tampa = new GameObject("Tampa").transform; tampa.SetParent(corpo, false); tampa.localPosition = new Vector3(0, H, -D / 2f);
+            var t1 = Primitiva(PrimitiveType.Cylinder, tampa, new Vector3(0, 0, D / 2f), new Vector3(D, W / 2f, D), mM);
+            t1.transform.localRotation = Quaternion.Euler(0, 0, 90);
+            foreach (float fx in new[] { -0.36f, 0.36f })
+            {
+                var f = Primitiva(PrimitiveType.Cylinder, tampa, new Vector3(fx, 0, D / 2f), new Vector3(D + 0.04f, 0.045f, D + 0.04f), mF);
+                f.transform.localRotation = Quaternion.Euler(0, 0, 90);
+            }
+            // fechadura
+            Primitiva(PrimitiveType.Cube, corpo, new Vector3(0, H - 0.04f, D / 2f + 0.03f), new Vector3(0.16f, 0.2f, 0.06f), mE);
+            if (tipo == Heroi.Bau.Tipo.Esplendido)
+                Primitiva(PrimitiveType.Sphere, tampa, new Vector3(0, D / 2f, D / 2f), new Vector3(0.16f, 0.16f, 0.16f), mE);
+            foreach (var c in raiz.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
+            var col = raiz.AddComponent<BoxCollider>(); col.center = new Vector3(0, 0.45f * esc, 0); col.size = new Vector3(W, 0.9f, D) * esc;
+            var b = raiz.AddComponent<Heroi.Bau>(); b.tipo = tipo; b.tampa = tampa;
+            if (tipo == Heroi.Bau.Tipo.Esplendido)
+            {
+                var lg = new GameObject("Luz"); lg.transform.SetParent(raiz.transform, false); lg.transform.localPosition = new Vector3(0, 1.6f, 0);
+                var l = lg.AddComponent<Light>(); l.type = LightType.Point; l.color = new Color(1f, 0.82f, 0.45f); l.range = 7f; l.intensity = 3f; l.shadows = LightShadows.None;
+                b.luz = l;
+            }
+            var rs = raiz.GetComponentsInChildren<Renderer>();
+            var lod = raiz.AddComponent<LODGroup>(); lod.SetLODs(new[] { new LOD(0.006f, rs) });
+            string pasta = GERADO + "/Baus";
+            if (!AssetDatabase.IsValidFolder(pasta)) AssetDatabase.CreateFolder(GERADO, "Baus");
+            var pf = PrefabUtility.SaveAsPrefabAsset(raiz, $"{pasta}/{nome}.prefab");
+            Object.DestroyImmediate(raiz);
+            return pf;
+        }
+    }
+}

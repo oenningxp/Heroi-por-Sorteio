@@ -29,6 +29,7 @@ namespace Heroi
             public List<string> estatuas = new();
             public List<Missao> missoes = new();
             public bool magiaUsada;
+            public List<string> mochila = new();
         }
 
         public static Progresso Atual { get; private set; }
@@ -54,6 +55,7 @@ namespace Heroi
             Atual = this;
             Etapa = 0; Pocoes = 0; Flags.Clear(); Estatuas.Clear(); Missoes.Clear();
             ObjetivoTexto = ""; ObjetivoPos = null;
+            Mochila.Limpar();
             Carregar();
         }
 
@@ -73,6 +75,7 @@ namespace Heroi
                 if (d.temPos) _posCarregada = d.pos;
                 _vidaCarregada = d.vida;
                 if (d.magiaUsada) Flags.Add("_magia_usada");
+                Mochila.Carregar(d.mochila);
                 _carregou = true;
             }
             catch (System.Exception e) { Debug.LogWarning("[Heroi] Save com problema, começando do zero: " + e.Message); }
@@ -176,6 +179,7 @@ namespace Heroi
                 etapa = Etapa, moedas = Jogo.Moedas, xp = Jogo.Xp, nivel = Jogo.Nivel, pocoes = Pocoes,
                 flags = new List<string>(Flags), estatuas = new List<string>(Estatuas), missoes = new List<Missao>(Missoes),
                 magiaUsada = Grupo.Atual && Grupo.Atual.magia == Grupo.Magia.Usada,
+                mochila = Mochila.Serializar(),
             };
             var dario = Dario.Atual;
             if (dario && !Terreno.EhInterior(dario.transform.position)) { d.pos = dario.transform.position + Vector3.up * 0.2f; d.temPos = true; d.vida = Troca.VidaDoDario(); }

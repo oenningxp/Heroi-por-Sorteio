@@ -69,6 +69,7 @@ namespace Heroi.Editor
             for (int i = 0; i < TIPOS.Length && i < bestiario.Length; i++) pf[TIPOS[i].id] = bestiario[i];
             Ninhos(mundo.transform, pf);
             Reinos(mundo.transform, pf);
+            Tesouros(mundo.transform, pf);
             CriarNavMesh(mundo, chao);
             var grupo = CriarGrupo(dario);
             EspelhoNaPraca(mundo.transform);
@@ -86,7 +87,7 @@ namespace Heroi.Editor
             var pastaC = GERADO + "/Combinado";
             if (AssetDatabase.IsValidFolder(pastaC)) AssetDatabase.DeleteAsset(pastaC);
             foreach (Transform filho in mundo.transform)
-                if (filho.name != "Moradores" && filho.name != "Estatuas" && filho.name != "Limites" && filho.name != "Floresta" && filho.name != "Salas")
+                if (filho.name != "Moradores" && filho.name != "Estatuas" && filho.name != "Limites" && filho.name != "Floresta" && filho.name != "Salas" && filho.name != "Tesouros")
                     Combinar(filho, 50f, "Colina", "Barreira", "Fogueira", "Agua", "Estatua", "Placa", "Povo", "Lojista", "Estalajadeiro", "Fila");
             EditorSceneManager.SaveScene(cena, CENA);
             var lista = EditorBuildSettings.scenes.Where(s => s.path != CENA).ToList();
