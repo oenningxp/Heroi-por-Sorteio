@@ -378,7 +378,7 @@ namespace Heroi
                 }
                 return;
             }
-            qtd *= fatorDanoRecebido * Habilidades.FatorDanoRecebido;
+            qtd *= fatorDanoRecebido * Habilidades.FatorDanoRecebido * Equipamento.FatorDefesa(Troca.Ativo);
             Troca.GanharEnergia(Troca.Ativo, qtd * 0.4f);
             vida = Mathf.Max(0f, vida - qtd);
             _tSemLutar = 0f;

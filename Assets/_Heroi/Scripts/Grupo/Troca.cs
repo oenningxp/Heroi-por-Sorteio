@@ -119,7 +119,7 @@ namespace Heroi
         {
             if (q == Quem.Lira) return;   // a suprema da Lira é o Cataclisma: 1 vez por dia, não usa energia
             var f = Fichas[(int)q];
-            f.energia = Mathf.Min(100f, f.energia + qtd);
+            f.energia = Mathf.Min(100f, f.energia + qtd * Equipamento.MultEnergia(q));
         }
 
         // ------------------------------------------------------------ laço

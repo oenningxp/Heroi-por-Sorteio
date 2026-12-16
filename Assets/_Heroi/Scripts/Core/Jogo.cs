@@ -41,6 +41,11 @@ namespace Heroi
             {
                 if (Pausado) FecharMenu(); else AbrirMenu(null);
             }
+            // M abre o mapa (e fecha, se ele já estiver aberto)
+            else if (Controles.Mapa.WasPressedThisFrame() && !EmDialogo && !EmCena)
+            {
+                if (Pausado && Hud.Atual && Hud.Atual.AbaAtual == "Mapa") FecharMenu(); else AbrirMenu("Mapa");
+            }
             var tec = UnityEngine.InputSystem.Keyboard.current;
             var mouse = UnityEngine.InputSystem.Mouse.current;
             // segurar Alt solta o mouse (para clicar nos ícones da tela), igual Genshin
@@ -75,6 +80,7 @@ namespace Heroi
             Time.timeScale = 1f;
             Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
             Hud.Atual?.MostrarMenu(false);
+            Equipamento.ForjaAberta = false;
         }
 
         /// <summary>Um inimigo viu o herói: segura a música de luta por alguns segundos.</summary>

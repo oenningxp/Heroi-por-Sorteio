@@ -152,7 +152,7 @@ namespace Heroi
         public void ReceberDano(float qtd, Transform origem)
         {
             if (papel != Papel.Tanque) return;
-            float real = qtd * (Roncando > 0f ? fatorRonco : 0.6f);
+            float real = qtd * (Roncando > 0f ? fatorRonco : 0.6f) * Equipamento.FatorDefesa(quem);
             vida = Mathf.Max(vida - real, 1f);
             Hud.Atual?.Numero(transform.position + Vector3.up * 2f, "-" + Mathf.CeilToInt(real), new Color(1f, 0.6f, 0.4f), false);
             Troca.GanharEnergia(quem, qtd * 0.5f);

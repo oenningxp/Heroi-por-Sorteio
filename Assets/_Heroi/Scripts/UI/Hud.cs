@@ -22,6 +22,8 @@ namespace Heroi
         [Header("Minimapa")]
         public RenderTexture texturaMapa;
         public Camera cameraMapa;
+        [Header("Mapa do mundo")]
+        public Texture2D mapaMundo;
         [Header("Missão")]
         public string missaoTitulo = "Javalis no campo";
         public string missaoTexto = "Derrote os javalis que estão comendo a plantação";
@@ -437,12 +439,12 @@ namespace Heroi
             var corpo = new VisualElement(); corpo.style.flexDirection = FlexDirection.Row; corpo.style.flexGrow = 1;
             corpo.style.paddingLeft = 105; corpo.style.paddingTop = 60; corpo.style.paddingRight = 84;
             var abas = new VisualElement(); abas.style.width = 390;
-            string[] nomes = { "Grupo", "Habilidades", "Itens", "Mapa", "Missões", "Opções" };
+            string[] nomes = { "Grupo", "Habilidades", "Equipamento", "Itens", "Mapa", "Missões", "Opções" };
             _paineis = new VisualElement(); _paineis.style.flexGrow = 1;
             for (int i = 0; i < nomes.Length; i++)
             {
                 string nome = nomes[i];
-                var a = new VisualElement(); Linha(a, 21); a.style.marginBottom = 39;
+                var a = new VisualElement(); Linha(a, 21); a.style.marginBottom = 30;
                 var marca = new Icone(Icone.Tipo.Losango, 12, Creme) { cheio = true };
                 a.Add(marca);
                 var t = Rotulo(a, nome, 33, new Color(0.95f, 0.93f, 0.86f), cinzel, true);
@@ -463,7 +465,8 @@ namespace Heroi
             _painel["Grupo"] = cartoes;
             _painel["Habilidades"] = new VisualElement();
             _painel["Itens"] = new VisualElement();
-            _painel["Mapa"] = EmBreve("Mapa", "O mapa grande chega numa próxima fase. Use o minimapa no canto.");
+            _painel["Equipamento"] = new VisualElement();
+            _painel["Mapa"] = PainelMapa();
             _painel["Missões"] = new VisualElement();
             _painel["Opções"] = PainelOpcoes();
             foreach (var p in _painel.Values) { p.style.display = DisplayStyle.None; _paineis.Add(p); }
@@ -501,6 +504,7 @@ namespace Heroi
         readonly Dictionary<string, (Label texto, Icone marca)> _abas = new();
         VisualElement _paineis;
         string _abaAtual = "";
+        public string AbaAtual => _menu != null && _menu.style.display == DisplayStyle.Flex ? _abaAtual : "";
 
         public void MostrarMenu(bool sim, string aba = null)
         {
@@ -516,6 +520,8 @@ namespace Heroi
             if (nome == "Missões") PreencherMissoes();
             if (nome == "Itens") PreencherItens();
             if (nome == "Habilidades") PreencherHabilidades();
+            if (nome == "Mapa") PreencherMapa(true);
+            if (nome == "Equipamento") PreencherEquipamento();
             foreach (var kv in _painel) kv.Value.style.display = kv.Key == nome ? DisplayStyle.Flex : DisplayStyle.None;
             foreach (var kv in _abas)
             {
@@ -893,6 +899,7 @@ namespace Heroi
             c.Add(corpo);
         }
 
+        float _tExplorar;
         readonly List<VisualElement> _bausMapa = new();
         float _tBausMapa;
 
@@ -926,6 +933,258 @@ namespace Heroi
                 }
             }
             for (int i = n; i < _bausMapa.Count; i++) _bausMapa[i].style.display = DisplayStyle.None;
+        }
+
+
+
+        // ------------------------------------------------------------------ aba Equipamento (forja nas lojas)
+
+        void PreencherEquipamento()
+        {
+            var p = _painel["Equipamento"]; p.Clear(); p.style.flexGrow = 1;
+            var topo = new VisualElement(); Linha(topo, 18); topo.style.marginBottom = 16;
+            var t = Rotulo(topo, "Equipamento", 40, Color.white, cinzel, true); Sombra(t);
+            bool forja = Equipamento.ForjaAberta;
+            var aviso = Rotulo(topo, forja ? "Forja aberta: escolha o que melhorar" : "Para melhorar, fale com o lojista de qualquer vila (Forja)", 19, forja ? new Color(0.24f, 0.18f, 0.1f) : new Color(0.95f, 0.93f, 0.86f), nunito, true);
+            if (forja) { aviso.style.backgroundColor = OuroClaro; aviso.style.paddingLeft = 14; aviso.style.paddingRight = 14; aviso.style.paddingTop = 4; aviso.style.paddingBottom = 4; Redondo(aviso, 14); }
+            else Sombra(aviso);
+            p.Add(topo);
+            var cols = new VisualElement(); cols.style.flexDirection = FlexDirection.Row; cols.style.flexGrow = 1;
+            var fotos = new[] { retratoDario, retratoCelestina, retratoLira, retratoHilda };
+            var ci = new System.Globalization.CultureInfo("pt-BR");
+            for (int i = 0; i < 4; i++)
+            {
+                var q = (Quem)i;
+                var c = new VisualElement();
+                c.style.flexGrow = 1; c.style.flexBasis = 0; c.style.marginRight = 21; Redondo(c, 24);
+                c.style.backgroundColor = Creme; c.style.paddingLeft = 18; c.style.paddingRight = 18; c.style.paddingTop = 14; c.style.paddingBottom = 14;
+                if (!Troca.NoGrupo(q)) c.style.opacity = 0.45f;
+                var cab = new VisualElement(); Linha(cab, 12);
+                cab.Add(Retrato(fotos[i], 58, Troca.CorDe(q)));
+                Rotulo(cab, Troca.NOMES[i], 30, Ardosia, cinzel, true);
+                c.Add(cab);
+                foreach (Equipamento.Slot sl in System.Enum.GetValues(typeof(Equipamento.Slot)))
+                {
+                    int n = Equipamento.Nivel(q, sl);
+                    var bloco = new VisualElement(); bloco.style.marginTop = 14;
+                    var l = new VisualElement(); Linha(l, 8);
+                    var tipo = Rotulo(l, sl == Equipamento.Slot.Arma ? "Arma" : sl == Equipamento.Slot.Armadura ? "Armadura" : "Amuleto", 13, Color.white, nunito, true);
+                    tipo.style.backgroundColor = sl == Equipamento.Slot.Arma ? new Color(0.62f, 0.3f, 0.25f) : sl == Equipamento.Slot.Armadura ? new Color(0.3f, 0.42f, 0.6f) : new Color(0.5f, 0.32f, 0.62f);
+                    tipo.style.paddingLeft = 8; tipo.style.paddingRight = 8; tipo.style.paddingTop = 2; tipo.style.paddingBottom = 2; Redondo(tipo, 10);
+                    var nm = Rotulo(l, $"{Equipamento.Nome(q, sl)} +{n}", 18, Ardosia, nunito, true); nm.style.flexShrink = 1; nm.style.whiteSpace = WhiteSpace.Normal;
+                    bloco.Add(l);
+                    var ef = Rotulo(bloco, n > 0 ? Equipamento.Efeito(sl, n) : "Sem bônus ainda", 15, new Color(0.35f, 0.5f, 0.35f), nunito, true); ef.style.marginTop = 3;
+                    if (n < Equipamento.MAX)
+                    {
+                        var custo = Equipamento.Custo(sl, n + 1); int moedas = Equipamento.Moedas(n + 1);
+                        bool pode = Mochila.TemTudo(custo) && Jogo.Moedas >= moedas;
+                        var cm = Rotulo(bloco, $"Próximo (+{n + 1}: {Equipamento.Efeito(sl, n + 1)}): {moedas.ToString("#,0", ci)} moedas · {Mochila.Texto(custo)}", 13, pode ? new Color(0.3f, 0.45f, 0.3f) : new Color(0.65f, 0.35f, 0.3f), nunito, true);
+                        cm.style.whiteSpace = WhiteSpace.Normal; cm.style.marginTop = 3;
+                        if (forja)
+                        {
+                            var b = Rotulo(bloco, $"Forjar +{n + 1}", 15, Color.white, nunito, true);
+                            b.style.alignSelf = Align.FlexStart; b.style.marginTop = 6; b.style.paddingLeft = 12; b.style.paddingRight = 12; b.style.paddingTop = 3; b.style.paddingBottom = 3; Redondo(b, 12);
+                            b.style.backgroundColor = pode ? new Color(0.36f, 0.6f, 0.3f) : new Color(0.55f, 0.55f, 0.6f);
+                            var qq = q; var ss = sl;
+                            Clicavel(b, () => { Equipamento.Forjar(qq, ss); PreencherEquipamento(); });
+                        }
+                    }
+                    else Rotulo(bloco, "No máximo!", 14, new Color(0.75f, 0.55f, 0.15f), nunito, true);
+                    c.Add(bloco);
+                }
+                cols.Add(c);
+            }
+            p.Add(cols);
+        }
+
+        // ------------------------------------------------------------------ aba Mapa (mapa ilustrado com névoa)
+
+        VisualElement _mapaJanela, _mapaFolha, _mapaNevoa, _mapaMarcas;
+        Label _mapaInfo, _mapaDica;
+        float _mapaZoom = 1.6f;
+        Vector2 _mapaPos;                // canto de cima à esquerda da folha dentro da janela
+        bool _mapaArrastando, _mapaMoveu;
+        Vector2 _mapaArrIni, _mapaPosIni;
+        Estatua _mapaEscolhida;
+        bool _mapaCentralizar;
+
+        static Vector2 MapaUV(Vector3 p) => new((Terreno.X1 - p.x) / (Terreno.X1 - Terreno.X0), (p.z - Terreno.Z0) / (Terreno.Z1 - Terreno.Z0));
+
+        VisualElement PainelMapa()
+        {
+            var c = new VisualElement(); c.style.flexGrow = 1; c.style.flexDirection = FlexDirection.Row; c.style.paddingBottom = 30;
+            var jan = new VisualElement(); jan.style.flexGrow = 1; jan.style.overflow = Overflow.Hidden;
+            Redondo(jan, 24); Borda(jan, 4, Ouro); jan.style.backgroundColor = new Color(0.84f, 0.79f, 0.68f);
+            jan.pickingMode = PickingMode.Position;
+            var folha = new VisualElement(); folha.style.position = Position.Absolute; folha.pickingMode = PickingMode.Ignore;
+            if (mapaMundo) folha.style.backgroundImage = new StyleBackground(mapaMundo);
+            var nevoa = new VisualElement(); nevoa.style.position = Position.Absolute; nevoa.style.left = 0; nevoa.style.top = 0; nevoa.style.right = 0; nevoa.style.bottom = 0; nevoa.pickingMode = PickingMode.Ignore;
+            var marcas = new VisualElement(); marcas.style.position = Position.Absolute; marcas.style.left = 0; marcas.style.top = 0; marcas.style.right = 0; marcas.style.bottom = 0; marcas.pickingMode = PickingMode.Ignore;
+            folha.Add(nevoa); folha.Add(marcas); jan.Add(folha);
+            _mapaJanela = jan; _mapaFolha = folha; _mapaNevoa = nevoa; _mapaMarcas = marcas;
+            jan.RegisterCallback<GeometryChangedEvent>(_ => AjustarMapa());
+            jan.RegisterCallback<WheelEvent>(ev =>
+            {
+                float velho = _mapaZoom;
+                _mapaZoom = Mathf.Clamp(_mapaZoom * (ev.delta.y > 0 ? 0.85f : 1.18f), 1f, 5f);
+                Vector2 cur = ev.localMousePosition;
+                _mapaPos = cur - (cur - _mapaPos) * (_mapaZoom / velho);
+                AjustarMapa(); ev.StopPropagation();
+            });
+            jan.RegisterCallback<PointerDownEvent>(ev =>
+            {
+                if (ev.button != 0) return;
+                _mapaArrastando = true; _mapaMoveu = false; _mapaArrIni = ev.localPosition; _mapaPosIni = _mapaPos;
+                jan.CapturePointer(ev.pointerId);
+            });
+            jan.RegisterCallback<PointerMoveEvent>(ev =>
+            {
+                if (!_mapaArrastando) return;
+                Vector2 d = (Vector2)ev.localPosition - _mapaArrIni;
+                if (d.sqrMagnitude > 25f) _mapaMoveu = true;
+                if (_mapaMoveu) { _mapaPos = _mapaPosIni + d; AjustarMapa(); }
+            });
+            jan.RegisterCallback<PointerUpEvent>(ev => { _mapaArrastando = false; if (jan.HasPointerCapture(ev.pointerId)) jan.ReleasePointer(ev.pointerId); });
+            c.Add(jan);
+
+            // coluna da direita: informação e legenda
+            var lado = new VisualElement(); lado.style.width = 330; lado.style.marginLeft = 22;
+            var t = Rotulo(lado, "Mapa do Reino", 36, Color.white, cinzel, true); Sombra(t);
+            _mapaInfo = Rotulo(lado, "", 19, Creme, nunito, true); Sombra(_mapaInfo); _mapaInfo.style.whiteSpace = WhiteSpace.Normal; _mapaInfo.style.marginTop = 8;
+            var leg = new VisualElement(); leg.style.marginTop = 18; leg.style.backgroundColor = new Color(0.08f, 0.1f, 0.16f, 0.5f); Redondo(leg, 18);
+            leg.style.paddingLeft = 16; leg.style.paddingRight = 16; leg.style.paddingTop = 12; leg.style.paddingBottom = 12;
+            void L(VisualElement ic, string txt)
+            {
+                var l = new VisualElement(); Linha(l, 12); l.style.marginBottom = 8;
+                var caixa = new VisualElement(); caixa.style.width = 30; caixa.style.alignItems = Align.Center; caixa.Add(ic); l.Add(caixa);
+                var r = Rotulo(l, txt, 17, Creme, nunito, true); Sombra(r); leg.Add(l);
+            }
+            L(new Icone(Icone.Tipo.Seta, 24, new Color(0.22f, 0.71f, 0.95f)), "Você");
+            L(new Icone(Icone.Tipo.Estrela, 24, new Color(1f, 0.86f, 0.4f)), "Objetivo da história");
+            L(new Icone(Icone.Tipo.Missoes, 22, new Color(1f, 0.6f, 0.3f)), "Missão secundária");
+            L(new Icone(Icone.Tipo.Losango, 20, new Color(0.45f, 0.85f, 1f)) { cheio = true }, "Estátua ativa (clique para viajar)");
+            L(new Icone(Icone.Tipo.Losango, 20, new Color(0.6f, 0.6f, 0.65f)), "Estátua ainda apagada");
+            var q = new VisualElement(); q.style.width = 12; q.style.height = 10; Redondo(q, 2); Borda(q, 2, Ardosia); q.style.backgroundColor = new Color(0.85f, 0.72f, 0.45f);
+            L(q, "Baú já aberto");
+            lado.Add(leg);
+            _mapaDica = Rotulo(lado, "Roda do mouse: zoom  ·  arraste para mover  ·  M abre e fecha", 15, new Color(0.95f, 0.93f, 0.86f, 0.85f), nunito, false);
+            _mapaDica.style.whiteSpace = WhiteSpace.Normal; _mapaDica.style.marginTop = 14; Sombra(_mapaDica);
+            var centro = Rotulo(lado, "Centralizar em mim", 17, Color.white, nunito, true);
+            centro.style.alignSelf = Align.FlexStart; centro.style.marginTop = 14; centro.style.paddingLeft = 16; centro.style.paddingRight = 16; centro.style.paddingTop = 5; centro.style.paddingBottom = 5;
+            Redondo(centro, 14); centro.style.backgroundColor = new Color(0.3f, 0.45f, 0.62f);
+            Clicavel(centro, () => { Som.Tocar("clique", 0.5f); _mapaCentralizar = true; AjustarMapa(); });
+            c.Add(lado);
+            return c;
+        }
+
+        void AjustarMapa()
+        {
+            if (_mapaJanela == null || _mapaFolha == null) return;
+            float jw = _mapaJanela.resolvedStyle.width, jh = _mapaJanela.resolvedStyle.height;
+            if (float.IsNaN(jw) || jw < 10f) return;
+            if (_mapaCentralizar)
+            {
+                _mapaCentralizar = false;
+                var dc = Dario.Atual;
+                Vector3 alvo = dc && !Terreno.EhInterior(dc.transform.position) ? dc.transform.position : Terreno.PRACA;
+                float aspc = mapaMundo ? mapaMundo.width / (float)mapaMundo.height : 0.9f;
+                float bhc = jh, bwc = bhc * aspc; if (bwc < jw) { bwc = jw; bhc = bwc / aspc; }
+                var uvc = MapaUV(alvo);
+                _mapaPos = new Vector2(jw / 2f - uvc.x * bwc * _mapaZoom, jh / 2f - uvc.y * bhc * _mapaZoom);
+            }
+            float asp = mapaMundo ? mapaMundo.width / (float)mapaMundo.height : (Terreno.X1 - Terreno.X0) / (Terreno.Z1 - Terreno.Z0);
+            float bh = jh, bw = bh * asp;
+            if (bw < jw) { bw = jw; bh = bw / asp; }
+            float w = bw * _mapaZoom, h = bh * _mapaZoom;
+            // a folha sempre cobre a janela
+            _mapaPos.x = Mathf.Clamp(_mapaPos.x, jw - w, 0f); _mapaPos.y = Mathf.Clamp(_mapaPos.y, jh - h, 0f);
+            _mapaFolha.style.width = w; _mapaFolha.style.height = h;
+            _mapaFolha.style.left = _mapaPos.x; _mapaFolha.style.top = _mapaPos.y;
+            // ícones e nomes não crescem tanto com o zoom
+            float k = Mathf.Lerp(1f, 1.35f, (_mapaZoom - 1f) / 4f);
+            foreach (var e in _mapaMarcas.Children()) if (e.userData is float tam) { e.style.width = tam * k; e.style.height = tam * k; }
+        }
+
+        VisualElement MarcaMapa(Vector3 mundo, VisualElement e, float tam)
+        {
+            var uv = MapaUV(mundo);
+            e.style.position = Position.Absolute;
+            e.style.left = Length.Percent(uv.x * 100f); e.style.top = Length.Percent(uv.y * 100f);
+            e.style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
+            if (tam > 0f) { e.userData = tam; e.style.width = tam; e.style.height = tam; }
+            _mapaMarcas.Add(e);
+            return e;
+        }
+
+        void PreencherMapa(bool centralizar)
+        {
+            if (_mapaMarcas == null) return;
+            _mapaMarcas.Clear();
+            _mapaEscolhida = null;
+            _mapaNevoa.style.backgroundImage = new StyleBackground(Exploracao.Textura());
+            // nomes dos reinos (só os já vistos)
+            foreach (var r in Terreno.REGIOES)
+            {
+                bool visto = Exploracao.Vista(r.centro);
+                var l = new Label(visto ? r.nome : "???"); l.pickingMode = PickingMode.Ignore;
+                Fonte(l, cinzel); l.style.fontSize = 22; l.style.color = new Color(0.25f, 0.18f, 0.12f);
+                l.style.unityTextOutlineColor = new Color(1f, 0.96f, 0.86f, 0.9f); l.style.unityTextOutlineWidth = 1.4f;
+                l.style.unityFontStyleAndWeight = FontStyle.Bold;
+                MarcaMapa(r.centro + new Vector3(0, 0, -r.raio - 30f), l, 0f);
+            }
+            // baús já abertos
+            foreach (var b in Bau.Todos)
+            {
+                if (!b.Aberto) continue;
+                var q = new VisualElement(); q.pickingMode = PickingMode.Ignore; Redondo(q, 2); Borda(q, 1.5f, Ardosia);
+                q.style.backgroundColor = b.tipo == Bau.Tipo.Esplendido ? new Color(1f, 0.8f, 0.3f) : new Color(0.85f, 0.72f, 0.45f);
+                MarcaMapa(b.transform.position, q, 9f);
+            }
+            // missões secundárias com lugar
+            foreach (var m in Progresso.Missoes)
+            {
+                if (m.feita || !m.temAlvo || m.principal || Terreno.EhInterior(m.alvo)) continue;
+                var ic = new Icone(Icone.Tipo.Missoes, 24, new Color(1f, 0.6f, 0.3f)); ic.tooltip = m.titulo;
+                MarcaMapa(m.alvo, SombraIcone(ic), 26f).pickingMode = PickingMode.Position;
+            }
+            // estátuas de viagem
+            int ativas = 0;
+            foreach (var e in Estatua.Todas)
+            {
+                bool ativa = Progresso.Estatuas.Contains(e.id);
+                if (ativa) ativas++;
+                if (!ativa && !Exploracao.Vista(e.transform.position)) continue;
+                var ic = new Icone(Icone.Tipo.Losango, 22, ativa ? new Color(0.45f, 0.85f, 1f) : new Color(0.55f, 0.55f, 0.6f)) { cheio = ativa };
+                var el = MarcaMapa(e.transform.position, SombraIcone(ic), 26f);
+                el.tooltip = e.nome;
+                if (ativa)
+                {
+                    var alvo = e;
+                    Clicavel(el, () =>
+                    {
+                        if (_mapaMoveu) return;
+                        Som.Tocar("clique", 0.6f);
+                        if (_mapaEscolhida == alvo) { _mapaEscolhida = null; Jogo.FecharMenu(); alvo.ViajarAqui(); return; }
+                        _mapaEscolhida = alvo;
+                        _mapaInfo.text = $"Viajar para {alvo.nome}? Clique na estátua de novo para ir.";
+                    });
+                }
+            }
+            // objetivo
+            if (Progresso.ObjetivoPos.HasValue && !Terreno.EhInterior(Progresso.ObjetivoPos.Value))
+                MarcaMapa(Progresso.ObjetivoPos.Value, SombraIcone(new Icone(Icone.Tipo.Estrela, 30, new Color(1f, 0.86f, 0.4f))), 32f);
+            // você
+            var d = Dario.Atual;
+            if (d && !Terreno.EhInterior(d.transform.position))
+            {
+                var seta = SombraIcone(new Icone(Icone.Tipo.Seta, 30, new Color(0.22f, 0.71f, 0.95f)));
+                MarcaMapa(d.transform.position, seta, 30f);
+                seta.style.rotate = new Rotate(new Angle(d.modelo.eulerAngles.y + 180f, AngleUnit.Degree));
+            }
+            int abertos = 0; foreach (var b in Bau.Todos) if (b.Aberto) abertos++;
+            _mapaInfo.text = $"{Exploracao.Porcentagem:0}% do reino explorado\n{ativas}/{Estatua.Todas.Count} estátuas de viagem ativas\n{abertos}/{Bau.Todos.Count} baús abertos";
+            if (centralizar) { _mapaZoom = 2.2f; _mapaCentralizar = true; }
+            AjustarMapa();
         }
 
         public void MostrarLugar(string nome) { _lugarT.text = nome; _tLugar = 4f; }
@@ -985,6 +1244,9 @@ namespace Heroi
             }
             if (cameraMapa) cameraMapa.enabled = Time.frameCount % 3 == 0;
             AtualizarBausMapa(d);
+            if (_mapaCentralizar && _abaAtual == "Mapa") AjustarMapa();
+            _tExplorar -= dt;
+            if (_tExplorar <= 0f && d) { _tExplorar = 0.5f; Exploracao.Marcar(d.transform.position); }
             var tec = UnityEngine.InputSystem.Keyboard.current;
             if (tec != null && tec.f3Key.wasPressedThisFrame) { _mostrarFps = !_mostrarFps; _fps.style.display = _mostrarFps ? DisplayStyle.Flex : DisplayStyle.None; }
             _fpsAcum += dt; _fpsQuadros++;

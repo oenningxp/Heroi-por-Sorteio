@@ -80,6 +80,13 @@ namespace Heroi
             });
         }
 
+        /// <summary>Viagem rápida até esta estátua (usada pelo mapa).</summary>
+        public void ViajarAqui()
+        {
+            if (Jogo.EmCena) return;
+            StartCoroutine(Ir(transform.position + transform.forward * 3f, transform.eulerAngles.y));
+        }
+
         System.Collections.IEnumerator Depois(int ini) { yield return null; yield return null; Pagina(ini); }
 
         System.Collections.IEnumerator Ir(Vector3 p, float yaw)

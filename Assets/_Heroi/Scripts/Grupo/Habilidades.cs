@@ -164,7 +164,7 @@ namespace Heroi
                 Quem.Hilda => 9f,
                 _ => ClasseEquipada switch { "arqueiro" => 7f, "mago" => 10f, "clerigo" => 14f, "guardiao" => 15f, _ => 8f },
             };
-            return b * (1f - 0.13f * (NivelE(q) - 1));
+            return b * (1f - 0.13f * (NivelE(q) - 1)) * Equipamento.FatorRecarga(q);
         }
 
         /// <summary>0 = acabou de usar, 1 = pronta.</summary>
@@ -182,7 +182,7 @@ namespace Heroi
         // modificadores temporários do corpo do jogador (Muralha, Milagre, Ronco sonâmbulo)
         static float _protecaoAte, _protecaoFator = 1f;
         public static float FatorDanoRecebido => Time.time < _protecaoAte ? _protecaoFator : 1f;
-        public static float BonusDano => 1f;
+        public static float BonusDano => Equipamento.MultDano(Troca.Ativo);
 
         static void Proteger(float segundos, float fator)
         {
@@ -272,10 +272,11 @@ namespace Heroi
             if (a == null || !a.Vivo) return;
             Vector3 dir = a.transform.position - origem; dir.y = 0;
             dir = dir.sqrMagnitude > 0.01f ? dir.normalized : Vector3.forward;
-            a.ReceberDano(dano * (critico ? 1.8f : 1f), critico, dir * empurrao, pesado);
+            a.ReceberDano(dano * (critico ? 1.8f : 1f) * Equipamento.MultDano(_atacante), critico, dir * empurrao, pesado);
             Efeitos.Faisca(a.transform.position + Vector3.up * a.AlturaMira, critico);
         }
 
+        static Quem _atacante;   // quem está usando a habilidade agora (para o bônus da arma)
         static float DanoBase => 1f + 0.08f * (Jogo.Nivel - 4);
 
         static void AnimIA(Transform corpo, string estado, float vel = 1f, float voltar = 1f)
@@ -330,6 +331,7 @@ namespace Heroi
         IEnumerator ExecutarE(Quem q, bool jogador, Transform corpo)
         {
             int nv = NivelE(q);
+            _atacante = q;
             float k = 1f + 0.3f * (nv - 1);
             var d = Dario.Atual;
             switch (q)
@@ -456,6 +458,7 @@ namespace Heroi
         IEnumerator ExecutarQ(Quem q, bool jogador, Transform corpo)
         {
             int nv = NivelQ(q);
+            _atacante = q;
             var d = Dario.Atual;
             Hud.Atual?.Clarao(Troca.CorDe(q), 0.35f);
             switch (q)

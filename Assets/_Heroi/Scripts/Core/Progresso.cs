@@ -30,6 +30,7 @@ namespace Heroi
             public List<Missao> missoes = new();
             public bool magiaUsada;
             public List<string> mochila = new();
+            public string explorado = "";
         }
 
         public static Progresso Atual { get; private set; }
@@ -49,6 +50,7 @@ namespace Heroi
         bool _carregou;
         Vector3? _posCarregada;
         float _vidaCarregada = -1f;
+        bool _nevoaAntiga;
 
         void Awake()
         {
@@ -56,6 +58,7 @@ namespace Heroi
             Etapa = 0; Pocoes = 0; Flags.Clear(); Estatuas.Clear(); Missoes.Clear();
             ObjetivoTexto = ""; ObjetivoPos = null;
             Mochila.Limpar();
+            Exploracao.Limpar();
             Carregar();
         }
 
@@ -76,6 +79,14 @@ namespace Heroi
                 _vidaCarregada = d.vida;
                 if (d.magiaUsada) Flags.Add("_magia_usada");
                 Mochila.Carregar(d.mochila);
+                Exploracao.Carregar(d.explorado);
+                // save antigo sem névoa: descobre o que já foi visitado (estátuas ativas e onde ele está)
+                if (Exploracao.Descobertas == 0)
+                {
+                    _nevoaAntiga = true;
+                    if (d.temPos) Exploracao.Marcar(d.pos, 200f);
+                    Exploracao.Marcar(Vector3.zero, 220f);
+                }
                 _carregou = true;
             }
             catch (System.Exception e) { Debug.LogWarning("[Heroi] Save com problema, começando do zero: " + e.Message); }
@@ -93,6 +104,7 @@ namespace Heroi
                 if (_carregou && _posCarregada.HasValue && Etapa > 0) dario.Teleportar(_posCarregada.Value);
             }
             Jogo.GanharMoedas(0);
+            if (_nevoaAntiga) foreach (var e in Estatua.Todas) if (Estatuas.Contains(e.id)) Exploracao.Marcar(e.transform.position, 220f);
             Mudou?.Invoke();
         }
 
@@ -180,6 +192,7 @@ namespace Heroi
                 flags = new List<string>(Flags), estatuas = new List<string>(Estatuas), missoes = new List<Missao>(Missoes),
                 magiaUsada = Grupo.Atual && Grupo.Atual.magia == Grupo.Magia.Usada,
                 mochila = Mochila.Serializar(),
+                explorado = Exploracao.Serializar(),
             };
             var dario = Dario.Atual;
             if (dario && !Terreno.EhInterior(dario.transform.position)) { d.pos = dario.transform.position + Vector3.up * 0.2f; d.temPos = true; d.vida = Troca.VidaDoDario(); }
