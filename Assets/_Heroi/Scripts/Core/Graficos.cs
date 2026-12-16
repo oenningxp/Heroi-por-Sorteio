@@ -13,6 +13,8 @@ namespace Heroi
         public static Graficos Atual { get; private set; }
         public static readonly string[] NOMES = { "Leve", "Equilibrado", "Bonito" };
         public static int Nivel { get; private set; } = 1;
+        /// <summary>0..1: quantos figurantes nascem nas vilas (Leve tem menos).</summary>
+        public static float QualidadeGente => Nivel == 0 ? 0f : Nivel == 1 ? 0.6f : 1f;
 
         void Awake() { Atual = this; }
         void Start() { Aplicar(PlayerPrefs.GetInt("Heroi.Graficos", 1)); }

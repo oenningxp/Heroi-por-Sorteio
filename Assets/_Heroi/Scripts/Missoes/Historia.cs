@@ -94,7 +94,7 @@ namespace Heroi
 
         IEnumerator Continuar(int e)
         {
-            if (e < 4 && D && D.transform.position.x > 900f) Viajar.Levar(Terreno.INICIO + Vector3.up * 0.2f, 180f);
+            if (e < 4 && D && Terreno.EhInterior(D.transform.position)) Viajar.Levar(Terreno.INICIO + Vector3.up * 0.2f, 180f);
             switch (e)
             {
                 case 1: Objetivo1(); break;
@@ -719,7 +719,7 @@ namespace Heroi
 
         void PosCapitulo1()
         {
-            Progresso.Objetivo("Mundo livre", "Explore à vontade: bosque e lago a oeste, colinas a leste, Brumavale ao sul. Os próximos reinos chegam nas próximas atualizações.", null);
+            Progresso.Objetivo("Mundo livre", "Explore os dez reinos: estradas ligam todos eles e cada vila tem sua estátua de viagem. Converse com o povo, aceite missões e visite lojas e pousadas.", null);
             Secundarias();
         }
 

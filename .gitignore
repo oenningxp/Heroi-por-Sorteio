@@ -39,3 +39,5 @@ sysinfo.txt
 # Malhas combinadas geradas pelo montador (Heroi/Montar fatia vertical): regeneradas a cada montagem
 /Assets/_Heroi/Arte/Gerado/Combinado/
 /Assets/_Heroi/Arte/Gerado/Combinado.meta
+/Assets/_Heroi/Arte/Gerado/Chao/
+/Assets/_Heroi/Arte/Gerado/Chao.meta

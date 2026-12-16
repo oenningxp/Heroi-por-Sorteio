@@ -70,8 +70,11 @@ namespace Heroi
                 float x = b0.x + (float)rng.NextDouble() * tamBloco;
                 float z = b0.z + (float)rng.NextDouble() * tamBloco;
                 if (Bloqueado(x, z) || Terreno.SemGrama(x, z)) continue;
-                if (!chao.Raycast(new Ray(new Vector3(x, 200f, z), Vector3.down), out var hit, 400f)) continue;
-                if (hit.normal.y < 0.75f) continue;
+                // altura e inclinação direto da forma do mundo (o chão agora é feito de vários pedaços)
+                float h = Terreno.Altura(x, z);
+                float hx = Terreno.Altura(x + 0.8f, z) - h, hz = Terreno.Altura(x, z + 0.8f) - h;
+                if (hx * hx + hz * hz > 0.8f * 0.8f * 0.78f) continue;   // ~ normal.y < 0.75
+                var hit = new { point = new Vector3(x, h, z) };
                 float alt = 0.28f + (float)rng.NextDouble() * 0.32f;
                 float larg = 0.8f + (float)rng.NextDouble() * 0.6f;
                 var rot = Quaternion.Euler((float)rng.NextDouble() * 16f - 8f, (float)rng.NextDouble() * 360f, (float)rng.NextDouble() * 16f - 8f);

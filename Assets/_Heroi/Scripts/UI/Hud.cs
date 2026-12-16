@@ -736,7 +736,7 @@ namespace Heroi
         void AtualizarEstrela(Dario d)
         {
             var alvo = Progresso.ObjetivoPos;
-            bool mostra = alvo.HasValue && d && !Jogo.EmDialogo && !Jogo.Pausado && !Jogo.EmCena && d.transform.position.x < 900f;
+            bool mostra = alvo.HasValue && d && !Jogo.EmDialogo && !Jogo.Pausado && !Jogo.EmCena && !Terreno.EhInterior(d.transform.position);
             _estrela.style.display = mostra ? DisplayStyle.Flex : DisplayStyle.None;
             if (_estrelaMapa != null) _estrelaMapa.style.display = mostra ? DisplayStyle.Flex : DisplayStyle.None;
             if (!mostra || _cam == null) return;

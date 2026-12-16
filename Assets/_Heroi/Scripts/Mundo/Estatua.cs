@@ -50,30 +50,37 @@ namespace Heroi
             if (_perto == this && Controles.Interagir.WasPressedThisFrame()) Menu();
         }
 
-        void Menu()
+        void Menu() => Pagina(0);
+
+        /// <summary>Lista os destinos ativos em páginas de 3 (um por reino), com "Mais..." para a próxima.</summary>
+        void Pagina(int ini)
         {
             var destinos = Todas.FindAll(e => e != this && Progresso.Estatuas.Contains(e.id));
             if (destinos.Count == 0)
             {
-                Dialogo.Atual?.Abrir(new[] { new Fala("", "Ative outras estátuas pelo mundo para viajar entre elas.") });
+                Dialogo.Atual?.Abrir(new[] { new Fala("", "Ative as estátuas dos outros reinos para viajar entre elas (uma em cada reino).") });
                 return;
             }
-            // até 4 destinos por vez (os mais longe primeiro: viagem rápida serve pra isso)
-            destinos.Sort((a, b) => Vector3.Distance(b.transform.position, transform.position).CompareTo(Vector3.Distance(a.transform.position, transform.position)));
-            if (destinos.Count > 3) destinos = destinos.GetRange(0, 3);
+            destinos.Sort((a, b) => string.CompareOrdinal(a.nome, b.nome));
+            if (ini >= destinos.Count) ini = 0;
+            int n = Mathf.Min(3, destinos.Count - ini);
             var nomes = new List<string>();
-            foreach (var e in destinos) nomes.Add(e.nome);
-            nomes.Add("Ficar aqui");
+            for (int i = 0; i < n; i++) nomes.Add(destinos[ini + i].nome);
+            bool mais = destinos.Count > 3;
+            nomes.Add(mais ? "Mais destinos..." : "Ficar aqui");
             Dialogo.Atual?.Abrir(new[] { new Fala("", "Para onde a estátua deve te levar?") }, nomes.ToArray(), i =>
             {
-                if (i < destinos.Count)
+                if (i < n)
                 {
-                    var alvo = destinos[i];
+                    var alvo = destinos[ini + i];
                     var p = alvo.transform.position + alvo.transform.forward * 3f;
                     StartCoroutine(Ir(p, alvo.transform.eulerAngles.y));
                 }
+                else if (mais) StartCoroutine(Depois(ini + 3));
             });
         }
+
+        System.Collections.IEnumerator Depois(int ini) { yield return null; yield return null; Pagina(ini); }
 
         System.Collections.IEnumerator Ir(Vector3 p, float yaw)
         {

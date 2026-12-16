@@ -27,6 +27,7 @@ Regra do projeto: só licenças livres (CC0, MIT, OFL ou equivalentes).
 | Personagens (Dario, Celestina, Lira, Hilda, Rei, figurantes) | Feitos para o jogo no VRoid Studio (pixiv) | Próprios | `Assets/_Heroi/Arte/Personagens` |
 | Fantasy Props MegaKit (versão grátis) | Quaternius | CC0 | `Assets/_Heroi/Arte/Kits/Props` |
 | Cute Animated Monsters | Quaternius | CC0 | `Assets/_Heroi/Arte/Monstros` |
+| Modelos 3D gerados no Tripo AI (24 personagens, 22 inimigos, 8 bases de figurantes com 80 variações de cor, 9 casas, poço, barraca, estátua de viagem, moinho, farol, palmeira, cacto e 3 árvores) | Gerados para o jogo no Tripo Studio (conta do Everaldo) | Próprios | `Assets/_Heroi/Arte/Tripo` |
 
 ## Músicas, sons e fontes
 
@@ -37,14 +38,3 @@ Regra do projeto: só licenças livres (CC0, MIT, OFL ou equivalentes).
 | 80 CC0 RPG SFX; RPG Sound Pack | autores no OpenGameArt | CC0 | `Assets/_Heroi/Audio/Sons` |
 | Nunito | Vernon Adams e colaboradores | OFL | `Assets/_Heroi/Arte/Fontes` |
 | Cinzel | Natanael Gama | OFL | `Assets/_Heroi/Arte/Fontes` |
-
-## Unity Asset Store (grátis, Standard Unity Asset Store EULA)
-
-Esses pacotes **não ficam no repositório** (a licença da Asset Store não deixa redistribuir os arquivos originais). Para abrir o projeto: Unity → Window → Package Manager → My Assets → Download e Import de cada um.
-
-| O quê | Autor | Uso no jogo | Pasta |
-| --- | --- | --- | --- |
-| Magic Effects FREE | Hovl Studio | acerto, crítico, poeira, cura, círculo da Lira, Cataclisma, carimbo do chefe (convertidos para URP pelo menu Heroi) | `Assets/Hovl Studio` |
-| Swordsman Skills Free Icons | CraftPix | reservado (árvore de habilidades) | `Assets/Swordsman Skills Free Icons Art` |
-| RPG icons free starter pack | icreatepixels | reservado (inventário e itens) | `Assets/RGP icons free start pack` |
-

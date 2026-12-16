@@ -179,7 +179,7 @@ namespace Heroi
                 magiaUsada = Grupo.Atual && Grupo.Atual.magia == Grupo.Magia.Usada,
             };
             var dario = Dario.Atual;
-            if (dario && dario.transform.position.x < 900f) { d.pos = dario.transform.position + Vector3.up * 0.2f; d.temPos = true; d.vida = dario.vida; }
+            if (dario && !Terreno.EhInterior(dario.transform.position)) { d.pos = dario.transform.position + Vector3.up * 0.2f; d.temPos = true; d.vida = dario.vida; }
             try { File.WriteAllText(Caminho, JsonUtility.ToJson(d)); }
             catch (System.Exception e) { Debug.LogWarning("[Heroi] Não deu para salvar: " + e.Message); }
         }

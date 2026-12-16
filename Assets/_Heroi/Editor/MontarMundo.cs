@@ -24,6 +24,7 @@ namespace Heroi.Editor
             var dir = Quaternion.Euler(0, yawPorta, 0) * Vector3.forward;
             var p = posU + dir * (prof / 2f + 1.3f);
             p.y = Altura(p.x, p.z);
+            if (porta && !grande && !torre) _portasPedraluz.Add((posU + dir * (prof / 2f + 0.9f), yawPorta, "casa"));
             return p;
         }
 
@@ -244,8 +245,9 @@ namespace Heroi.Editor
             var go = GameObject.CreatePrimitive(PrimitiveType.Plane);
             Object.DestroyImmediate(go.GetComponent<Collider>());
             go.name = "Agua"; go.transform.SetParent(raiz);
-            go.transform.position = new Vector3((Terreno.X0 + Terreno.X1) / 2f, Terreno.AGUA, (Terreno.Z0 + Terreno.Z1) / 2f);
-            go.transform.localScale = new Vector3((Terreno.X1 - Terreno.X0) / 10f, 1, (Terreno.Z1 - Terreno.Z0) / 10f);
+            float ax0 = Terreno.X0, ax1 = Terreno.X1 + 1600f, az0 = Terreno.Z0 - 300f, az1 = Terreno.Z1 + 300f;   // o mar continua até o horizonte
+            go.transform.position = new Vector3((ax0 + ax1) / 2f, Terreno.AGUA, (az0 + az1) / 2f);
+            go.transform.localScale = new Vector3((ax1 - ax0) / 10f, 1, (az1 - az0) / 10f);
             var sh = Shader.Find("Heroi/Agua");
             var mat = new Material(sh) { name = "Agua_Mundo" };
             mat.SetFloat("_Profundidade", 1.8f); mat.SetFloat("_EspumaLargura", 0.35f); mat.SetFloat("_Ondas", 0.9f);
@@ -420,6 +422,7 @@ namespace Heroi.Editor
         static Floresta _floresta;
         static Transform _colisores;
         static readonly Dictionary<string, int> _tiposVeg = new();
+        static readonly Dictionary<string, float> _fatorVeg = new();
 
         /// <summary>Registra uma planta na Floresta (instanciamento na GPU). Devolve false se o modelo não existe.</summary>
         static bool Vegetal(string nome, Vector3 pos, float yaw, float escala, string categoria, bool miudo, bool colisor)
@@ -427,7 +430,18 @@ namespace Heroi.Editor
             string chave = nome + "|" + categoria;
             if (!_tiposVeg.TryGetValue(chave, out int tipo))
             {
-                var tmp = Kit("Natureza", nome, null, Vector3.zero, 0f, 1f, categoria);
+                GameObject tmp;
+                float fator = 1f;
+                if (nome.StartsWith("T:"))
+                {
+                    // árvore/planta do Tripo: o prefab vem com ~1 unidade; normaliza para a altura de uma árvore do kit
+                    var pfT = TripoModelos.Cenario(nome.Substring(2));
+                    if (pfT == null) return false;
+                    tmp = (GameObject)PrefabUtility.InstantiatePrefab(pfT);
+                    var rsT = tmp.GetComponentsInChildren<Renderer>();
+                    if (rsT.Length > 0) { var bT = rsT[0].bounds; foreach (var r in rsT) bT.Encapsulate(r.bounds); fator = (nome.Contains("Cacto") ? 3.2f : 8f) / Mathf.Max(0.01f, bT.size.y); }
+                }
+                else tmp = Kit("Natureza", nome, null, Vector3.zero, 0f, 1f, categoria);
                 if (tmp == null) return false;
                 tipo = _floresta.tipoMiudo.Count;
                 _floresta.tipoMiudo.Add(miudo);
@@ -446,8 +460,9 @@ namespace Heroi.Editor
                 }
                 Object.DestroyImmediate(tmp);
                 _tiposVeg[chave] = tipo;
+                _fatorVeg[chave] = fator;
             }
-            _floresta.matrizes.Add(Matrix4x4.TRS(pos, Quaternion.Euler(0, yaw, 0), Vector3.one * escala));
+            _floresta.matrizes.Add(Matrix4x4.TRS(pos, Quaternion.Euler(0, yaw, 0), Vector3.one * escala * (_fatorVeg.TryGetValue(chave, out var fv) ? fv : 1f)));
             _floresta.tipos.Add(tipo);
             if (colisor)
             {
@@ -464,44 +479,82 @@ namespace Heroi.Editor
             _floresta = nat.AddComponent<Floresta>();
             _floresta.camadaArvore = _camadaArvore; _floresta.camadaMiudo = _camadaMiudo;
             _colisores = new GameObject("Colisores").transform; _colisores.SetParent(nat.transform);
-            _tiposVeg.Clear();
+            _tiposVeg.Clear(); _fatorVeg.Clear();
             string[] comuns = { "CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4", "CommonTree_5", "CommonTree_1", "CommonTree_3", "CherryBlossom_1" };
             string[] bosque = { "Pine_1", "Pine_3", "Pine_4", "Pine_5", "CommonTree_4", "CommonTree_5", "Pine_1", "CommonTree_2" };
             string[] brejo = { "TwistedTree_1", "TwistedTree_2", "TwistedTree_4", "DeadTree_2", "CommonTree_2", "Pine_4" };
             string[] arbustos = { "Bush_Common", "Bush_Common_Flowers", "Bush_Large", "Bush_Large_Flowers", "Bush_Long_1" };
             string[] flores = { "Flower_1_Group", "Flower_2_Group", "Flower_3_Group", "Flower_4_Group", "Flower_7_Group", "Clover_1", "Clover_2", "Fern_1", "Plant_1", "Plant_2", "Mushroom_Common", "Grass_Wispy_Tall" };
             string[] pedras = { "Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3", "Rock_Big_1", "Rock_Big_2" };
-            int arv = 0;
-            for (int tent = 0; tent < 20000 && arv < 1500; tent++)
+            // árvores e miúdos de cada bioma (o Campo usa as listas do prólogo)
+            var arvBioma = new Dictionary<Terreno.Bioma, string[]>
             {
-                float x = Mathf.Lerp(Terreno.X0 + 20f, Terreno.X1 - 20f, (float)_rng.NextDouble());
-                float z = Mathf.Lerp(Terreno.Z0 + 20f, Terreno.Z1 - 20f, (float)_rng.NextDouble());
+                { Terreno.Bioma.Vento, new[] { "Birch_1", "Birch_2", "Birch_3", "Birch_4", "Birch_5", "CommonTree_2", "CommonTree_4" } },
+                { Terreno.Bioma.Costa, new[] { "T:Palmeira", "T:Palmeira", "T:Palmeira", "CommonTree_1", "CommonTree_3" } },
+                { Terreno.Bioma.Deserto, new[] { "T:Cacto", "T:Cacto", "T:Palmeira", "DeadTree_1", "DeadTree_3" } },
+                { Terreno.Bioma.Floresta, new[] { "GiantPine_1", "GiantPine_2", "GiantPine_3", "GiantPine_5", "TallThick_1", "TallThick_2", "TallThick_4", "Pine_1", "Pine_3" } },
+                { Terreno.Bioma.Montanha, new[] { "Pine_1", "Pine_2", "Pine_4", "Pine_5", "GiantPine_4", "T:PinheiroNeve" } },
+                { Terreno.Bioma.Neve, new[] { "T:PinheiroNeve", "T:PinheiroNeve", "T:PinheiroNeve", "Pine_2", "DeadTree_2", "DeadTree_4" } },
+                { Terreno.Bioma.Vulcao, new[] { "T:ArvoreRubra", "T:ArvoreRubra", "DeadTree_1", "DeadTree_5", "TwistedTree_2", "TwistedTree_4" } },
+                { Terreno.Bioma.Crepusculo, new[] { "T:ArvoreCristal", "T:ArvoreCristal", "TwistedTree_1", "TwistedTree_3", "TwistedTree_5", "CherryBlossom_2", "CherryBlossom_4" } },
+            };
+            var miudoBioma = new Dictionary<Terreno.Bioma, string[]>
+            {
+                { Terreno.Bioma.Deserto, new[] { "Rock_Medium_1", "Rock_Medium_3", "Pebble_Round_2", "Plant_6", "DeadTree_4" } },
+                { Terreno.Bioma.Neve, new[] { "Rock_Medium_2", "Rock_Big_1", "Pebble_Square_3", "Bush_Common" } },
+                { Terreno.Bioma.Vulcao, new[] { "Rock_Medium_1", "Rock_Medium_4", "Rock_Big_2", "Pebble_Round_4", "Plant_5" } },
+                { Terreno.Bioma.Floresta, new[] { "Fern_1", "Fern_2", "Mushroom_Common", "Mushroom_RedCap", "Mushroom_Oyster", "Bush_Large", "Plant_7_Big", "Plant_1_Big" } },
+                { Terreno.Bioma.Crepusculo, new[] { "Mushroom_RedCap", "Mushroom_Laetiporus", "Flower_6", "Flower_3_Group", "Plant_3", "Fern_2" } },
+                { Terreno.Bioma.Montanha, new[] { "Rock_Big_1", "Rock_Big_2", "Rock_Medium_2", "Bush_Common", "Pebble_Square_2" } },
+            };
+            int arv = 0;
+            for (int tent = 0; tent < 90000 && arv < 11000; tent++)
+            {
+                float x = Mathf.Lerp(Terreno.X0 + 40f, Terreno.X1 - 40f, (float)_rng.NextDouble());
+                float z = Mathf.Lerp(Terreno.Z0 + 40f, Terreno.Z1 - 40f, (float)_rng.NextDouble());
+                var bio = Terreno.BiomaDe(x, z);
                 float dens = 0.18f;
-                float dB = new Vector2(x - Terreno.BOSQUE.x, z - Terreno.BOSQUE.z).magnitude;
-                if (dB < 110f) dens = 0.85f;
-                else if (x < -100f) dens = 0.5f;
-                if (z > 380f) dens = Mathf.Max(dens, 0.45f);
-                if (x > 120f) dens = Mathf.Max(dens, 0.3f);
+                if (bio == Terreno.Bioma.Campo)
+                {
+                    float dB = new Vector2(x - Terreno.BOSQUE.x, z - Terreno.BOSQUE.z).magnitude;
+                    if (dB < 110f) dens = 0.85f;
+                    else if (x < -100f) dens = 0.5f;
+                    if (z > 380f && z < 640f) dens = Mathf.Max(dens, 0.45f);
+                    if (x > 120f) dens = Mathf.Max(dens, 0.3f);
+                }
+                else dens = bio == Terreno.Bioma.Floresta ? 0.9f : bio == Terreno.Bioma.Deserto ? 0.07f : bio == Terreno.Bioma.Vulcao ? 0.2f : bio == Terreno.Bioma.Montanha ? 0.32f : bio == Terreno.Bioma.Costa ? 0.25f : 0.35f;
                 if (Mathf.PerlinNoise(x * 0.012f + 4f, z * 0.012f) > 0.62f) dens += 0.35f;
                 if (_rng.NextDouble() > dens) continue;
                 if (Terreno.Ocupado(x, z, 6f)) continue;
                 float h = Altura(x, z);
-                if (h > 30f) continue;
-                string[] lista = dB < 110f || x < -100f ? bosque : z > 380f ? brejo : comuns;
+                if (h > 52f) continue;
+                string[] lista;
+                if (bio != Terreno.Bioma.Campo && arvBioma.TryGetValue(bio, out var lb)) lista = lb;
+                else
+                {
+                    float dB = new Vector2(x - Terreno.BOSQUE.x, z - Terreno.BOSQUE.z).magnitude;
+                    lista = dB < 110f || x < -100f ? bosque : (z > 380f && z < 640f) ? brejo : comuns;
+                }
                 if (Vegetal(lista[_rng.Next(lista.Length)], new Vector3(x, h - 0.15f, z), (float)_rng.NextDouble() * 360f, 0.9f + (float)_rng.NextDouble() * 0.7f, "arvore", false, true)) arv++;
             }
             int mi = 0;
-            for (int tent = 0; tent < 12000 && mi < 5000; tent++)
+            for (int tent = 0; tent < 60000 && mi < 26000; tent++)
             {
-                float x = Mathf.Lerp(Terreno.X0 + 20f, Terreno.X1 - 20f, (float)_rng.NextDouble());
-                float z = Mathf.Lerp(Terreno.Z0 + 20f, Terreno.Z1 - 20f, (float)_rng.NextDouble());
+                float x = Mathf.Lerp(Terreno.X0 + 40f, Terreno.X1 - 40f, (float)_rng.NextDouble());
+                float z = Mathf.Lerp(Terreno.Z0 + 40f, Terreno.Z1 - 40f, (float)_rng.NextDouble());
                 if (Terreno.Ocupado(x, z, 1.5f)) continue;
                 float h = Altura(x, z);
-                if (h > 22f) continue;
-                double rr = _rng.NextDouble();
-                string nome = rr < 0.55 ? flores[_rng.Next(flores.Length)] : rr < 0.85 ? arbustos[_rng.Next(arbustos.Length)] : pedras[_rng.Next(pedras.Length)];
-                bool pedra = nome.StartsWith("Rock");
-                if (Vegetal(nome, new Vector3(x, h - (pedra ? 0.25f : 0.05f), z), (float)_rng.NextDouble() * 360f, pedra ? 0.8f + (float)_rng.NextDouble() : 0.8f + (float)_rng.NextDouble() * 0.6f, pedra ? "pedra" : "folha", !pedra, pedra)) mi++;
+                if (h > 40f) continue;
+                var bio = Terreno.BiomaDe(x, z);
+                string nome;
+                if (bio != Terreno.Bioma.Campo && miudoBioma.TryGetValue(bio, out var lm)) nome = lm[_rng.Next(lm.Length)];
+                else
+                {
+                    double rr = _rng.NextDouble();
+                    nome = rr < 0.55 ? flores[_rng.Next(flores.Length)] : rr < 0.85 ? arbustos[_rng.Next(arbustos.Length)] : pedras[_rng.Next(pedras.Length)];
+                }
+                bool pedra = nome.StartsWith("Rock") || nome.StartsWith("Pebble");
+                if (Vegetal(nome, new Vector3(x, h - (pedra ? 0.25f : 0.05f), z), (float)_rng.NextDouble() * 360f, pedra ? 0.8f + (float)_rng.NextDouble() : 0.8f + (float)_rng.NextDouble() * 0.6f, pedra ? "pedra" : "folha", !pedra, pedra && nome.StartsWith("Rock"))) mi++;
             }
             Debug.Log($"[Heroi] Floresta: {arv} árvores, {mi} plantas e pedras, {_floresta.partes.Count} partes de malha.");
         }
@@ -534,7 +587,7 @@ namespace Heroi.Editor
             var raiz = new GameObject("Interiores").transform; raiz.SetParent(mundo);
             var res = new Interior();
             // cartório
-            var c = new Vector3(1000, 0, 0);
+            var c = new Vector3(Terreno.INTERIOR_X, 0, 400);
             Sala(raiz, c, 14f, 12f, 5f, new Color(0.82f, 0.68f, 0.5f), new Color(0.55f, 0.38f, 0.27f));
             var mesa = NovoToon("Mesa", new Color(0.48f, 0.32f, 0.22f), null);
             var balcao = Primitiva(PrimitiveType.Cube, raiz, c + new Vector3(0, 0.45f, -2f), new Vector3(9f, 0.9f, 1f), mesa); balcao.AddComponent<BoxCollider>();
@@ -547,10 +600,11 @@ namespace Heroi.Editor
             foreach (float x in new[] { -4.5f, 4.5f }) Kit("Props", "Bench", raiz, c + new Vector3(x, 0, 3f), 90f, 0.8f, "prop");
             var escriva = MoradorEm("npc_m1", c + new Vector3(0, 0, -3.2f), 0f, "Idle_Loop", "Escrivã", raiz);
             res.escriva = escriva;
+            FilaCartorio(raiz, c);
             res.saidaCartorio = Porta(raiz, "saida_cartorio", c + new Vector3(0, 0, 5.4f), portas.cartorio + new Vector3(-1.5f, 0.2f, 0), -90f, "Sair");
             entraCartorio = Porta(raiz, "cartorio", portas.cartorio, c + new Vector3(0, 0.1f, 4.2f), 180f, "Entrar no Cartório");
             // sala do trono
-            var t = new Vector3(1000, 0, 200);
+            var t = new Vector3(Terreno.INTERIOR_X, 0, 600);
             Sala(raiz, t, 22f, 30f, 7f, new Color(0.62f, 0.5f, 0.72f), new Color(0.6f, 0.56f, 0.64f));
             var tapete = AssetDatabase.LoadAssetAtPath<Material>(MATS + "/Tapete.mat");
             Primitiva(PrimitiveType.Cube, raiz, t + new Vector3(0, 0.01f, 2f), new Vector3(4f, 0.02f, 25f), tapete);
@@ -583,10 +637,10 @@ namespace Heroi.Editor
         {
             var raiz = new GameObject(string.IsNullOrEmpty(nome) ? "Figurante" : nome);
             raiz.transform.SetParent(pai);
-            raiz.transform.position = pos.x > 900f ? pos : NoChao(pos.x, pos.z, pos.y);
+            raiz.transform.position = Terreno.EhInterior(pos) ? pos : NoChao(pos.x, pos.z, pos.y);
             raiz.transform.rotation = Quaternion.Euler(0, yaw, 0);
             var m = Vrm(vrm, raiz.transform);
-            var a = m.GetComponent<Animator>() ?? m.AddComponent<Animator>();
+            var a = m.GetComponent<Animator>(); if (!a) a = m.AddComponent<Animator>();
             a.runtimeAnimatorController = ControladorParado(clipe);
             a.applyRootMotion = false;
             var cap = raiz.AddComponent<CapsuleCollider>(); cap.height = 1.7f; cap.radius = 0.3f; cap.center = new Vector3(0, 0.85f, 0);
@@ -605,7 +659,7 @@ namespace Heroi.Editor
             Fala F(string q, string t) => new(q, t);
             g.arauto = MoradorEm("npc_h2", new Vector3(-9f, 0.8f, -7f), 60f, "Idle_Talking_Loop", "Arauto", raiz);
             g.arauto.transform.position = new Vector3(-9f, 0.8f, -7f);
-            g.guarda = MoradorEm("npc_h1", Terreno.PALACIO + new Vector3(5.2f, 0, 9f), 0f, "Idle_FoldArms_Loop", "Guarda", raiz);
+            g.guarda = MoradorEm("guarda", Terreno.PALACIO + new Vector3(5.2f, 0, 9f), 0f, "Idle_FoldArms_Loop", "Guarda", raiz);
             var padeiro = MoradorEm("npc_h1", new Vector3(-10f, 0, 8f), 135f, "Idle_Loop", "Padeiro", raiz);
             padeiro.falas = new List<Fala> { F("Padeiro", "Ninguém quer ser herói. O último candidato se fingiu de batata pra fugir do alistamento.") };
             var senhora = MoradorEm("npc_m1", new Vector3(8f, 0, 9f), -135f, "Idle_Loop", "Senhora", raiz);
@@ -617,46 +671,51 @@ namespace Heroi.Editor
             var taverneiro = MoradorEm("npc_h2", Terreno.TAVERNA + new Vector3(7f, 0, 3f), 90f, "Idle_Loop", "Taverneiro", raiz);
             taverneiro.falas = new List<Fala> { F("Taverneiro", "Bem-vindo ao Javali Bêbado! O javali não bebe. A gente que bebe pra esquecer o javali.") };
             var v = Terreno.BRUMAVALE;
-            g.prefeita = MoradorEm("npc_m1", v + new Vector3(3f, 0, -4f), 180f, "Idle_Talking_Loop", "Prefeita Garoa", raiz);
+            g.prefeita = MoradorEm("prefeita", v + new Vector3(3f, 0, -4f), 180f, "Idle_Talking_Loop", "Prefeita Garoa", raiz);
             g.prefeita.falas = new List<Fala> { F("Prefeita Garoa", "Brumavale agradece, Herói. A névoa continua, mas a ponte não.") };
-            g.curandeira = MoradorEm("npc_m1", v + new Vector3(-8f, 0, 4f), 90f, "Idle_Loop", "Erva-Doce", raiz);
+            g.curandeira = MoradorEm("curandeira", v + new Vector3(-8f, 0, 4f), 90f, "Idle_Loop", "Erva-Doce", raiz);
             g.curandeira.falas = new List<Fala> { F("Erva-Doce", "Ervas do brejo curam quase tudo. Menos azar. Azar é com a sua amiga de branco.") };
             g.cozinheiro = MoradorEm("npc_h1", v + new Vector3(8f, 0, 3f), -90f, "Idle_Loop", "Cozinheiro Brejo", raiz);
             g.cozinheiro.falas = new List<Fala> { F("Cozinheiro Brejo", "Sem ponte, sem comida. É sopa de névoa todo dia.") };
-            g.escriturario = MoradorEm("npc_h2", Terreno.PONTE_TURVA + new Vector3(3.2f, 0, -14f), 180f, "Idle_FoldArms_Loop", "Escriturário", raiz);
+            g.escriturario = MoradorEm("escriturario", Terreno.PONTE_TURVA + new Vector3(3.2f, 0, -14f), 180f, "Idle_FoldArms_Loop", "Escriturário", raiz);
             g.escriturario.falas = new List<Fala> { F("Escriturário", "Ponte interditada para vistoria. Prazo: indeterminado.") };
             return g;
         }
 
         // ================================================================== estátuas, ninhos e o porco
 
+        static Material _pedraEstatua;
+
         static void Estatuas(Transform mundo)
         {
             var raiz = new GameObject("Estatuas").transform; raiz.SetParent(mundo);
-            var pedra = NovoToon("Estatua_Pedra", new Color(0.8f, 0.78f, 0.74f), null); Salvar(pedra, MATS + "/Estatua_Pedra.mat");
-            void E(string id, string nome, Vector3 p, float yaw)
+            _pedraEstatua = NovoToon("Estatua_Pedra", new Color(0.8f, 0.78f, 0.74f), null); Salvar(_pedraEstatua, MATS + "/Estatua_Pedra.mat");
+            // uma por reino: Pedraluz e Brumavale aqui; as dos outros reinos nascem com as vilas (MontarRegioes)
+            EstatuaEm(raiz, "praca", "Pedraluz", new Vector3(6f, 0, -11f), 180f);
+            EstatuaEm(raiz, "brumavale", "Brumavale", Terreno.BRUMAVALE + new Vector3(6f, 0, -30f), 0f);
+        }
+
+        static void EstatuaEm(Transform pai, string id, string nome, Vector3 p, float yaw)
+        {
+            if (_pedraEstatua == null) _pedraEstatua = AssetDatabase.LoadAssetAtPath<Material>(MATS + "/Estatua_Pedra.mat");
+            var pedra = _pedraEstatua;
+            var go = new GameObject("Estatua " + nome); go.transform.SetParent(pai);
+            go.transform.position = NoChao(p.x, p.z); go.transform.rotation = Quaternion.Euler(0, yaw, 0);
+            var tripo = Peca("EstatuaViagem", go.transform, go.transform.position, yaw, 0f, 4.2f, false);
+            if (tripo == null)
             {
-                var go = new GameObject("Estatua " + nome); go.transform.SetParent(raiz);
-                go.transform.position = NoChao(p.x, p.z); go.transform.rotation = Quaternion.Euler(0, yaw, 0);
                 Primitiva(PrimitiveType.Cylinder, go.transform, new Vector3(0, 0.3f, 0), new Vector3(1.8f, 0.3f, 1.8f), pedra);
                 Primitiva(PrimitiveType.Cylinder, go.transform, new Vector3(0, 1.3f, 0), new Vector3(0.6f, 0.8f, 0.6f), pedra);
-                var cr = NovoToon("Estatua_Cristal_" + id, new Color(0.6f, 0.85f, 1f), null); cr.SetFloat("_Emissao", 1f); cr.SetColor("_EmissaoCor", new Color(0.05f, 0.05f, 0.08f));
-                Salvar(cr, MATS + "/Toon/Estatua_" + id + ".mat");
-                var cristal = Primitiva(PrimitiveType.Cube, go.transform, new Vector3(0, 2.75f, 0), new Vector3(0.6f, 0.9f, 0.6f), cr);
-                cristal.transform.localRotation = Quaternion.Euler(45, 0, 45);
-                var luz = new GameObject("Luz").AddComponent<Light>(); luz.transform.SetParent(go.transform, false); luz.transform.localPosition = Vector3.up * 2.8f;
-                luz.type = LightType.Point; luz.range = 7f; luz.shadows = LightShadows.None;
-                Caixa(go, new Vector3(1.8f, 2.4f, 1.8f), new Vector3(0, 1.2f, 0));
-                var e = go.AddComponent<Estatua>(); e.id = id; e.nome = nome; e.luz = luz; e.cristal = cristal.GetComponent<Renderer>();
             }
-            E("praca", "Praça de Pedraluz", new Vector3(6f, 0, -11f), 180f);
-            E("portao_sul", "Portão Sul", Terreno.PORTAO_SUL + new Vector3(-6f, 0, 10f), 0f);
-            E("campos", "Campos de Trigo", Terreno.CAMPO + new Vector3(-18f, 0, -2f), 0f);
-            E("clareira", "Clareira da Estrada", Terreno.CLAREIRA + new Vector3(7f, 0, -4f), 0f);
-            E("lago", "Lago Espelhado", new Vector3(-150f, 0, 40f), 90f);
-            E("bosque", "Bosque Velho", Terreno.BOSQUE + new Vector3(6f, 0, 0f), 0f);
-            E("brumavale", "Brumavale", Terreno.BRUMAVALE + new Vector3(6f, 0, -30f), 0f);
-            E("leste", "Colinas do Leste", new Vector3(150f, 0, 175f), -90f);
+            var cr = NovoToon("Estatua_Cristal_" + id, new Color(0.6f, 0.85f, 1f), null); cr.SetFloat("_Emissao", 1f); cr.SetColor("_EmissaoCor", new Color(0.05f, 0.05f, 0.08f));
+            Salvar(cr, MATS + "/Toon/Estatua_" + id + ".mat");
+            var cristal = Primitiva(PrimitiveType.Cube, go.transform, new Vector3(0, tripo ? 4.9f : 2.75f, 0), new Vector3(0.6f, 0.9f, 0.6f), cr);
+            cristal.transform.localRotation = Quaternion.Euler(45, 0, 45);
+            var luz = new GameObject("Luz").AddComponent<Light>(); luz.transform.SetParent(go.transform, false); luz.transform.localPosition = Vector3.up * (tripo ? 5f : 2.8f);
+            luz.type = LightType.Point; luz.range = 7f; luz.shadows = LightShadows.None;
+            Caixa(go, new Vector3(1.8f, 2.4f, 1.8f), new Vector3(0, 1.2f, 0));
+            var e = go.AddComponent<Estatua>(); e.id = id; e.nome = nome; e.luz = luz; e.cristal = cristal.GetComponent<Renderer>();
+            NomeLugar(go.transform, "Estátua de " + nome, go.transform.position, 6f);
         }
 
         static void Ninhos(Transform mundo, Dictionary<string, GameObject> pf)

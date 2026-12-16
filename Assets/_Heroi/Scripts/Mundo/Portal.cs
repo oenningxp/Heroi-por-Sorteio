@@ -15,6 +15,14 @@ namespace Heroi
         public System.Func<bool> podeEntrar;
         public List<Fala> trancada = new();
         public System.Action aoPassar;
+        /// <summary>Porta de casa: guarda onde voltar (os interiores são salas compartilhadas).</summary>
+        public bool marcaRetorno;
+        public Vector3 retorno; public float yawRetorno;
+        /// <summary>Saída de sala compartilhada: volta para a última porta usada.</summary>
+        public bool voltaDinamica;
+        public static Vector3? Retorno; public static float RetornoYaw;
+        public static System.Action<Portal> AoEntrarEmCasa;
+        public string tipoInterior = "";
 
         static Portal _perto;
         public static readonly Dictionary<string, Portal> Todos = new();
@@ -48,7 +56,10 @@ namespace Heroi
             Jogo.EmCena = true;
             Som.Tocar("porta", 0.8f);
             if (Hud.Atual) yield return Hud.Atual.Escurecer(1f, 0.25f);
-            Viajar.Levar(destino, yawDestino);
+            var dest = destino; float yaw = yawDestino;
+            if (voltaDinamica && Retorno.HasValue) { dest = Retorno.Value; yaw = RetornoYaw; Retorno = null; }
+            if (marcaRetorno) { Retorno = retorno; RetornoYaw = yawRetorno; AoEntrarEmCasa?.Invoke(this); }
+            Viajar.Levar(dest, yaw);
             yield return new WaitForSeconds(0.1f);
             if (Hud.Atual) yield return Hud.Atual.Escurecer(0f, 0.3f);
             Jogo.EmCena = false;

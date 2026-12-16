@@ -34,7 +34,7 @@ namespace Heroi.Editor
         [MenuItem("Heroi/Montar fatia vertical")]
         public static void Montar()
         {
-            _toon.Clear(); _toonChave.Clear(); _contJavali = 0; _parados.Clear();
+            _ctrlInimigoHumano = null; _toon.Clear(); _toonChave.Clear(); _contJavali = 0; _parados.Clear(); _portasPedraluz.Clear(); _basesPovo = null; _pedraEstatua = null;
             _rng = new System.Random(42);
             Pastas();
             _shToon = Shader.Find("Heroi/Toon");
@@ -47,8 +47,9 @@ namespace Heroi.Editor
 
             var sol = Luz();
             Ambiente();
-            var chao = Chao();
+            var chao = ChaoMundo();
             var mundo = new GameObject("Mundo");
+            SalasCompartilhadas(mundo.transform);
             Praca(mundo.transform);
             var portas = Cidade(mundo.transform);
             Aguas(mundo.transform);
@@ -67,6 +68,7 @@ namespace Heroi.Editor
             var pf = new Dictionary<string, GameObject>();
             for (int i = 0; i < TIPOS.Length && i < bestiario.Length; i++) pf[TIPOS[i].id] = bestiario[i];
             Ninhos(mundo.transform, pf);
+            Reinos(mundo.transform, pf);
             CriarNavMesh(mundo, chao);
             var grupo = CriarGrupo(dario);
             EspelhoNaPraca(mundo.transform);
@@ -84,8 +86,8 @@ namespace Heroi.Editor
             var pastaC = GERADO + "/Combinado";
             if (AssetDatabase.IsValidFolder(pastaC)) AssetDatabase.DeleteAsset(pastaC);
             foreach (Transform filho in mundo.transform)
-                if (filho.name != "Moradores" && filho.name != "Estatuas" && filho.name != "Limites" && filho.name != "Floresta")
-                    Combinar(filho, 50f, "Colina", "Barreira", "Fogueira", "Agua", "Estatua", "Placa");
+                if (filho.name != "Moradores" && filho.name != "Estatuas" && filho.name != "Limites" && filho.name != "Floresta" && filho.name != "Salas")
+                    Combinar(filho, 50f, "Colina", "Barreira", "Fogueira", "Agua", "Estatua", "Placa", "Povo", "Lojista", "Estalajadeiro", "Fila");
             EditorSceneManager.SaveScene(cena, CENA);
             var lista = EditorBuildSettings.scenes.Where(s => s.path != CENA).ToList();
             lista.Insert(0, new EditorBuildSettingsScene(CENA, true));
@@ -709,7 +711,7 @@ namespace Heroi.Editor
             void Parede(Vector3 p, Vector3 s) { var g = new GameObject("Parede"); g.transform.SetParent(lim); g.transform.position = p; g.AddComponent<BoxCollider>().size = s; }
             float cx = (Terreno.X0 + Terreno.X1) / 2f, cz = (Terreno.Z0 + Terreno.Z1) / 2f, lx = Terreno.X1 - Terreno.X0, lz = Terreno.Z1 - Terreno.Z0;
             Parede(new Vector3(Terreno.X0 + 12f, 40, cz), new Vector3(4, 160, lz));
-            Parede(new Vector3(Terreno.X1 - 12f, 40, cz), new Vector3(4, 160, lz));
+            Parede(new Vector3(Terreno.MAR_X + 60f, 40, cz), new Vector3(4, 160, lz));   // a leste, o mar
             Parede(new Vector3(cx, 40, Terreno.Z0 + 12f), new Vector3(lx, 160, 4));
             Parede(new Vector3(cx, 40, Terreno.Z1 - 12f), new Vector3(lx, 160, 4));
         }
@@ -720,7 +722,7 @@ namespace Heroi.Editor
         {
             var go = new GameObject("Camera Principal") { tag = "MainCamera" };
             var cam = go.AddComponent<Camera>();
-            cam.nearClipPlane = 0.1f; cam.farClipPlane = 420f; cam.fieldOfView = 58f;
+            cam.nearClipPlane = 0.1f; cam.farClipPlane = 520f; cam.fieldOfView = 58f;
             var corte = new float[32]; corte[_camadaArvore] = 185f; corte[_camadaMiudo] = 55f;
             cam.layerCullDistances = corte; cam.layerCullSpherical = true;
             var urp = go.AddComponent<UniversalAdditionalCameraData>();
@@ -791,9 +793,25 @@ namespace Heroi.Editor
             return ac;
         }
 
+        static AnimatorController _ctrlInimigoHumano;
+        static AnimatorController ControladorInimigoHumano()
+        {
+            if (_ctrlInimigoHumano) return _ctrlInimigoHumano;
+            string p = ARTE + "/Animadores/InimigoHumano.controller";
+            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(p)) AssetDatabase.DeleteAsset(p);
+            var ac = AnimatorController.CreateAnimatorControllerAtPath(p);
+            var sm = ac.layers[0].stateMachine;
+            foreach (var n in new[] { "Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sword_Light_A", "Hit_Chest", "Death01" })
+            { var st = sm.AddState(n); st.motion = Clipe(n); if (n == "Idle_Loop") sm.defaultState = st; }
+            _ctrlInimigoHumano = ac;
+            return ac;
+        }
+
         static GameObject Vrm(string nome, Transform pai)
         {
-            var pref = AssetDatabase.LoadAssetAtPath<GameObject>($"{ARTE}/Personagens/{nome}.vrm");
+            // modelo do Tripo (malha Smart + textura + rig) tem prioridade sobre o VRM antigo
+            var pref = TripoModelos.Prefab(nome) ?? AssetDatabase.LoadAssetAtPath<GameObject>($"{ARTE}/Personagens/{nome}.vrm")
+                       ?? AssetDatabase.LoadAssetAtPath<GameObject>($"{ARTE}/Personagens/{(nome == "prefeita" || nome == "curandeira" ? "npc_m1" : nome == "guarda" ? "npc_h1" : "npc_h2")}.vrm");
             var go = (GameObject)PrefabUtility.InstantiatePrefab(pref, pai);
             go.name = "Modelo";
             foreach (var t in go.GetComponentsInChildren<Transform>()) t.gameObject.layer = _camadaPersonagem;
@@ -808,7 +826,7 @@ namespace Heroi.Editor
             var cc = raiz.AddComponent<CharacterController>();
             cc.height = 1.65f; cc.radius = 0.32f; cc.center = new Vector3(0, 0.84f, 0); cc.stepOffset = 0.45f; cc.slopeLimit = 48f; cc.skinWidth = 0.04f;
             var modelo = Vrm("dario", raiz.transform);
-            var anim = modelo.GetComponent<Animator>() ?? modelo.AddComponent<Animator>();
+            var anim = modelo.GetComponent<Animator>(); if (!anim) anim = modelo.AddComponent<Animator>();
             anim.runtimeAnimatorController = ControladorHeroi();
             anim.applyRootMotion = false;
             anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
@@ -893,7 +911,7 @@ namespace Heroi.Editor
             if (olharCentro) yaw = Mathf.Atan2(-pos.x, -pos.z) * Mathf.Rad2Deg + 180f;
             raiz.transform.rotation = Quaternion.Euler(0, yaw, 0);
             var m = Vrm(vrm, raiz.transform);
-            var a = m.GetComponent<Animator>() ?? m.AddComponent<Animator>();
+            var a = m.GetComponent<Animator>(); if (!a) a = m.AddComponent<Animator>();
             a.runtimeAnimatorController = ControladorParado(clipe);
             a.applyRootMotion = false;
             var cap = raiz.AddComponent<CapsuleCollider>(); cap.height = 1.7f; cap.radius = 0.3f; cap.center = new Vector3(0, 0.85f, 0);
@@ -954,6 +972,36 @@ namespace Heroi.Editor
             float alt = 0.9f * tp.tam;
             cc.height = Mathf.Max(0.85f, alt); cc.radius = 0.42f * Mathf.Max(1f, tp.tam * 0.8f); cc.center = new Vector3(0, cc.height / 2f + 0.02f, 0); cc.stepOffset = 0.3f;
             var corpo = new GameObject("Corpo").transform; corpo.SetParent(raiz.transform, false);
+            // monstro do Tripo (quando existe) no lugar do modelo do pacote
+            var pfTripo = TripoModelos.Prefab(tp.id);
+            if (pfTripo != null)
+            {
+                var mt = (GameObject)PrefabUtility.InstantiatePrefab(pfTripo, corpo);
+                mt.name = "Modelo";
+                mt.transform.localPosition = Vector3.zero; mt.transform.localRotation = Quaternion.identity;
+                var bt = new Bounds(mt.transform.position, Vector3.zero); bool temT = false;
+                foreach (var r in mt.GetComponentsInChildren<Renderer>()) { if (!temT) { bt = r.bounds; temT = true; } else bt.Encapsulate(r.bounds); }
+                var at = mt.GetComponent<Animator>();
+                bool humanoide = at && at.avatar && at.avatar.isHuman;
+                float alvoT = (humanoide ? 1.55f : tp.voa ? 0.8f : tp.id == "javali" || tp.id.StartsWith("lobo") ? 0.95f : 1.05f) * tp.tam;
+                if (bt.size.y > 0.01f) mt.transform.localScale = mt.transform.localScale * (alvoT / bt.size.y);
+                foreach (var t in mt.GetComponentsInChildren<Transform>()) t.gameObject.layer = _camadaPersonagem;
+                var jt = raiz.AddComponent<Heroi.Inimigo>();
+                jt.tipo = tp.id; jt.nomeExibido = tp.nome; jt.ia = tp.ia; jt.corpo = corpo; jt.voador = tp.voa;
+                jt.vidaMax = tp.vida; jt.dano = tp.dano; jt.xp = tp.xp; jt.velMult = tp.vel; jt.corProjetil = tp.projetil;
+                jt.alturaMira = (tp.voa ? 1.5f : humanoide ? 1.1f : 0.6f) * Mathf.Max(1f, tp.tam * 0.9f);
+                if (humanoide)
+                {
+                    at.runtimeAnimatorController = ControladorInimigoHumano(); at.applyRootMotion = false; at.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+                    jt.animador = at;
+                    jt.animParado = "Idle_Loop"; jt.animAndar = "Walk_Loop"; jt.animCorrer = "Jog_Fwd_Loop"; jt.animAtaque = "Sword_Light_A"; jt.animDano = "Hit_Chest"; jt.animMorrer = "Death01";
+                    cc.height = 1.6f * tp.tam; cc.center = new Vector3(0, cc.height / 2f + 0.02f, 0);
+                }
+                else { if (at) Object.DestroyImmediate(at); var sal = raiz.AddComponent<Saltitar>(); sal.corpo = mt.transform; sal.voa = tp.voa; sal.altura = alvoT; }
+                var prefT = PrefabUtility.SaveAsPrefabAsset(raiz, $"{ARTE}/Prefabs/Inimigos/{tp.id}.prefab");
+                Object.DestroyImmediate(raiz);
+                return prefT;
+            }
             var mon = Kit("Monstros", tp.modelo, corpo, Vector3.zero, 0f, 1f, "monstro");
             if (mon)
             {
@@ -1042,21 +1090,22 @@ namespace Heroi.Editor
             raiz.layer = _camadaPersonagem;
             var cc = raiz.AddComponent<CharacterController>();
             cc.height = 2.1f; cc.radius = 0.5f; cc.center = new Vector3(0, 1.07f, 0);
-            var m = Vrm("npc_h2", raiz.transform);
-            m.transform.localScale = Vector3.one * 1.3f;
-            var a = m.GetComponent<Animator>() ?? m.AddComponent<Animator>();
+            bool tripo = TripoModelos.Prefab("sirprotocolo") != null;
+            var m = Vrm("sirprotocolo", raiz.transform);
+            m.transform.localScale *= 1.3f;
+            var a = m.GetComponent<Animator>(); if (!a) a = m.AddComponent<Animator>();
             a.runtimeAnimatorController = ac; a.applyRootMotion = false; a.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             // cartola de burocrata e uma pilha de formulários na mão
             var preto = NovoToon("Cartola", new Color(0.16f, 0.14f, 0.2f), null); Salvar(preto, MATS + "/Toon/Cartola.mat");
             var papel = NovoToon("Formulario", new Color(0.97f, 0.95f, 0.88f), null); Salvar(papel, MATS + "/Toon/Formulario.mat");
-            var cabeca = a.GetBoneTransform(HumanBodyBones.Head);
+            var cabeca = tripo ? null : a.GetBoneTransform(HumanBodyBones.Head);   // o modelo do Tripo já tem o visual dele
             if (cabeca)
             {
                 var aba = Primitiva(PrimitiveType.Cylinder, cabeca, new Vector3(0, 0.17f, 0), new Vector3(0.34f, 0.012f, 0.34f), preto);
                 var copa = Primitiva(PrimitiveType.Cylinder, cabeca, new Vector3(0, 0.31f, 0), new Vector3(0.22f, 0.14f, 0.22f), preto);
                 foreach (var g in new[] { aba, copa }) { var col = g.GetComponent<Collider>(); if (col) Object.DestroyImmediate(col); }
             }
-            var mao = a.GetBoneTransform(HumanBodyBones.LeftHand);
+            var mao = tripo ? null : a.GetBoneTransform(HumanBodyBones.LeftHand);
             if (mao)
             {
                 var pilha = Primitiva(PrimitiveType.Cube, mao, new Vector3(0, -0.05f, 0.05f), new Vector3(0.16f, 0.09f, 0.22f), papel);
@@ -1080,7 +1129,7 @@ namespace Heroi.Editor
             h.arauto = gente.arauto; h.guarda = gente.guarda; h.prefeita = gente.prefeita; h.curandeira = gente.curandeira; h.cozinheiro = gente.cozinheiro; h.escriturario = gente.escriturario;
             h.escriva = inter.escriva; h.rei = inter.rei; h.multidao = inter.multidao.ToArray();
             h.portaCartorio = entraCartorio; h.portaPalacio = entraPalacio; h.saidaCartorio = inter.saidaCartorio; h.saidaPalacio = inter.saidaPalacio;
-            h.salaTrono = new Vector3(1000, 0, 200); h.salaCartorio = new Vector3(1000, 0, 0);
+            h.salaTrono = new Vector3(Terreno.INTERIOR_X, 0, 600); h.salaCartorio = new Vector3(Terreno.INTERIOR_X, 0, 400);
             h.colina = arred.colina; h.barreiraPonte = arred.barreira; h.fogueira = arred.fogueira;
             h.prefabPorco = PrefabPorco();
             h.javali = pf["javali"]; h.lobo = pf["lobo"]; h.sapo = pf["sapo"]; h.sapoGigante = pf["sapo_gigante"]; h.burocrata = pf["burocrata"];
@@ -1152,6 +1201,9 @@ namespace Heroi.Editor
             nav.collectObjects = CollectObjects.All;
             nav.useGeometry = UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders;
             nav.layerMask = ~(1 << _camadaPersonagem);
+            // o reino é grande: voxel e bloco maiores para assar rápido
+            nav.overrideVoxelSize = true; nav.voxelSize = 0.3f;
+            nav.overrideTileSize = true; nav.tileSize = 256;
             nav.BuildNavMesh();
         }
 
@@ -1184,7 +1236,7 @@ namespace Heroi.Editor
             ag.radius = 0.3f; ag.height = 1.6f; ag.baseOffset = 0f;
             ag.obstacleAvoidanceType = UnityEngine.AI.ObstacleAvoidanceType.LowQualityObstacleAvoidance;
             var m = Vrm(vrm, raiz.transform);
-            var a = m.GetComponent<Animator>() ?? m.AddComponent<Animator>();
+            var a = m.GetComponent<Animator>(); if (!a) a = m.AddComponent<Animator>();
             a.runtimeAnimatorController = ac; a.applyRootMotion = false; a.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             var corpoFisico = raiz.AddComponent<CapsuleCollider>();   // os javalis esbarram nela (em vez de atravessar)
             corpoFisico.radius = 0.32f; corpoFisico.height = 1.6f; corpoFisico.center = new Vector3(0, 0.8f, 0);
