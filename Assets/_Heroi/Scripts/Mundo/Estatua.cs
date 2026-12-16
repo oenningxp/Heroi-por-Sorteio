@@ -20,7 +20,25 @@ namespace Heroi
         void OnEnable() => Todas.Add(this);
         void OnDisable() => Todas.Remove(this);
 
-        void Start() => Visual();
+        void Start()
+        {
+            Visual();
+            // fogueira de acampamento ao lado (cozinha da Culinária)
+            if (!Terreno.EhInterior(transform.position))
+            {
+                // procura um canto livre em volta (sem barraca, poço ou casa)
+                Vector3? livre = null;
+                for (int anel = 0; anel < 4 && livre == null; anel++)
+                    for (int k = 0; k < 12 && livre == null; k++)
+                    {
+                        float a = (k * 30f + 90f) * Mathf.Deg2Rad, r = 5f + anel * 1.8f;
+                        var c = transform.position + transform.right * (Mathf.Cos(a) * r) + transform.forward * (Mathf.Sin(a) * r);
+                        c.y = Terreno.Altura(c.x, c.z);
+                        if (!Physics.CheckSphere(c + Vector3.up * 1.2f, 1.1f, ~0, QueryTriggerInteraction.Ignore)) livre = c;
+                    }
+                if (livre.HasValue) Fogueira.Criar(livre.Value);
+            }
+        }
 
         void Visual()
         {

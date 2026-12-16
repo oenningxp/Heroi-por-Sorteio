@@ -496,6 +496,24 @@ namespace Heroi
         }
 
         /// <summary>Plataforma andável fora do terreno (convés, ponte): gera navmesh para o grupo seguir.</summary>
+        /// <summary>
+        /// Põe um modelo do Blender (Resources/Cenarios/nome) no mundo e esconde as peças simples que ele substitui
+        /// (as peças continuam lá para colisão e NavMesh).
+        /// </summary>
+        protected GameObject Modelo(string nome, Vector3 mundo, float yaw, Vector3 escala, params GameObject[] esconder)
+        {
+            var pf = Resources.Load<GameObject>("Cenarios/" + nome);
+            if (!pf) return null;
+            var go = Object.Instantiate(pf, mundo, Quaternion.Euler(0, yaw, 0), raiz);
+            go.name = nome;
+            go.transform.localScale = Vector3.Scale(go.transform.localScale, escala);
+            foreach (var e in esconder) if (e) foreach (var r in e.GetComponentsInChildren<Renderer>()) r.enabled = false;
+            return go;
+        }
+        protected GameObject Modelo(string nome, Vector3 mundo, float yaw = 0f, params GameObject[] esconder) => Modelo(nome, mundo, yaw, Vector3.one, esconder);
+        /// <summary>Ponto no chão a partir de uma posição do Godot (ignora o y).</summary>
+        protected Vector3 Chao(Vector3 g) => G(new Vector3(g.x, 0, g.z));
+
         protected Transform Plataforma(string nome, Vector3 posMundo, Vector3 tamanho, Color cor)
         {
             var t = new GameObject(nome).transform; t.SetParent(raiz); t.position = posMundo;

@@ -19,6 +19,8 @@ namespace Heroi
         public Transform tampa;
         public Light luz;                 // brilho do esplêndido (liga só perto)
         public GameObject[] guardas;      // prefabs do bando (Guardado)
+        [System.NonSerialized] public bool trancado;      // desafio (tochas) ainda não resolvido
+        [System.NonSerialized] public string dica = "";
 
         public static readonly List<Bau> Todos = new();
         readonly List<Inimigo> _vivos = new();
@@ -35,7 +37,7 @@ namespace Heroi
         public Vector3 Posicao => transform.position;
         public float Raio => 2.4f;
         public bool Disponivel => !_aberto;
-        public string Acao => tipo == Tipo.Guardado && !_livre ? "Derrote os guardas do baú" : "Abrir baú " + NomeTipo(tipo).ToLowerInvariant();
+        public string Acao => trancado ? "Baú selado: " + dica : tipo == Tipo.Guardado && !_livre ? "Derrote os guardas do baú" : "Abrir baú " + NomeTipo(tipo).ToLowerInvariant();
 
         public static string NomeTipo(Tipo t) => t switch { Tipo.Precioso => "Precioso", Tipo.Esplendido => "Esplêndido", Tipo.Guardado => "Guardado", _ => "Comum" };
 
@@ -88,6 +90,7 @@ namespace Heroi
         public void Coletar()
         {
             if (_aberto) return;
+            if (trancado) { Jogo.Aviso("Selado! " + dica); return; }
             if (!_livre) { Jogo.Aviso("Ainda tem guardas por perto!"); return; }
             _aberto = true;
             Progresso.Flags.Add("bau_" + id);

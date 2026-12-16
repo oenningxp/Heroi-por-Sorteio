@@ -16,14 +16,16 @@ namespace Heroi
         void Abrir()
         {
             Dialogo.Atual?.Abrir(new[] { new Fala(_c.nome, $"Cama macia, sopa quente e nenhum javali. {preco} moedas a noite.") },
-                new[] { $"Descansar ({preco})", "Alquimia (plantas viram poções)", "Agora não" }, i =>
+                new[] { $"Descansar até de manhã ({preco})", "Alquimia (plantas viram poções)", "Cozinha (pratos com efeito)", "Agora não" }, i =>
                 {
                     if (i == 1) { Alquimia(); return; }
+                    if (i == 2) { Culinaria.AbrirCozinha(_c.nome); return; }
                     if (i != 0) return;
                     if (Jogo.Moedas < preco) { Dialogo.Atual?.Abrir(new[] { new Fala(_c.nome, "Sem moedas, sem travesseiro. Regra da casa.") }); return; }
                     Jogo.GastarMoedas(preco);
                     Dario.Atual?.Curar(99999f);
                     Troca.Descansar();
+                    Clima.PularPara(7.5f);
                     var g = Grupo.Atual;
                     if (g && g.magia == Grupo.Magia.Usada) g.magia = Grupo.Magia.Pronta;
                     Hud.Atual?.Titulo("Descansado! Vida cheia e magia da Lira renovada", new Color(0.8f, 0.92f, 1f), 30, 2f);

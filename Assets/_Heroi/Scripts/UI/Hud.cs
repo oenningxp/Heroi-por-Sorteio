@@ -120,6 +120,7 @@ namespace Heroi
             moedas.Add(new Icone(Icone.Tipo.Moeda, 32));
             _moedasT = Rotulo(moedas, "1.250", 24, Color.white, nunito, true); Sombra(_moedasT);
             linha.Add(moedas);
+            _horaT = Rotulo(linha, "09:00", 20, new Color(1f, 0.95f, 0.82f), nunito, true); Sombra(_horaT);
 
             // missão (abaixo do minimapa)
             var missao = Caixa(_raiz, 54, 258, null, null, 440, -1);
@@ -566,6 +567,8 @@ namespace Heroi
             { if (Musica.Atual) Musica.Atual.volume = v; PlayerPrefs.SetFloat("Heroi.Musica", v); });
             Deslizar(c, "Volume dos efeitos", 0f, 1f, PlayerPrefs.GetFloat("Heroi.Efeitos", Som.Atual ? Som.Atual.volume : 0.8f), v =>
             { if (Som.Atual) Som.Atual.volume = v; PlayerPrefs.SetFloat("Heroi.Efeitos", v); });
+            Deslizar(c, "Volume das vozes", 0f, 1f, PlayerPrefs.GetFloat("Heroi.Vozes", Voz.Atual ? Voz.Atual.volume : 1f), v =>
+            { if (Voz.Atual) Voz.Atual.volume = v; PlayerPrefs.SetFloat("Heroi.Vozes", v); });
             var lg = Rotulo(c, "Gráficos", 24, new Color(0.95f, 0.93f, 0.86f), nunito, true); lg.style.marginTop = 26;
             var linhaG = new VisualElement(); linhaG.style.flexDirection = FlexDirection.Row; linhaG.style.marginTop = 8;
             var botoesG = new List<VisualElement>();
@@ -899,7 +902,8 @@ namespace Heroi
             c.Add(corpo);
         }
 
-        float _tExplorar;
+        float _tExplorar, _tHora;
+        Label _horaT;
         readonly List<VisualElement> _bausMapa = new();
         float _tBausMapa;
 
@@ -1245,6 +1249,14 @@ namespace Heroi
             if (cameraMapa) cameraMapa.enabled = Time.frameCount % 3 == 0;
             AtualizarBausMapa(d);
             if (_mapaCentralizar && _abaAtual == "Mapa") AjustarMapa();
+            if (!Jogo.Pausado) Culinaria.Atualizar(Time.deltaTime);
+            _tHora -= dt;
+            if (_tHora <= 0f && _horaT != null)
+            {
+                _tHora = 1f;
+                string tempo = Clima.TempoAtual switch { Clima.Tempo.Chuva => " · Chuva", Clima.Tempo.Neve => " · Neve", Clima.Tempo.Areia => " · Areia", Clima.Tempo.Cinzas => " · Cinzas", Clima.Tempo.Neblina => " · Neblina", Clima.Tempo.Estrelas => " · Estrelas cadentes", _ => "" };
+                _horaT.text = (Clima.NoiteDe(Clima.Hora) > 0.5f ? "Noite " : "Dia ") + Clima.HoraTexto + tempo + (Culinaria.Ativo != null ? "  ·  " + Culinaria.Status : "");
+            }
             _tExplorar -= dt;
             if (_tExplorar <= 0f && d) { _tExplorar = 0.5f; Exploracao.Marcar(d.transform.position); }
             var tec = UnityEngine.InputSystem.Keyboard.current;

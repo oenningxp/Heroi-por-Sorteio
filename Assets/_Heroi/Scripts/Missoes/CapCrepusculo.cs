@@ -30,17 +30,25 @@ namespace Heroi
             foreach (float lado in new[] { -1f, 1f })
             {
                 Caixa(new Vector3(40, 10, 3), MURALHA + V(24f * lado, 5, 0), pedra);
-                Cilindro(3.1f, 14f, MURALHA + V(5.5f * lado, 7, 0), pedraEscura);
+                var torre = Cilindro(3.1f, 14f, MURALHA + V(5.5f * lado, 7, 0), pedraEscura);
+                Modelo("TorreCastelo", Chao(MURALHA + V(5.5f * lado, 0, 0)), 0f, torre);
             }
-            if (!Feito) foreach (float x in new[] { -2.5f, 0f, 2.5f }) _portao.Add(Caixa(new Vector3(2.4f, 8, 0.6f), MURALHA + V(x, 4, 0), new Color(0.35f, 0.22f, 0.18f)));
+            Modelo("ArcoPortao", Chao(MURALHA));
+            if (!Feito)
+            {
+                foreach (float x in new[] { -2.5f, 0f, 2.5f }) _portao.Add(Caixa(new Vector3(2.4f, 8, 0.6f), MURALHA + V(x, 4, 0), new Color(0.35f, 0.22f, 0.18f)));
+                var portas = Modelo("PortasPortao", Chao(MURALHA), 0f, _portao.ToArray());
+                if (portas) _portao.Add(portas);
+            }
             // pátio e paredes laterais
             foreach (float lado in new[] { -1f, 1f }) Caixa(new Vector3(3, 10, 90), V(44f * lado, 5, -20), pedra);
             Caixa(new Vector3(90, 10, 3), V(0, 5, -78), pedra);
             var piso = Caixa(new Vector3(85, 0.2f, 100), V(0, 0.05f, -28), new Color(0.32f, 0.3f, 0.36f));
             // sala do trono: plataforma, trono e a almofada
             Caixa(new Vector3(30, 0.6f, 22), TRONO + V(0, 0.3f, 0), new Color(0.25f, 0.18f, 0.3f));
-            Caixa(new Vector3(3, 4.5f, 1.5f), TRONO + V(0, 2.85f, -9), new Color(0.4f, 0.2f, 0.45f));
-            var alm = Caixa(new Vector3(1.6f, 0.35f, 1.2f), TRONO + V(0, 1.4f, -8.4f), new Color(0.85f, 0.75f, 0.35f), 6f);
+            var tronoCx = Caixa(new Vector3(3, 4.5f, 1.5f), TRONO + V(0, 2.85f, -9), new Color(0.4f, 0.2f, 0.45f));
+            bool temTrono = Modelo("Trono", Chao(TRONO + V(0, 0, -9)) + Vector3.up * 0.6f, 0f, tronoCx);
+            var alm = Caixa(new Vector3(1.6f, 0.35f, 1.2f), TRONO + V(0, temTrono ? 2.05f : 1.4f, temTrono ? -9.1f : -8.4f), new Color(0.85f, 0.75f, 0.35f), 6f);
             Object.Destroy(alm.GetComponent<Collider>());
             foreach (float x in new[] { -12f, 12f }) foreach (float z in new[] { -6f, 6f }) Luz(TRONO + V(x, 3f, z), new Color(0.75f, 0.45f, 1f), 2f, 12f);
             NomeLugar("Castelo do Crepúsculo", MURALHA + V(0, 10), 16f);

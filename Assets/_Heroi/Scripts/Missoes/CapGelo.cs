@@ -16,7 +16,8 @@ namespace Heroi
         protected override void Montar()
         {
             // torre do relógio
-            Cilindro(4.8f, 18f, TORRE + V(0, 9f, -14), new Color(0.55f, 0.55f, 0.62f));
+            var corpoTorre = Cilindro(4.8f, 18f, TORRE + V(0, 9f, -14), new Color(0.55f, 0.55f, 0.62f));
+            Modelo("TorreGelo", Chao(TORRE + V(0, 0, -14)), 0f, corpoTorre);
             var rel = Cilindro(2.6f, 0.3f, TORRE + V(0, 15f, -9.2f), new Color(0.98f, 0.95f, 0.85f), false);
             rel.transform.rotation = Quaternion.Euler(90f, 0, 0);
             var pont = Caixa(new Vector3(0.2f, 1.8f, 0.1f), TORRE + V(0, 15.6f, -9f), new Color(0.15f, 0.15f, 0.2f));

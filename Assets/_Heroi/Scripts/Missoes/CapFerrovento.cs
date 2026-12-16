@@ -18,8 +18,10 @@ namespace Heroi
             // entrada da mina: um túnel de pedra
             for (int z = 0; z < 5; z++)
             {
-                foreach (float lado in new[] { -1f, 1f }) Caixa(new Vector3(1.2f, 4f, 3f), MINA + V(3f * lado, 2f, -z * 3f), new Color(0.38f, 0.34f, 0.3f));
-                Caixa(new Vector3(7.2f, 1f, 3f), MINA + V(0, 4.5f, -z * 3f), new Color(0.34f, 0.3f, 0.27f));
+                var pe = Caixa(new Vector3(1.2f, 4f, 3f), MINA + V(-3f, 2f, -z * 3f), new Color(0.38f, 0.34f, 0.3f));
+                var pd = Caixa(new Vector3(1.2f, 4f, 3f), MINA + V(3f, 2f, -z * 3f), new Color(0.38f, 0.34f, 0.3f));
+                var vg = Caixa(new Vector3(7.2f, 1f, 3f), MINA + V(0, 4.5f, -z * 3f), new Color(0.34f, 0.3f, 0.27f));
+                Modelo("EscoraMina", Chao(MINA + V(0, 0, -z * 3f)), 0f, pe, pd, vg);
             }
             NomeLugar("Mina do Rochedo", MINA, 10f);
             // forja secreta: salão com a parede de cajados

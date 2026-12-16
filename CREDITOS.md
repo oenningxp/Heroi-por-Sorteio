@@ -44,3 +44,15 @@ Regra do projeto: só licenças livres (CC0, MIT, OFL ou equivalentes).
 ## Modelos próprios (Blender)
 
 Brasa-Flor, Alga Perolada, Musgo Alto, Flor do Crepúsculo e os 4 baús foram modelados no Blender por script (`_blender/heroi_blender.py` e `_blender/baus.py`), com textura pintada por degradê e assada. Ficam em `Assets/_Heroi/Arte/Blender`.
+
+## Vozes provisórias (16/12)
+
+Dublagem sintética, para trocar por vozes de verdade depois. Os arquivos ficam em `Assets/_Heroi/Audio/Falas/<ID>.ogg` (o ID é o mesmo das falas no código).
+
+| Voz | Quem usa | Origem | Licença |
+|---|---|---|---|
+| Piper pt_BR faber (medium) | Dario e outros homens | rhasspy/piper-voices, dataset OHF-Voice | CC0 |
+| Piper pt_BR cadu (medium) | homens (Sir Protocolo, Mestre Bordão, Rei Demônio…) | rhasspy/piper-voices, dataset OHF-Voice | CC0 |
+| Piper pt_BR jeff (medium) | homens (Rei Aldemar, Mortimer, Gorgo…) | rhasspy/piper-voices, dataset OHF-Voice | CC0 |
+| Piper pt_BR edresson (low) | homens (Ignatius, Ouraxes…) | rhasspy/piper-voices, TTS-Portuguese-Corpus (Edresson Casanova) | CC BY 4.0 |
+| Microsoft Maria Desktop (Windows) | Celestina, Lira, Hilda e as mulheres | voz do Windows (SAPI) | uso provisório; trocar antes de publicar |

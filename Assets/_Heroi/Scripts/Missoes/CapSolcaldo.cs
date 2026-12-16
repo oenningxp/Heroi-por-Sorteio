@@ -18,7 +18,8 @@ namespace Heroi
             for (int i = 0; i < 10; i++)
             {
                 float a = Mathf.PI * 2f * i / 10f, alt = Random.Range(1.5f, 5.5f);
-                Cilindro(0.85f, alt, RUINAS + V(Mathf.Cos(a) * 11f, alt / 2f, Mathf.Sin(a) * 11f), new Color(0.85f, 0.75f, 0.6f));
+                var col = Cilindro(0.85f, alt, RUINAS + V(Mathf.Cos(a) * 11f, alt / 2f, Mathf.Sin(a) * 11f), new Color(0.85f, 0.75f, 0.6f));
+                Modelo("ColunaAntiga", Chao(RUINAS + V(Mathf.Cos(a) * 11f, 0, Mathf.Sin(a) * 11f)), a * Mathf.Rad2Deg, new Vector3(1f, alt / 6.3f, 1f), col);
             }
             NomeLugar("Ruínas do Sol", RUINAS, 14f);
             // covil: anel de rochas e montes de ouro

@@ -31,6 +31,7 @@ namespace Heroi
             public bool magiaUsada;
             public List<string> mochila = new();
             public string explorado = "";
+            public float hora = 9f;
         }
 
         public static Progresso Atual { get; private set; }
@@ -80,6 +81,7 @@ namespace Heroi
                 if (d.magiaUsada) Flags.Add("_magia_usada");
                 Mochila.Carregar(d.mochila);
                 Exploracao.Carregar(d.explorado);
+                Clima.Hora = d.hora;
                 // save antigo sem névoa: descobre o que já foi visitado (estátuas ativas e onde ele está)
                 if (Exploracao.Descobertas == 0)
                 {
@@ -193,6 +195,7 @@ namespace Heroi
                 magiaUsada = Grupo.Atual && Grupo.Atual.magia == Grupo.Magia.Usada,
                 mochila = Mochila.Serializar(),
                 explorado = Exploracao.Serializar(),
+                hora = Clima.Hora,
             };
             var dario = Dario.Atual;
             if (dario && !Terreno.EhInterior(dario.transform.position)) { d.pos = dario.transform.position + Vector3.up * 0.2f; d.temPos = true; d.vida = Troca.VidaDoDario(); }

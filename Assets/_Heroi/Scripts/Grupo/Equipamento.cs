@@ -64,10 +64,11 @@ namespace Heroi
         }
 
         // ------------------------------------------------------------ efeitos
-        public static float MultDano(Quem q) => 1f + 0.08f * Nivel(q, Slot.Arma);
-        public static float FatorDefesa(Quem q) => 1f - 0.06f * Nivel(q, Slot.Armadura);
-        public static float MultEnergia(Quem q) => 1f + 0.1f * Nivel(q, Slot.Amuleto);
-        public static float FatorRecarga(Quem q) => 1f - 0.04f * Nivel(q, Slot.Amuleto);
+        // (inclui o prato da Culinária que estiver ativo)
+        public static float MultDano(Quem q) => (1f + 0.08f * Nivel(q, Slot.Arma)) * Culinaria.Dano;
+        public static float FatorDefesa(Quem q) => (1f - 0.06f * Nivel(q, Slot.Armadura)) * Culinaria.Defesa;
+        public static float MultEnergia(Quem q) => (1f + 0.1f * Nivel(q, Slot.Amuleto)) * Culinaria.Energia;
+        public static float FatorRecarga(Quem q) => (1f - 0.04f * Nivel(q, Slot.Amuleto)) * Culinaria.Recarga;
 
         /// <summary>Forja aberta pelo lojista: só então o menu deixa melhorar.</summary>
         public static bool ForjaAberta;

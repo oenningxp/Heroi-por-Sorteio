@@ -131,7 +131,8 @@ namespace Heroi
             _alvoTexto = f.texto;
             _letras = 0f;
             _texto.text = "";
-            Som.Tocar("dialogo", 0.4f);
+            // dublagem (provisória): toca a fala pelo ID; sem clipe, só o "bip" do diálogo
+            if (!Voz.Tocar(f.id)) { Voz.Parar(); Som.Tocar("dialogo", 0.4f); }
         }
 
         void MostrarRespostas()
@@ -170,6 +171,7 @@ namespace Heroi
         {
             _camada.style.display = DisplayStyle.None;
             _opcoes.Clear();
+            Voz.Parar();
             Jogo.EmDialogo = false;
             UnityEngine.Cursor.lockState = CursorLockMode.Locked; UnityEngine.Cursor.visible = false;
             var fim = _aoFim; _aoFim = null;

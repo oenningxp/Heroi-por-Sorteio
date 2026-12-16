@@ -343,7 +343,9 @@ namespace Heroi.Editor
                     M("catavento", "Menino Zéfiro", "NpcCrianca", COLETA, "cata-vento", 5, "Cata-ventos voadores", "Ache 5 cata-ventos que o vento levou.", "Todos os cinco! Você é o herói mais rápido do vento.", 150, 120,
                         "O vento levou meus cata-ventos! Todos os cinco!", "Eles caíram pelos morros. Me ajuda? Eu te dou minha moeda da sorte.") ,
                     M("copias", "Professor Rajada", "NpcMonge", CACA, "copia", 4, "Cópias fugitivas", "Derrote 4 cópias mágicas soltas pelos campos.", "Ótimo. Agora só sobrou a original. E ela não sabe usar magia.", 260, 130,
-                        "Um mago daqui fez cópias de si mesmo e elas fugiram.", "Nenhuma sabe magia, mas todas sabem dar cajadada. Cuidado.") } ,
+                        "Um mago daqui fez cópias de si mesmo e elas fugiram.", "Nenhuma sabe magia, mas todas sabem dar cajadada. Cuidado.") ,
+                    M("morcegos_celeiro", "Fazendeira Ventania", "NpcLavrador", CACA, "morcego", 4, "Morcegos no celeiro", "Espante 4 morcegos que tomaram o celeiro.", "O feno é das vacas de novo! Os morcegos foram pendurados em outro lugar.", 200, 120,
+                        "Morcegos fizeram festa no meu celeiro. Dormem de dia e dançam de noite.", "Espanta quatro? As vacas não aguentam mais a música.") } ,
                 falas = new[] { "Aqui venta tanto que o chapéu tem passaporte.", "O Mestre Bordão ensina magia sem magia. É mais barato.", "Segura o cabelo, herói! Lá vem rajada!", "Nosso moinho moeu até uma carta do Rei por engano.", "Ferrovento: o vento é de graça, o resto é caro." } },
             new Reino { id = "mares", casas = new[] { "CasaMares", "CasaComercio" }, mobs = new[] { "caranguejo", "pirata" }, nivel = 2,
                 arvores = new[] { "T:Palmeira", "T:Palmeira", "CommonTree_1", "Bush_Large" },
@@ -353,7 +355,9 @@ namespace Heroi.Editor
                     M("garrafas", "Marola do Farol", "NpcNobre", COLETA, "garrafa com mensagem", 4, "Mensagens na areia", "Junte 4 garrafas com mensagem na beira do mar.", "Uma diz 'socorro', outra 'me esqueci do que ia escrever'. Obrigada!", 60, 110,
                         "O mar trouxe garrafas com mensagens. Eu coleciono!", "Estão espalhadas pela areia. Me traz quatro?") ,
                     M("piratas", "Guarda Maré", "NpcSoldado", CACA, "pirata", 3, "Piratas de água doce", "Derrote 3 piratas de água doce a oeste do porto.", "Eles juraram vingança. Em água doce. Vamos ficar bem.", 200, 150,
-                        "Piratas de água doce estão assaltando os barcos do rio.", "Nunca viram o mar. Têm medo de sal. Mas batem forte.") } ,
+                        "Piratas de água doce estão assaltando os barcos do rio.", "Nunca viram o mar. Têm medo de sal. Mas batem forte.") ,
+                    M("conchas", "Marisco", "NpcCrianca", COLETA, "concha cantante", 5, "Conchas cantantes", "Junte 5 conchas cantantes na praia.", "Escuta! Cada uma canta uma música diferente. Uma só sabe o hino.", 120, 120,
+                        "As conchas cantantes aparecem quando a maré baixa!", "Pega cinco pra mim? Vou montar um coral.") } ,
                 falas = new[] { "Peixe fresco! Fresco de ontem, mas fresco.", "A Almirante Maresia nunca saiu do porto. Ela enjoa.", "Cheiro de maresia é o perfume oficial do reino.", "Se um caranguejo te cumprimentar, não aperta a mão dele.", "O farol pisca em código. Diz: 'traz um lanche'." } },
             new Reino { id = "solcaldo", casas = new[] { "CasaDeserto" }, mobs = new[] { "escorpiao", "mumia" }, nivel = 3,
                 arvores = new[] { "T:Cacto", "T:Palmeira", "DeadTree_1", "DeadTree_3" },
@@ -363,7 +367,9 @@ namespace Heroi.Editor
                     M("mumias", "Vovó Areia", "NpcIdosa", CACA, "mumia", 3, "Hora de dormir", "Ponha 3 múmias sonolentas para dormir de novo.", "Silêncio de novo. Elas ressonam, mas pelo menos não andam.", 120, 140,
                         "As múmias acordaram com o barulho da feira e agora andam por aí bocejando.", "Ponha três delas pra dormir. Uma cantiga não resolveu.") ,
                     M("escorpioes", "Mercador Miragem", "NpcMonge", CACA, "escorpiao", 4, "Escorpiões na estrada", "Derrote 4 escorpiões das dunas na estrada.", "A estrada está livre. Agora o perigo é só o preço das minhas especiarias.", 220, 130,
-                        "Os escorpiões fecharam a estrada da caravana.", "Quatro deles e a caravana passa. Te dou desconto. Pequeno.") } ,
+                        "Os escorpiões fecharam a estrada da caravana.", "Quatro deles e a caravana passa. Te dou desconto. Pequeno.") ,
+                    M("oasis", "Sultão Mormaço", "NpcNobre", VISITA, "oásis escondido", 1, "O oásis escondido", "Encontre o oásis escondido nas dunas ao norte de Solcaldo.", "Existe mesmo! Meu avô dizia que era miragem. Meu avô dizia muita coisa.", 30, 170,
+                        "Dizem que existe um oásis escondido nas dunas. Ninguém volta pra contar.", "Porque ninguém acha o caminho de volta. Leva um mapa, herói.") } ,
                 falas = new[] { "Faz tanto calor que o ovo frita antes de sair da galinha.", "O Gorgo jura que é feito de areia. Eu acho que é preguiça.", "Água aqui vale mais que ouro. Ouro não mata a sede.", "Não olha muito pro horizonte. Tem miragem de sorveteria.", "Areia no sapato é sorte. Aqui todo mundo é sortudo." } },
             new Reino { id = "bosque", casas = new[] { "CasaBosque" }, mobs = new[] { "lobo", "javali", "espirito", "morcego" }, nivel = 3,
                 arvores = new[] { "GiantPine_1", "GiantPine_2", "GiantPine_3", "TallThick_1", "TallThick_2", "Pine_1", "Pine_3" },
@@ -373,7 +379,9 @@ namespace Heroi.Editor
                     M("lobos", "Guarda Carvalho", "NpcSoldado", CACA, "lobo", 4, "Lobos famintos", "Afugente 4 lobos famintos da trilha.", "Trilha limpa. Os lobos foram reclamar com o Ignatius.", 30, 140,
                         "Lobos famintos estão rondando a trilha das carroças.", "Quatro deles e o bando aprende. Vai lá, herói.") ,
                     M("balao", "Broto", "NpcCrianca", VISITA, "balão da Broto", 1, "O balão preso", "Ache o balão da Broto preso numa árvore no fundo do bosque.", "Meu balão! Ele estava fugindo pra virar nuvem.", 200, 160,
-                        "Meu balão subiu e enroscou numa árvore lá no fundo do bosque!", "Você é alto. Mais ou menos. Me ajuda?") } ,
+                        "Meu balão subiu e enroscou numa árvore lá no fundo do bosque!", "Você é alto. Mais ou menos. Me ajuda?") ,
+                    M("ninhos", "Vó Pinha", "NpcIdosa", COLETA, "ninho caído", 4, "Ninhos caídos", "Recolha 4 ninhos que o vento derrubou das árvores.", "Os passarinhos agradecem. E eu também, que não subo mais em árvore.", 90, 130,
+                        "O vento derrubou os ninhos dos passarinhos.", "Recolhe quatro? Eu ponho de volta com a escada. Ou você põe.") } ,
                 falas = new[] { "Aqui as árvores são tão altas que o sol pede licença.", "O Ignatius queimou o próprio livro de feitiços. De novo.", "Se ouvir um uivo, é lobo. Se ouvir dois, é o Ignatius treinando.", "Cogumelo vermelho não se come. Aprendi do jeito difícil.", "No bosque, todo caminho leva pra outra árvore." } },
             new Reino { id = "picos", casas = new[] { "CasaVento", "CasaNeve" }, mobs = new[] { "golem", "lobo_neve", "soldado" }, nivel = 5,
                 arvores = new[] { "Pine_1", "Pine_2", "Pine_4", "Pine_5", "GiantPine_4", "T:PinheiroNeve" },
@@ -383,7 +391,9 @@ namespace Heroi.Editor
                     M("cristais", "Monge Eco", "NpcMonge", COLETA, "cristal do eco", 5, "Cristais do eco", "Junte 5 cristais do eco nas encostas.", "Ouça... eco... eco... Perfeito. Obrigado... obrigado...", 240, 130,
                         "Os cristais do eco guardam as vozes da montanha.", "Traga cinco. Eles gritam seu nome quando você chega perto.") ,
                     M("lobos_neve", "Pastora Nuvem", "NpcLavrador", CACA, "lobo_neve", 3, "Lobos nas pedras", "Afaste 3 lobos da neve do pasto alto.", "As ovelhas desceram! Bem, só as que não fugiram de medo.", 150, 140,
-                        "Lobos da neve desceram até o pasto alto.", "Minhas ovelhas estão escondidas em cima das outras ovelhas.") } ,
+                        "Lobos da neve desceram até o pasto alto.", "Minhas ovelhas estão escondidas em cima das outras ovelhas.") ,
+                    M("cume", "Alpinista Zênite", "NpcSoldado", VISITA, "bandeira do cume", 1, "Bandeira no cume", "Finque a bandeira no pico mais alto perto da vila.", "Você subiu! Agora todo mundo vai ver a bandeira. Ela é de cabeça pra baixo, mas tudo bem.", 330, 170,
+                        "Ninguém nunca fincou bandeira no cume. Eu tentei, mas tenho medo de altura.", "Leva essa? Lá de cima dá pra ver até o Crepúsculo.") } ,
                 falas = new[] { "Aqui em cima o ar é tão puro que dá tontura.", "O Mortimer escreveu um livro de mil páginas sobre pedras.", "Não grita na montanha. A avalanche escuta.", "Subir é fácil. Descer é que é rápido demais.", "Vendo agasalho! Herói tem desconto de 0%." } },
             new Reino { id = "gelo", casas = new[] { "CasaNeve" }, mobs = new[] { "lobo_neve", "boneco_neve" }, nivel = 6,
                 arvores = new[] { "T:PinheiroNeve", "T:PinheiroNeve", "Pine_1", "DeadTree_2", "DeadTree_4" },
@@ -393,7 +403,9 @@ namespace Heroi.Editor
                     M("lenha", "Vovó Geada", "NpcIdosa", COLETA, "lenha seca", 6, "Lenha pro inverno", "Junte 6 feixes de lenha seca pela floresta gelada.", "Agora sim! Lareira acesa e meia de lã. Que felicidade.", 210, 120,
                         "A lenha acabou e o inverno não. Me ajuda, querido?", "Seis feixes de lenha seca. E não pisa no gelo fino.") ,
                     M("lobos_gelo", "Caçador Inverno", "NpcMarinheiro", CACA, "lobo_neve", 4, "Uivos no gelo", "Afaste 4 lobos da neve das trilhas.", "Silêncio na tundra. Bom trabalho, herói do sorteio.", 320, 150,
-                        "Os lobos da neve estão cada vez mais perto da vila.", "Quatro deles. Os outros vão entender o recado.") } ,
+                        "Os lobos da neve estão cada vez mais perto da vila.", "Quatro deles. Os outros vão entender o recado.") ,
+                    M("pesca", "Pescador Granizo", "NpcMarinheiro", COLETA, "peixe congelado", 5, "Pesca no gelo", "Junte 5 peixes congelados pelos lagos gelados.", "Peixe-picolé! A vila janta bem hoje.", 30, 130,
+                        "O frio congelou os peixes pulando. Viraram estátua!", "Pega cinco? Eles derretem bonitinho na panela.") } ,
                 falas = new[] { "Brrr! Aqui até o fogo usa casaco.", "A Condessa Valéria tem medo do escuro. Mas não conta pra ninguém.", "Escorregou? Bem-vindo ao Reino do Gelo!", "Sopa quente e cobertor. É tudo que a gente pede.", "Neve é só chuva que penteou o cabelo." } },
             new Reino { id = "rubro", casas = new[] { "CasaRubro" }, mobs = new[] { "salamandra", "diabrete", "morcego_rubro" }, nivel = 7,
                 arvores = new[] { "T:ArvoreRubra", "T:ArvoreRubra", "DeadTree_1", "DeadTree_5", "TwistedTree_2" },
@@ -403,7 +415,9 @@ namespace Heroi.Editor
                     M("carvao", "Mineiro Fuligem", "NpcLavrador", COLETA, "carvão rubro", 5, "Carvão rubro", "Junte 5 pedras de carvão rubro perto do vulcão.", "Carvão bom! Esse aqui aquece até coração gelado.", 220, 140,
                         "O carvão rubro só aparece perto do vulcão. E eu tenho medo do vulcão.", "Cinco pedras, herói. Não encosta na lava.") ,
                     M("diabretes", "Dama Escarlate", "NpcNobre", CACA, "diabrete", 3, "Diabretes no jardim", "Derrote 3 diabretes que rondam a vila.", "Meu jardim de pimentas está salvo. Elas eram pra ser picantes, não os diabretes.", 20, 130,
-                        "Diabretes estão roubando as pimentas do meu jardim.", "Três deles. Eles riem enquanto fogem. Que falta de educação.") } ,
+                        "Diabretes estão roubando as pimentas do meu jardim.", "Três deles. Eles riem enquanto fogem. Que falta de educação.") ,
+                    M("morcegos_brasa", "Ermitão Chama", "NpcMonge", CACA, "morcego_rubro", 4, "Morcegos de brasa", "Derrote 4 morcegos de brasa perto das cavernas.", "Silêncio na caverna. Agora posso meditar sem chamuscar a barba.", 270, 130,
+                        "Morcegos de brasa queimam minha barba toda noite.", "Quatro deles. Eu ofereceria ajuda, mas estou meditando.") } ,
                 falas = new[] { "Aqui o chão é quente. Ande rápido e não pare pra pensar.", "O vulcão espirra todo dia às três. Pontualíssimo.", "A Madame Ponteira afia até o próprio humor.", "Cinza no cabelo é moda no Reino Rubro.", "Quer comprar uma pedra quente? Serve de aquecedor e de arma." } },
             new Reino { id = "crepusculo", casas = new[] { "CasaCrepusculo" }, mobs = new[] { "servo", "morto_vivo", "sombra" }, nivel = 8,
                 arvores = new[] { "T:ArvoreCristal", "TwistedTree_1", "TwistedTree_3", "TwistedTree_5", "CherryBlossom_2" },
@@ -413,7 +427,9 @@ namespace Heroi.Editor
                     M("vagalumes", "Fusco", "NpcCrianca", COLETA, "vaga-lume estelar", 6, "Vaga-lumes estelares", "Pegue 6 vaga-lumes estelares para iluminar a vila.", "Agora o crepúsculo tem estrelas de bolso! Valeu!", 200, 130,
                         "Os vaga-lumes estelares fugiram do pote.", "Pega seis pra mim? Eles fazem cócegas.") ,
                     M("mortos", "Coveiro Sereno", "NpcMonge", CACA, "morto_vivo", 4, "Mortos-vivos teimosos", "Mande 4 mortos-vivos de volta ao descanso.", "Descansem em paz. E dessa vez de verdade, por favor.", 300, 150,
-                        "Os mortos-vivos se recusam a descansar. Dizem que a cova é desconfortável.", "Quatro deles. Eu já troquei os travesseiros, não resolveu.") } ,
+                        "Os mortos-vivos se recusam a descansar. Dizem que a cova é desconfortável.", "Quatro deles. Eu já troquei os travesseiros, não resolveu.") ,
+                    M("relogio", "Relojoeira Ocaso", "NpcIdosa", VISITA, "o relógio parado", 1, "O relógio do crepúsculo", "Ache o grande relógio parado nas colinas do Crepúsculo.", "Ele marca cinco e meia desde sempre. Faz sentido. Aqui é sempre fim de tarde.", 200, 160,
+                        "Existe um relógio gigante nas colinas. Parou quando o Rei Demônio chegou.", "Vai lá ver se ele ainda marca a hora. Eu fico daqui, torcendo.") } ,
                 falas = new[] { "Aqui é sempre fim de tarde. O almoço nunca chega.", "As estrelas daqui piscam de propósito.", "Dizem que o Rei Demônio passeia por aqui de noite. Toda noite.", "Não segue a própria sombra. Ela erra o caminho.", "O crepúsculo é bonito. Só é meio longo." } },
         };
 
@@ -526,7 +542,7 @@ namespace Heroi.Editor
             int k = 0;
             foreach (var ms in d.missoes)
             {
-                float a = 30f + k * 120f + 60f;
+                float a = 30f + k * (360f / d.missoes.Length) + 60f;
                 var pos = c + Dir(a) * 6.5f;
                 var conv = MoradorBase(ms.baseNpc, 7 + k * 3, pos, YawPara(pos, c) + 180f, ms.quem, raiz, k % 2 == 0 ? "Idle_Loop" : "Idle_Talking_Loop");
                 var s = conv.gameObject.AddComponent<Secundaria>();

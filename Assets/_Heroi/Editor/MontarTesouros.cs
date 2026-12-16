@@ -88,6 +88,43 @@ namespace Heroi.Editor
             return pf;
         }
 
+        /// <summary>
+        /// Cenários dos capítulos feitos no Blender (Arte/Blender/Cenarios/Nome): material toon com a textura pintada e
+        /// prefab em Resources/Cenarios (os capítulos carregam por nome). Mantém a origem do Blender (chão ou convés).
+        /// </summary>
+        [MenuItem("Heroi/Preparar cenários do Blender")]
+        public static void PrepararCenarios()
+        {
+            string raizC = BLENDER + "/Cenarios";
+            if (!AssetDatabase.IsValidFolder(raizC)) return;
+            string res = "Assets/_Heroi/Resources";
+            if (!AssetDatabase.IsValidFolder(res)) AssetDatabase.CreateFolder("Assets/_Heroi", "Resources");
+            if (!AssetDatabase.IsValidFolder(res + "/Cenarios")) AssetDatabase.CreateFolder(res, "Cenarios");
+            foreach (var pasta in AssetDatabase.GetSubFolders(raizC))
+            {
+                string nome = System.IO.Path.GetFileName(pasta);
+                // a textura copiada para a pasta .fbm às vezes fica velha: reimporta tudo
+                foreach (var g in AssetDatabase.FindAssets("t:Texture2D", new[] { pasta }))
+                    AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(g), ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+                string fbx = $"{pasta}/{nome}.fbx";
+                var mi = (ModelImporter)AssetImporter.GetAtPath(fbx);
+                if (mi == null) continue;
+                mi.animationType = ModelImporterAnimationType.None;
+                mi.materialImportMode = ModelImporterMaterialImportMode.None;
+                mi.SaveAndReimport();
+                var mat = TripoModelos.ToonDaPasta(pasta, nome, 0.6f);
+                var raiz = new GameObject(nome);
+                var mod = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(fbx));
+                mod.transform.SetParent(raiz.transform, false);
+                foreach (var r in mod.GetComponentsInChildren<Renderer>()) { var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) ms[i] = mat; r.sharedMaterials = ms; }
+                foreach (var c in raiz.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
+                PrefabUtility.SaveAsPrefabAsset(raiz, $"{res}/Cenarios/{nome}.prefab");
+                Object.DestroyImmediate(raiz);
+                Debug.Log("[Heroi] Cenário do Blender: " + nome);
+            }
+            AssetDatabase.SaveAssets();
+        }
+
         static bool LivreParaTesouro(float x, float z, float margem)
         {
             if (x < Terreno.X0 + 120f || x > Terreno.X1 - 60f || z < Terreno.Z0 + 120f || z > Terreno.Z1 - 120f) return false;

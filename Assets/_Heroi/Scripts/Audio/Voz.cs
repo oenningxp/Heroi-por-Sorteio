@@ -21,7 +21,10 @@ namespace Heroi
             foreach (var c in falas) if (c) _mapa[c.name.ToUpperInvariant()] = c;
             _fonte = gameObject.AddComponent<AudioSource>();
             _fonte.playOnAwake = false; _fonte.spatialBlend = 0f;
+            volume = PlayerPrefs.GetFloat("Heroi.Vozes", volume);
         }
+
+        public static void Parar() { if (Atual && Atual._fonte) Atual._fonte.Stop(); }
 
         public static bool Tocar(string id)
         {

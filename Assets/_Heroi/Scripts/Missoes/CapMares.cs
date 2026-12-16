@@ -69,6 +69,8 @@ namespace Heroi
             Peca(PrimitiveType.Cylinder, n, new Vector3(0, 7f, -2f), new Vector3(0.6f, 7f, 0.6f), new Color(0.45f, 0.32f, 0.2f));
             Peca(PrimitiveType.Cube, n, new Vector3(0, 9f, -2.2f), new Vector3(9f, 7f, 0.1f), new Color(0.95f, 0.93f, 0.85f));
             Navegavel(n);
+            var modelo = Modelo(nome == "Lambari" ? "NavioLambari" : "NavioAlmirante", n.position, 0f, n.gameObject);
+            if (modelo) modelo.transform.SetParent(n, true);
             var l = new GameObject("Lugar " + nome).AddComponent<Lugar>(); l.transform.SetParent(n, false); l.nome = nome; l.raio = 14f;
         }
 
