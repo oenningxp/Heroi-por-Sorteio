@@ -5,7 +5,9 @@ using UnityEngine;
 namespace Heroi
 {
     /// <summary>
-    /// O grupo do Dario: as três decidem tudo sozinhas (porte do grupo.gd, mesmos números).
+    /// O grupo do Dario. Quem não está com o jogador (Tab troca) decide tudo sozinho (porte do grupo.gd, mesmos números),
+    /// usando as mesmas habilidades E e Q (Habilidades.cs). Os campos celestina/lira/hilda marcam quem está no grupo;
+    /// o corpo onde cada uma está agora vem de Troca.CorpoIA.
     ///   Celestina: cura quem está mal (cobrando), revive o Dario e perde a bolsa pelo caminho.
     ///   Lira: carrega o Cataclisma Estelar quando 3+ inimigos estão juntos e lança no maior bolo. Depois fica muda (mímicas).
     ///   Hilda: vai para cima dos inimigos e solta o Ronco quando o grupo está apertado (os inimigos vão atrás dela).
@@ -47,11 +49,25 @@ namespace Heroi
 
         Companheira _cel, _lir, _hil;
 
-        void Awake() { Atual = this; Isca = null; _cel = celestina; _lir = lira; _hil = hilda; }
+        void Awake()
+        {
+            Atual = this; Isca = null; _cel = celestina; _lir = lira; _hil = hilda;
+            if (!GetComponent<Troca>()) gameObject.AddComponent<Troca>();
+            if (!GetComponent<Habilidades>()) gameObject.AddComponent<Habilidades>();
+        }
+
+        // corpos da IA de cada uma agora (null se o jogador está com ela ou ela não está no grupo)
+        Companheira C => Troca.CorpoIA(Quem.Celestina);
+        Companheira L => Troca.CorpoIA(Quem.Lira);
+        Companheira H => Troca.CorpoIA(Quem.Hilda);
+        Companheira D => Troca.CorpoIA(Quem.Dario);
+        /// <summary>A Hilda controlada pela IA (os inimigos podem mirar nela). Null se o jogador está com ela.</summary>
+        public Companheira HildaIA => H;
 
         /// <summary>Põe ou tira uma companheira do grupo (a história apresenta cada uma no seu momento).</summary>
         public void Membro(string nome, bool noGrupo, bool teleportar = true)
         {
+            Troca.VoltarDario();
             Companheira c = nome == "Celestina" ? _cel : nome == "Lira" ? _lir : _hil;
             if (c == null) return;
             if (nome == "Celestina") celestina = noGrupo ? c : null;
@@ -69,6 +85,7 @@ namespace Heroi
         /// <summary>Tutorial/história: a Lira carrega rápido e mira num ponto (a colina, o sapinho...).</summary>
         public void Demonstrar(Vector3 alvo, float carga)
         {
+            Troca.VoltarDario();
             if (lira == null) return;
             if (magia != Magia.Pronta) { magia = Magia.Pronta; Cancelar(); }
             _alvoForcado = alvo; tempoCarga = carga; _demonstrando = true;
@@ -77,7 +94,7 @@ namespace Heroi
         bool _demonstrando;
 
         /// <summary>Libera o ronco da Hilda agora (luta do quartel).</summary>
-        public void ProntoParaRoncar() => _roncoCd = 0f;
+        public void ProntoParaRoncar() { _roncoCd = 0f; _roncoLiberado = true; }
 
         public Companheira Referencia(string nome) => nome == "Celestina" ? _cel : nome == "Lira" ? _lir : _hil;
 
@@ -98,6 +115,7 @@ namespace Heroi
             Lira(dt);
             Hilda(dt);
             Celestina(dt);
+            DarioIA(dt);
             Bolsa(dt);
             AtualizarHud();
             var tec = UnityEngine.InputSystem.Keyboard.current;
@@ -135,7 +153,11 @@ namespace Heroi
 
         void Lira(float dt)
         {
+            var lira = L;
             if (lira == null) return;
+            // E: mímica confusa quando dois ou mais chegam perto dela
+            if (PodeAgir && EmCombate && !lira.Parado && Troca.Fichas[(int)Quem.Lira].recargaE <= 0f && ContarPerto(lira.transform.position, 5f) >= 2)
+                Habilidades.TentarE(Quem.Lira, false);
             switch (magia)
             {
                 case Magia.Pronta:
@@ -178,6 +200,8 @@ namespace Heroi
         /// <summary>Sem magia (ou esperando): cajadada fraquinha em quem chegar perto.</summary>
         void Cajadada()
         {
+            var lira = L;
+            if (lira == null) return;
             if (!lira.Pronta || !EmCombate || lira.Parado || !PodeAgir) return;
             var e = InimigoPerto(lira.transform.position, 2.2f);
             if (e == null) return;
@@ -188,9 +212,14 @@ namespace Heroi
             StartCoroutine(Depois(0.9f, () => { if (lira) lira.VoltarLocomocao(); }));
         }
 
+        /// <summary>A IA da Lira começa a carregar o Cataclisma (Habilidades.TentarQ).</summary>
+        public void CarregarIA() => Carregar();
+
         void Carregar()
         {
-            if (magia != Magia.Pronta) return;
+            var lira = L;
+            if (magia != Magia.Pronta || lira == null) return;
+            if (!_demonstrando) tempoCarga = Habilidades.CargaCataclismaIA;
             magia = Magia.Carregando; _magiaT = 0f; _falouMeio = false;
             lira.Parado = true;
             lira.Acao("Spell_Double_Idle_Loop");
@@ -198,10 +227,13 @@ namespace Heroi
             Falar("Lira", "Ó forças primordiais, rasguem o céu e ouçam o meu chamado!", "LIR_P_005");
         }
 
+        public void CancelarMagia() => Cancelar();
+
         void Cancelar()
         {
             magia = Magia.Pronta;
-            lira.Parado = false; lira.VoltarLocomocao();
+            var lira = L;
+            if (lira) { lira.Parado = false; lira.VoltarLocomocao(); }
             if (_circulo) Destroy(_circulo);
             if (_avisoChao) Destroy(_avisoChao);
         }
@@ -209,17 +241,26 @@ namespace Heroi
         void Lancar()
         {
             Vector3 alvo = AlvoAtual();
+            if (_circulo) Destroy(_circulo);
+            if (_avisoChao) Destroy(_avisoChao);
+            var lira = L;
+            if (lira)
+            {
+                lira.Acao("Spell_Simple_Shoot", 1f);
+                StartCoroutine(Depois(1.0f, () => { if (lira) { lira.Parado = false; lira.VoltarLocomocao(); } }));
+            }
+            LancarEm(alvo, _demonstrando ? 15f : Habilidades.RaioCataclisma);
+        }
+
+        /// <summary>A explosão do Cataclisma (IA ou jogador com a Lira).</summary>
+        public void LancarEm(Vector3 alvo, float raio)
+        {
             magia = Magia.Usada;
             _tMimica = 25f;
             Jogo.Aviso("CATACLISMA ESTELAR!");
             Voz.Tocar("LIR_P_008");
-            if (_circulo) Destroy(_circulo);
-            if (_avisoChao) Destroy(_avisoChao);
-            lira.Acao("Spell_Simple_Shoot", 1f);
-            StartCoroutine(Depois(1.0f, () => { lira.Parado = false; lira.VoltarLocomocao(); }));
             Hud.Atual?.Clarao(new Color(1f, 1f, 0.95f), 0.6f);
             Dario.Atual?.cam.Tremer(1f);
-            const float raio = 15f;
             Efeitos.Explosao(alvo, raio - 1f);
             Som.Tocar("magia_fogo", 1f);
             foreach (var e in Combate.Alvos.ToArray())
@@ -232,6 +273,7 @@ namespace Heroi
         /// <summary>Um novo dia (pousada/acampamento): a Lira recupera a voz e a magia.</summary>
         public void NovoDia()
         {
+            Troca.Descansar();
             if (lira == null) return;
             magia = Magia.Pronta;
             Falar("Lira", "Bom dia! Voltei a falar! Ninguém entendeu NADA ontem, né?");
@@ -241,12 +283,16 @@ namespace Heroi
 
         void Hilda(float dt)
         {
+            var hilda = H;
             if (hilda == null) return;
             var d = Dario.Atual;
             // tanque: encara o inimigo mais perto durante a luta
             var alvo = EmCombate ? InimigoPerto(hilda.transform.position, 14f) : null;
             hilda.AlvoForcado = hilda.Roncando > 0f ? null : alvo?.transform;
             if (hilda.Roncando > 0f) return;
+            // E: travesseirada em quem chegar colado
+            if (alvo != null && PodeAgir && Troca.Fichas[(int)Quem.Hilda].recargaE <= 0f && Vector3.Distance(alvo.transform.position, hilda.transform.position) < 2.6f)
+            { hilda.Usou(1f); Habilidades.TentarE(Quem.Hilda, false); return; }
             if (alvo != null && hilda.Pronta && PodeAgir && Vector3.Distance(alvo.transform.position, hilda.transform.position) < 2.4f)
             {
                 hilda.Usou(1.4f);
@@ -256,6 +302,7 @@ namespace Heroi
                 StartCoroutine(Depois(0.9f, () => { if (hilda && hilda.Roncando <= 0f) hilda.VoltarLocomocao(); }));
             }
             if (!EmCombate || _roncoCd > 0f || !PodeAgir || d == null) return;
+            if (Troca.Fichas[(int)Quem.Hilda].energia < Habilidades.ENERGIA_SUPREMA && !_roncoLiberado) return;
             int perto = 0; bool emCimaDoDario = false;
             foreach (var e in Combate.Alvos)
             {
@@ -264,10 +311,26 @@ namespace Heroi
                 if (Vector3.Distance(e.transform.position, d.transform.position) < 5f) emCimaDoDario = true;
             }
             bool darioMal = d.vida < d.vidaMax * 0.4f;
-            if (perto >= 3 || (darioMal && emCimaDoDario)) Roncar();
+            if (perto >= 3 || (darioMal && emCimaDoDario))
+            {
+                if (_roncoLiberado) { _roncoLiberado = false; Troca.Fichas[(int)Quem.Hilda].energia = Habilidades.ENERGIA_SUPREMA; }
+                Habilidades.TentarQ(Quem.Hilda, false);
+            }
         }
 
-        void Roncar()
+        bool _roncoLiberado;
+
+        /// <summary>A suprema da Hilda na IA: deita e ronca; os inimigos vão todos atrás dela.</summary>
+        public void RoncarIA(float duracao, float fator)
+        {
+            var hilda = H;
+            if (hilda == null) return;
+            roncoDuracao = duracao;
+            hilda.fatorRonco = Mathf.Max(0.05f, fator);
+            Roncar(hilda);
+        }
+
+        void Roncar(Companheira hilda)
         {
             _roncoCd = 16f;
             hilda.Roncando = roncoDuracao;
@@ -277,7 +340,7 @@ namespace Heroi
             Voz.Tocar("HIL_P_005");
             Hud.Atual?.Numero(hilda.transform.position + Vector3.up * 2.2f, "RRROOONC!", new Color(1f, 0.94f, 0.78f), true);
             Efeitos.Ondas(hilda.transform.position);
-            StartCoroutine(Zzz());
+            StartCoroutine(Zzz(hilda));
             if (!_roncoUsado)
             {
                 _roncoUsado = true;
@@ -292,7 +355,7 @@ namespace Heroi
             }
         }
 
-        IEnumerator Zzz()
+        IEnumerator Zzz(Companheira hilda)
         {
             while (hilda && hilda.Roncando > 0f)
             {
@@ -301,41 +364,87 @@ namespace Heroi
             }
         }
 
-        public void HildaAcordou() { if (Isca == (IAliado)hilda) Isca = null; }
+        public void HildaAcordou(Companheira quem) { if (Isca == (IAliado)quem) Isca = null; }
 
         // ============================================================ Celestina
 
         void Celestina(float dt)
         {
+            var celestina = C;
             if (celestina == null || _revivendo || !PodeAgir || _cdCuraCel > 0f) return;
             var d = Dario.Atual;
+            var hilda = H;
+            // Q: milagre quando o jogador está quase caindo
+            if (d != null && !d.Morto && d.vida < d.vidaMax * 0.3f && EmCombate && Troca.Fichas[(int)Quem.Celestina].energia >= Habilidades.ENERGIA_SUPREMA)
+            {
+                _cdCuraCel = 3f;
+                celestina.OlharPara(d.transform.position);
+                Habilidades.TentarQ(Quem.Celestina, false);
+                return;
+            }
+            bool alguemMal = (d != null && !d.Morto && d.vida < d.vidaMax * 0.55f) || (hilda != null && hilda.vida < hilda.vidaMax * 0.4f);
+            if (!alguemMal) return;
+            if (Troca.Fichas[(int)Quem.Celestina].recargaE <= 0f)
+            {
+                // E: bênção cobrada no grupo todo (vai até perto do jogador)
+                _cdCuraCel = 2f;
+                if (d) celestina.OlharPara(d.transform.position);
+                if (d != null && Vector3.Distance(d.transform.position, celestina.transform.position) > 11f) celestina.Teleportar(d.transform.position - d.Frente() * 2.5f);
+                Habilidades.TentarE(Quem.Celestina, false);
+                if (Random.value < 0.4f) Falar("Celestina", "Luz sagrada, cure este pobre coitado! ...São duas moedas.", "CEL_P_007");
+                return;
+            }
+            // sem a E: a cura simples de sempre só no jogador
             if (d != null && !d.Morto && d.vida < d.vidaMax * 0.55f)
             {
                 _cdCuraCel = 7f;
                 celestina.OlharPara(d.transform.position);
                 celestina.Acao("Spell_Simple_Shoot", 1.2f);
-                StartCoroutine(Depois(1.0f, () => celestina.VoltarLocomocao()));
+                StartCoroutine(Depois(1.0f, () => { if (celestina) celestina.VoltarLocomocao(); }));
                 d.Curar(40f + 4f * d.nivel);
                 Efeitos.Cura(d.transform.position);
                 Jogo.GastarMoedas(2);
-                Falar("Celestina", "Luz sagrada, cure este pobre coitado! ...São duas moedas.", "CEL_P_007");
-                return;
+                Troca.GanharEnergia(Quem.Celestina, 8f);
             }
-            if (hilda != null && hilda.vida < hilda.vidaMax * 0.4f)
+        }
+
+        // ============================================================ Dario na IA (quando o jogador está com outra)
+
+        float _cdGolpeDario;
+
+        void DarioIA(float dt)
+        {
+            var dario = D;
+            _cdGolpeDario -= dt;
+            if (dario == null) return;
+            var alvo = EmCombate ? InimigoPerto(dario.transform.position, 14f) : null;
+            dario.AlvoForcado = alvo?.transform;
+            if (alvo == null || !PodeAgir) return;
+            if (Troca.Fichas[(int)Quem.Dario].energia >= Habilidades.ENERGIA_SUPREMA && ContarPerto(dario.transform.position, 5f) >= 2) { Habilidades.TentarQ(Quem.Dario, false); return; }
+            if (Troca.Fichas[(int)Quem.Dario].recargaE <= 0f && ContarPerto(dario.transform.position, 4f) >= 2) { Habilidades.TentarE(Quem.Dario, false); _cdGolpeDario = 1f; return; }
+            if (_cdGolpeDario > 0f || Vector3.Distance(alvo.transform.position, dario.transform.position) > 2.4f) return;
+            _cdGolpeDario = 1.1f;
+            dario.OlharPara(alvo.transform.position);
+            dario.Acao("Sword_Regular_A", 1.2f);
+            float dano = (10f + Jogo.Nivel) * (Random.value < 0.25f ? 1.8f : 1f);
+            StartCoroutine(Depois(0.32f, () =>
             {
-                _cdCuraCel = 7f;
-                celestina.OlharPara(hilda.transform.position);
-                celestina.Acao("Spell_Simple_Shoot", 1.2f);
-                StartCoroutine(Depois(1.0f, () => celestina.VoltarLocomocao()));
-                hilda.Curar(80f);
-                Jogo.GastarMoedas(2);
-                Falar("Celestina", "Cura de armadura amassada: duas moedas.");
-            }
+                if (alvo != null && alvo.Vivo && dario) { alvo.ReceberDano(dano, dano > 15f + Jogo.Nivel, (alvo.transform.position - dario.transform.position).normalized * 3f, false); Som.Tocar("acerto", 0.5f, dario.transform.position); Troca.GanharEnergia(Quem.Dario, 4f); }
+            }));
+            StartCoroutine(Depois(0.9f, () => { if (dario && dario.Roncando <= 0f) dario.VoltarLocomocao(); }));
+        }
+
+        static int ContarPerto(Vector3 p, float raio)
+        {
+            int n = 0;
+            foreach (var e in Combate.Alvos) if (e != null && e.Vivo && Vector3.Distance(e.transform.position, p) < raio) n++;
+            return n;
         }
 
         void DarioCaiu()
         {
             if (_revivendo) return;
+            if (Troca.AoCair()) return;   // caiu com uma companheira: ela fica tonta e o Dario volta
             StartCoroutine(Reviver());
         }
 
@@ -344,6 +453,7 @@ namespace Heroi
             _revivendo = true;
             var d = Dario.Atual;
             yield return new WaitForSeconds(1.0f);
+            var celestina = C;
             if (celestina != null)
             {
                 // corre até o Dario e reza
@@ -367,6 +477,7 @@ namespace Heroi
         /// <summary>De vez em quando a Celestina perde a bolsa no caminho. O Dario acha.</summary>
         void Bolsa(float dt)
         {
+            var celestina = C;
             if (celestina == null || EmCombate || !PodeAgir) return;
             _tBolsa -= dt;
             if (_tBolsa > 0f) return;
@@ -403,6 +514,7 @@ namespace Heroi
         {
             var h = Hud.Atual;
             if (h == null) return;
+            var celestina = C; var lira = L; var hilda = H;
             string sCel = _revivendo ? "Rezando" : _cdCuraCel > 0f ? "Cobrando" : "Cura pronta";
             string sLira = magia switch
             {
@@ -412,7 +524,12 @@ namespace Heroi
                 _ => "Muda",
             };
             string sHilda = hilda && hilda.Roncando > 0f ? "zZz" : _roncoCd > 0f ? "Acordada" : "Com sono";
-            h.StatusGrupo(sCel, celestina ? celestina.Vida01 : 1f, sLira, lira ? lira.Vida01 : 1f, sHilda, hilda ? hilda.Vida01 : 1f);
+            var dario = D;
+            string sDario = Troca.Fichas[0].energia >= Habilidades.ENERGIA_SUPREMA ? "Suprema!" : dario && dario.AlvoForcado ? "Lutando" : "Sortudo";
+            h.StatusMembro(Quem.Dario, sDario, Troca.Vida01(Quem.Dario));
+            h.StatusMembro(Quem.Celestina, sCel, Troca.Vida01(Quem.Celestina));
+            h.StatusMembro(Quem.Lira, sLira, Troca.Vida01(Quem.Lira));
+            h.StatusMembro(Quem.Hilda, sHilda, Troca.Vida01(Quem.Hilda));
         }
     }
 }

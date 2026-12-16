@@ -44,6 +44,12 @@ namespace Heroi
         Label _tituloT, _quadroT, _estrelaDist, _pocoesT, _tituloMenu;
         float _tTitulo, _durTitulo;
         readonly List<VisualElement> _blocoMembro = new();
+        readonly List<VisualElement> _fotoMembro = new();
+        readonly List<Label> _teclaMembro = new();
+        readonly Quem[] _slotQuem = { Quem.Celestina, Quem.Lira, Quem.Hilda };
+        VisualElement _fotoPrincipal, _botaoE, _botaoQ;
+        AnelVida _anelE, _anelQ;
+        Label _nomeE, _nomeQ, _teclaQ;
         VisualElement _chefeBox, _chefeBarra, _discursoBox, _discursoBarra, _faixaCima, _faixaBaixo, _cartao;
         Label _chefeNome, _discursoTexto, _cartaoNome, _cartaoApelido; float _tCartao;
         VisualElement _legenda, _clarao; Label _legendaNome, _legendaTexto; float _tLegenda, _tClarao, _durClarao;
@@ -75,6 +81,8 @@ namespace Heroi
             if (Dario.Atual) AtualizarVida(Dario.Atual.vida, Dario.Atual.vidaMax);
             Jogo.MoedasMudaram += AtualizarMoedas;
             AtualizarMoedas(Jogo.Moedas);
+            Troca.Trocou += RefazerGrupo;
+            RefazerGrupo();
             MostrarLugar("Praça de Pedraluz");
         }
 
@@ -158,6 +166,13 @@ namespace Heroi
             var fotoD = Retrato(retratoDario, 132, new Color(1f, 0.85f, 0.64f));
             fotoD.style.position = Position.Absolute; fotoD.style.left = 16.5f; fotoD.style.top = 16.5f;
             dario.Add(fotoD); dario.Add(_anelDario);
+            _fotoPrincipal = fotoD;
+
+            // habilidades: E (classe) e Q (suprema), acima dos botões de ação
+            var hab = Caixa(_raiz, null, null, 225, 190, -1, -1);
+            Linha(hab, 27); hab.style.alignItems = Align.FlexEnd;
+            _botaoE = BotaoHabilidade(hab, "E", 74, new Color(0.2f, 0.33f, 0.52f, 0.8f), out _anelE, out _nomeE, out _);
+            _botaoQ = BotaoHabilidade(hab, "Q", 86, new Color(0.45f, 0.3f, 0.62f, 0.8f), out _anelQ, out _nomeQ, out _teclaQ);
 
             // botões de ação
             var acoes = Caixa(_raiz, null, null, 225, 51, -1, -1);
@@ -181,7 +196,7 @@ namespace Heroi
             _vidaT.style.position = Position.Absolute; _vidaT.style.left = 0; _vidaT.style.right = 0; _vidaT.style.top = -5;
             _vidaT.style.unityTextAlign = TextAnchor.MiddleCenter;
             barra.Add(trilho);
-            _pocoesT = Rotulo(barra, "Q  ·  0 poções", 19, new Color(0.75f, 1f, 0.75f), nunito, true); Sombra(_pocoesT);
+            _pocoesT = Rotulo(barra, "R  ·  0 poções", 19, new Color(0.75f, 1f, 0.75f), nunito, true); Sombra(_pocoesT);
 
             // alvo travado / inimigo com vida
             _alvoBox = Caixa(_raiz, 0, 0, null, null, 190, -1);
@@ -210,7 +225,7 @@ namespace Heroi
             // interação ("E  Falar")
             _interacao = Caixa(_raiz, 1130, 560, null, null, -1, -1);
             Linha(_interacao, 12);
-            var tecla = Rotulo(_interacao, "E", 21, Ardosia, nunito, true);
+            var tecla = Rotulo(_interacao, "F", 21, Ardosia, nunito, true);
             tecla.style.width = 38; tecla.style.height = 38; Redondo(tecla, 8); tecla.style.backgroundColor = Creme; tecla.style.unityTextAlign = TextAnchor.MiddleCenter;
             _interacaoT = Rotulo(_interacao, "Falar", 22, Color.white, nunito, true);
             _interacao.style.paddingLeft = 8; _interacao.style.paddingRight = 22; _interacao.style.paddingTop = 6; _interacao.style.paddingBottom = 6;
@@ -280,6 +295,9 @@ namespace Heroi
         void Membro(VisualElement pai, Texture2D foto, Color fundo, float vida, string status, Color corStatus, Icone.Tipo? icone)
         {
             var l = new VisualElement(); Linha(l, 15); l.style.marginBottom = 21;
+            l.pickingMode = PickingMode.Position;
+            int slot = _blocoMembro.Count;
+            Clicavel(l, () => { if (Troca.Atual && !Jogo.Pausado) Troca.Atual.TrocarPara(_slotQuem[slot]); });
             var pill = new VisualElement(); Linha(pill, 6);
             pill.style.height = 45; pill.style.paddingLeft = 15; pill.style.paddingRight = 15; Redondo(pill, 23);
             pill.style.backgroundColor = corStatus;
@@ -293,9 +311,83 @@ namespace Heroi
             _anelMembro.Add(anel);
             anel.style.position = Position.Absolute; anel.style.left = 0; anel.style.top = 0; anel.style.width = 99; anel.style.height = 99;
             bloco.Add(f); bloco.Add(anel);
+            var num = Rotulo(bloco, "", 17, Ardosia, nunito, true);
+            num.style.position = Position.Absolute; num.style.right = -2; num.style.bottom = -2;
+            num.style.width = 30; num.style.height = 30; Redondo(num, 15); num.style.backgroundColor = Creme;
+            num.style.unityTextAlign = TextAnchor.MiddleCenter;
+            _teclaMembro.Add(num);
+            _fotoMembro.Add(f);
             l.Add(bloco);
             pai.Add(l);
             _blocoMembro.Add(l);
+        }
+
+        VisualElement BotaoHabilidade(VisualElement pai, string tecla, float tam, Color fundo, out AnelVida anel, out Label nome, out Label letra)
+        {
+            var col = new VisualElement(); col.style.alignItems = Align.Center;
+            var b = new VisualElement(); b.style.width = tam; b.style.height = tam; Redondo(b, tam / 2);
+            b.style.backgroundColor = fundo; Borda(b, 3, new Color(1, 1, 1, 0.85f));
+            b.style.alignItems = Align.Center; b.style.justifyContent = Justify.Center;
+            letra = Rotulo(b, tecla, tam * 0.42f, Color.white, cinzel, true); Sombra(letra);
+            anel = new AnelVida { espessura = 6, cor = new Color(1f, 0.9f, 0.55f), fundo = new Color(0, 0, 0, 0.3f) };
+            anel.style.position = Position.Absolute; anel.style.left = -7; anel.style.top = -7; anel.style.width = tam + 14; anel.style.height = tam + 14;
+            anel.Definir(1f);
+            b.Add(anel);
+            col.Add(b);
+            nome = Rotulo(col, "", 16, Color.white, nunito, true); Sombra(nome); nome.style.marginTop = 8;
+            pai.Add(col);
+            return b;
+        }
+
+        /// <summary>Tab trocou de personagem: retrato grande, retratos do lado e botões E/Q.</summary>
+        public void RefazerGrupo()
+        {
+            var fotos = new[] { retratoDario, retratoCelestina, retratoLira, retratoHilda };
+            var ativo = Troca.Ativo;
+            if (_fotoPrincipal != null)
+            {
+                var f = fotos[(int)ativo];
+                if (f) _fotoPrincipal.style.backgroundImage = new StyleBackground(f);
+                _fotoPrincipal.style.backgroundColor = Troca.CorDe(ativo);
+            }
+            int k = 0;
+            for (int i = 0; i < 4 && k < 3; i++)
+            {
+                if ((Quem)i == ativo) continue;
+                _slotQuem[k] = (Quem)i;
+                if (k < _fotoMembro.Count)
+                {
+                    var f = fotos[i];
+                    if (f) _fotoMembro[k].style.backgroundImage = new StyleBackground(f);
+                    _fotoMembro[k].style.backgroundColor = Troca.CorDe((Quem)i);
+                    _teclaMembro[k].text = (i + 1).ToString();
+                    _blocoMembro[k].style.display = Troca.NoGrupo((Quem)i) ? DisplayStyle.Flex : DisplayStyle.None;
+                }
+                k++;
+            }
+        }
+
+        public void StatusMembro(Quem q, string status, float vida)
+        {
+            for (int k = 0; k < 3 && k < _statusMembro.Count; k++)
+                if (_slotQuem[k] == q) { _statusMembro[k].text = status; _anelMembro[k].Definir(vida); }
+        }
+
+        void AtualizarHabilidades()
+        {
+            if (_botaoE == null) return;
+            var q = Troca.Ativo;
+            bool podeTrocar = Troca.Atual != null;
+            float pe = Habilidades.ProntidaoE(q), pq = Habilidades.ProntidaoQ(q);
+            _anelE.Definir(pe); _anelQ.Definir(pq);
+            _botaoE.style.opacity = pe >= 1f ? 1f : 0.55f;
+            _botaoQ.style.opacity = pq >= 1f ? 1f : 0.55f;
+            float pulso = pq >= 1f ? 1f + 0.06f * Mathf.Sin(Time.unscaledTime * 6f) : 1f;
+            _botaoQ.style.scale = new Scale(new Vector3(pulso, pulso, 1));
+            _anelQ.cor = pq >= 1f ? new Color(1f, 0.82f, 0.35f) : Troca.CorDe(q);
+            var f = Troca.Fichas[(int)q];
+            _nomeE.text = f.recargaE > 0f ? $"{Habilidades.NomeE(q)} · {Mathf.CeilToInt(f.recargaE)}s" : Habilidades.NomeE(q);
+            _nomeQ.text = q == Quem.Lira ? (pq >= 1f ? "Cataclisma · 1x/dia" : "Muda até descansar") : $"{Habilidades.NOME_Q[(int)q]} · {Mathf.FloorToInt(f.energia)}%";
         }
 
         VisualElement Acao(Icone.Tipo t, float tam, Color fundo, string legenda, bool brilho)
@@ -364,12 +456,12 @@ namespace Heroi
             corpo.Add(abas);
 
             var cartoes = new VisualElement(); cartoes.style.flexDirection = FlexDirection.Row; cartoes.style.flexGrow = 1;
-            Cartao(cartoes, retratoDario, "Dario", "Nv 4", "Herói por sorteio · você", 0.74f, "Espada, esquiva perfeita e muita sorte.", true);
-            Cartao(cartoes, retratoCelestina, "Celestina", "Nv 5", "Curandeira · autônoma", 0.82f, "Cura e revive. Cobra cada uma.", false);
-            Cartao(cartoes, retratoLira, "Lira", "Nv 6", "Maga · autônoma", 1f, "Cataclisma Estelar 1x por dia. Depois, só mímica.", false);
-            Cartao(cartoes, retratoHilda, "Hilda", "Nv 5", "Tanque · autônoma", 0.64f, "O ronco puxa os inimigos para ela.", false);
+            Cartao(cartoes, retratoDario, "Dario", "Nv 4", "Aventureiro · tecla 1", 0.74f, "Espada, esquiva perfeita e muita sorte. Aprende as classes.", true);
+            Cartao(cartoes, retratoCelestina, "Celestina", "Nv 5", "Curandeira · tecla 2", 0.82f, "Cura e revive. Cobra cada uma.", false);
+            Cartao(cartoes, retratoLira, "Lira", "Nv 6", "Maga · tecla 3", 1f, "Cataclisma Estelar 1x por dia. Depois, só mímica.", false);
+            Cartao(cartoes, retratoHilda, "Hilda", "Nv 5", "Tanque · tecla 4", 0.64f, "O ronco puxa os inimigos para ela.", false);
             _painel["Grupo"] = cartoes;
-            _painel["Habilidades"] = EmBreve("Habilidades", "A árvore de habilidades do Dario chega numa próxima fase.");
+            _painel["Habilidades"] = new VisualElement();
             _painel["Itens"] = new VisualElement();
             _painel["Mapa"] = EmBreve("Mapa", "O mapa grande chega numa próxima fase. Use o minimapa no canto.");
             _painel["Missões"] = new VisualElement();
@@ -423,6 +515,7 @@ namespace Heroi
             if (_tituloMenu != null) _tituloMenu.text = "Menu / " + nome;
             if (nome == "Missões") PreencherMissoes();
             if (nome == "Itens") PreencherItens();
+            if (nome == "Habilidades") PreencherHabilidades();
             foreach (var kv in _painel) kv.Value.style.display = kv.Key == nome ? DisplayStyle.Flex : DisplayStyle.None;
             foreach (var kv in _abas)
             {
@@ -533,7 +626,7 @@ namespace Heroi
 
         // ------------------------------------------------------------------ API para o jogo
 
-        void OnDestroy() { Jogo.MoedasMudaram -= AtualizarMoedas; }
+        void OnDestroy() { Jogo.MoedasMudaram -= AtualizarMoedas; Troca.Trocou -= RefazerGrupo; }
 
         void AtualizarMoedas(int m)
         {
@@ -607,10 +700,7 @@ namespace Heroi
             _preto.style.opacity = alvo;
         }
 
-        public void MembroVisivel(int i, bool sim)
-        {
-            if (i < _blocoMembro.Count) _blocoMembro[i].style.display = sim ? DisplayStyle.Flex : DisplayStyle.None;
-        }
+        public void MembroVisivel(int i, bool sim) => RefazerGrupo();
 
         void PreencherMissoes()
         {
@@ -631,6 +721,83 @@ namespace Heroi
             }
         }
 
+        // ------------------------------------------------------------------ aba Habilidades (árvore de cada um)
+
+        void PreencherHabilidades()
+        {
+            var p = _painel["Habilidades"];
+            p.Clear();
+            p.style.flexGrow = 1;
+            var topo = new VisualElement(); Linha(topo, 18); topo.style.marginBottom = 18;
+            var t = Rotulo(topo, "Habilidades", 40, Color.white, cinzel, true); Sombra(t);
+            var pts = Rotulo(topo, $"{Habilidades.Pontos} pontos", 24, new Color(0.24f, 0.18f, 0.1f), nunito, true);
+            pts.style.backgroundColor = OuroClaro; pts.style.paddingLeft = 16; pts.style.paddingRight = 16; pts.style.paddingTop = 4; pts.style.paddingBottom = 4; Redondo(pts, 16);
+            var dica = Rotulo(topo, "Tab troca de personagem  ·  E habilidade  ·  Q suprema  ·  2 pontos por nível", 19, new Color(0.95f, 0.93f, 0.86f), nunito, false);
+            dica.style.marginLeft = 12;
+            p.Add(topo);
+
+            var cols = new VisualElement(); cols.style.flexDirection = FlexDirection.Row; cols.style.flexGrow = 1;
+            var fotos = new[] { retratoDario, retratoCelestina, retratoLira, retratoHilda };
+            for (int i = 0; i < 4; i++)
+            {
+                var q = (Quem)i;
+                var c = new VisualElement();
+                c.style.flexGrow = 1; c.style.flexBasis = 0; c.style.marginRight = 21; Redondo(c, 24);
+                c.style.backgroundColor = Creme; c.style.paddingLeft = 18; c.style.paddingRight = 18; c.style.paddingTop = 14; c.style.paddingBottom = 14;
+                if (q == Troca.Ativo) Borda(c, 4, Ouro);
+                if (!Troca.NoGrupo(q)) c.style.opacity = 0.45f;
+                var cab = new VisualElement(); Linha(cab, 12);
+                cab.Add(Retrato(fotos[i], 58, Troca.CorDe(q)));
+                Rotulo(cab, Troca.NOMES[i], 30, Ardosia, cinzel, true);
+                c.Add(cab);
+
+                LinhaHab(c, "E", Habilidades.NomeE(q), Habilidades.TEXTO_E[i], Habilidades.NivelE(q), () => { Habilidades.Melhorar(q, "E"); PreencherHabilidades(); });
+                LinhaHab(c, "Q", Habilidades.NOME_Q[i], Habilidades.TEXTO_Q[i], Habilidades.NivelQ(q), () => { Habilidades.Melhorar(q, "Q"); PreencherHabilidades(); });
+
+                if (q == Quem.Dario)
+                {
+                    var tc = Rotulo(c, "Classes (a E do Dario)", 19, new Color(0.6f, 0.48f, 0.23f), nunito, true); tc.style.marginTop = 10;
+                    foreach (var cl in Habilidades.CLASSES)
+                    {
+                        var l = new VisualElement(); Linha(l, 8); l.style.marginTop = 5;
+                        var nm = Rotulo(l, $"{cl.nome}: {cl.habilidade}", 15, Ardosia, nunito, true); nm.style.flexGrow = 1; nm.style.flexShrink = 1; nm.style.whiteSpace = WhiteSpace.Normal;
+                        string id = cl.id;
+                        bool lib = Habilidades.ClasseLiberada(id), eq = Habilidades.ClasseEquipada == id;
+                        var b = Rotulo(l, eq ? "Equipada" : lib ? "Equipar" : "Liberar (1)", 14, eq ? Ardosia : Color.white, nunito, true); b.style.flexShrink = 0;
+                        b.style.paddingLeft = 10; b.style.paddingRight = 10; b.style.paddingTop = 3; b.style.paddingBottom = 3; Redondo(b, 12);
+                        b.style.backgroundColor = eq ? OuroClaro : lib ? new Color(0.3f, 0.45f, 0.62f) : new Color(0.45f, 0.3f, 0.62f);
+                        b.tooltip = cl.texto;
+                        if (!eq) Clicavel(b, () => { if (Habilidades.ClasseLiberada(id)) Habilidades.EquiparClasse(id); else Habilidades.LiberarClasse(id); Som.Tocar("clique", 0.6f); PreencherHabilidades(); });
+                        c.Add(l);
+                    }
+                }
+                cols.Add(c);
+            }
+            p.Add(cols);
+        }
+
+        void LinhaHab(VisualElement pai, string tecla, string nome, string texto, int nivel, System.Action melhorar)
+        {
+            var bloco = new VisualElement(); bloco.style.marginTop = 14;
+            var l = new VisualElement(); Linha(l, 10);
+            var k = Rotulo(l, tecla, 18, Color.white, cinzel, true);
+            k.style.width = 32; k.style.height = 32; Redondo(k, 16); k.style.unityTextAlign = TextAnchor.MiddleCenter;
+            k.style.backgroundColor = tecla == "E" ? new Color(0.2f, 0.33f, 0.52f) : new Color(0.45f, 0.3f, 0.62f);
+            var n = Rotulo(l, nome, 19, Ardosia, nunito, true); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.whiteSpace = WhiteSpace.Normal;
+            Rotulo(l, $"Nv {nivel}/3", 18, new Color(0.75f, 0.55f, 0.15f), nunito, true);
+            bloco.Add(l);
+            var d = Rotulo(bloco, texto, 16, new Color(0.35f, 0.37f, 0.45f), nunito, false); d.style.whiteSpace = WhiteSpace.Normal; d.style.marginTop = 4;
+            if (nivel < 3)
+            {
+                var b = Rotulo(bloco, "Melhorar (1 ponto)", 15, Color.white, nunito, true);
+                b.style.alignSelf = Align.FlexStart; b.style.marginTop = 6;
+                b.style.paddingLeft = 12; b.style.paddingRight = 12; b.style.paddingTop = 3; b.style.paddingBottom = 3; Redondo(b, 12);
+                b.style.backgroundColor = Habilidades.Pontos > 0 ? new Color(0.36f, 0.6f, 0.3f) : new Color(0.55f, 0.55f, 0.6f);
+                Clicavel(b, melhorar);
+            }
+            pai.Add(bloco);
+        }
+
         void PreencherItens()
         {
             var c = _painel["Itens"]; c.Clear();
@@ -642,7 +809,7 @@ namespace Heroi
                 Rotulo(l, a, 28, Creme, nunito, true); Rotulo(l, b, 28, Color.white, nunito, true); c.Add(l);
             }
             Linha2("Moedas", Jogo.Moedas.ToString("#,0", new System.Globalization.CultureInfo("pt-BR")));
-            Linha2("Poções de cura (tecla Q)", Progresso.Pocoes.ToString());
+            Linha2("Poções de cura (tecla R)", Progresso.Pocoes.ToString());
             Linha2("Nível do Dario", Jogo.Nivel.ToString());
             Linha2("Experiência", $"{Jogo.Xp} / {Progresso.XpParaSubir(Jogo.Nivel)}");
             Linha2("Estátuas de viagem ativadas", Progresso.Estatuas.Count.ToString());
@@ -721,13 +888,14 @@ namespace Heroi
             _clarao.style.opacity = _durClarao > 0 ? Mathf.Clamp01(_tClarao / _durClarao) * 0.85f : 0f;
             _tTitulo -= dt;
             _tituloT.style.opacity = _durTitulo > 0 ? Mathf.Clamp01(Mathf.Min(_tTitulo * 2f, (_durTitulo - _tTitulo) * 3f)) : 0f;
-            if (_pocoesT != null) _pocoesT.text = $"Q · {Progresso.Pocoes} poções";
+            if (_pocoesT != null) _pocoesT.text = $"R · {Progresso.Pocoes} poções";
             if (_nivelT != null) _nivelT.text = "Nv " + Jogo.Nivel;
             AtualizarEstrela(d);
             _tAviso -= dt;
             _aviso.style.opacity = Mathf.Clamp01(_tAviso * 2f);
 
             if (_anelCarga != null && d) _anelCarga.Definir(d.EstadoTexto == "Carregar" ? d.Carga : 0f);
+            AtualizarHabilidades();
 
             AtualizarAlvo(d);
             AtualizarNumeros(dt);

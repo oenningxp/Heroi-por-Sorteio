@@ -172,7 +172,7 @@ namespace Heroi
             Destroy(anel); Destroy(dentro);
             Efeitos.Impacto(pos, raio);
             Som.Tocar("acerto", 0.9f, pos);
-            foreach (IAliado v in new IAliado[] { Dario.Atual, Grupo.Atual ? Grupo.Atual.hilda : null })
+            foreach (IAliado v in new IAliado[] { Dario.Atual, Grupo.Atual ? Grupo.Atual.HildaIA : null })
                 if (v != null && v.Vivo)
                 {
                     var p = v.transform.position; p.y = pos.y;

@@ -85,7 +85,7 @@ namespace Heroi
             else if (_e == E.Atordoado)
             {
                 _vel = Vector3.zero;
-                if (_t > 3.5f) { _e = E.Perseguir; _t = 0f; }
+                if (_t > _duracaoTonto) { _e = E.Perseguir; _t = 0f; _duracaoTonto = 3.5f; }
             }
             else if (_e == E.Parado)
             {
@@ -197,10 +197,20 @@ namespace Heroi
             if (Grupo.Isca != null) return Grupo.Isca;
             var heroi = Dario.Atual;
             IAliado melhor = heroi != null && heroi.Vivo ? heroi : null;
-            var h = Grupo.Atual ? Grupo.Atual.hilda : null;
+            var h = Grupo.Atual ? Grupo.Atual.HildaIA : null;
             if (h != null && (melhor == null || Vector3.Distance(h.transform.position, transform.position) + 1.5f < Vector3.Distance(melhor.transform.position, transform.position)))
                 melhor = h;
             return melhor;
+        }
+
+        float _duracaoTonto = 3.5f;
+
+        /// <summary>Habilidades do grupo (mímica da Lira, travesseirada...): deixa o inimigo tonto por um tempo.</summary>
+        public void Atordoar(float segundos)
+        {
+            if (_morto) return;
+            _duracaoTonto = segundos;
+            FicarTonto();
         }
 
         void FicarTonto()

@@ -18,8 +18,11 @@ namespace Heroi
     [RequireComponent(typeof(NavMeshAgent))]
     public class Companheira : MonoBehaviour, IAliado
     {
-        public enum Papel { Curandeira, Maga, Tanque }
+        public enum Papel { Curandeira, Maga, Tanque, Aventureiro }
         public Papel papel;
+        /// <summary>Quem está neste corpo agora (o Tab troca os modelos entre o jogador e as companheiras).</summary>
+        public Quem quem;
+        public Quem quemOriginal;
         public string nome = "Celestina";
         public Animator anim;
         public Transform modelo;
@@ -30,6 +33,7 @@ namespace Heroi
 
         public bool Parado;          // magia, reza...
         public float Roncando;       // segundos de ronco restantes
+        public float fatorRonco = 0.3f; // dano recebido roncando (nível da suprema)
         public Transform AlvoForcado; // tanque: inimigo para encarar
         public bool Vivo => true;    // ninguém do grupo morre (a Hilda fica com 1 de vida)
 
@@ -60,7 +64,7 @@ namespace Heroi
             {
                 Roncando -= dt;
                 _ag.isStopped = true;
-                if (Roncando <= 0f) { Acao("LayToIdle", 1f); Grupo.Atual?.HildaAcordou(); }
+                if (Roncando <= 0f) { Acao("LayToIdle", 1f); Grupo.Atual?.HildaAcordou(this); }
                 Animar(0f, dt);
                 return;
             }
@@ -148,9 +152,10 @@ namespace Heroi
         public void ReceberDano(float qtd, Transform origem)
         {
             if (papel != Papel.Tanque) return;
-            float real = qtd * (Roncando > 0f ? 0.3f : 0.6f);
+            float real = qtd * (Roncando > 0f ? fatorRonco : 0.6f);
             vida = Mathf.Max(vida - real, 1f);
             Hud.Atual?.Numero(transform.position + Vector3.up * 2f, "-" + Mathf.CeilToInt(real), new Color(1f, 0.6f, 0.4f), false);
+            Troca.GanharEnergia(quem, qtd * 0.5f);
             if (vida <= 1f && Pronta) { Usou(3f); Grupo.Atual?.Falar("Hilda", "Zzz... cinco minutinhos..."); }
         }
 

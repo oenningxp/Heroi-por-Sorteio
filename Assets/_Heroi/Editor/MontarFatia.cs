@@ -765,9 +765,13 @@ namespace Heroi.Editor
             arvore.AddChild(Clipe("Sprint_Loop"), 8.5f);
             sm.defaultState = loco;
             foreach (var n in new[] { "Sword_Light_A", "Sword_Light_A_Rec", "Sword_Light_B", "Sword_Light_B_Rec", "Sword_Light_C", "Sword_Light_C_Rec",
-                                      "Sword_Heavy_A", "Sword_Heavy_A_Rec", "Sword_Dash", "Roll", "Hit_Chest", "Hit_Knockback", "Death01" })
+                                      "Sword_Heavy_A", "Sword_Heavy_A_Rec", "Sword_Dash", "Roll", "Hit_Chest", "Hit_Knockback", "Death01",
+                                      // habilidades do grupo jogável (Tab): magias, travesseirada, arremesso
+                                      "Spell_Simple_Shoot", "Spell_Double_Idle_Loop", "Spell_Double_Shoot_Loop", "Melee_Hook", "OverhandThrow" })
             {
-                var s = sm.AddState(n); s.motion = Clipe(n);
+                var c = Clipe(n == "OverhandThrow" && Clipe(n) == null ? "Spell_Simple_Shoot" : n);
+                if (c == null) continue;
+                var s = sm.AddState(n); s.motion = c;
             }
             var pulo = sm.AddState("Jump_Start"); pulo.motion = Clipe("Jump_Start");
             var ar = sm.AddState("Jump_Loop"); ar.motion = Clipe("Jump_Loop");

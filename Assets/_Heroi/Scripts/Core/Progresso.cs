@@ -97,10 +97,8 @@ namespace Heroi
         {
             _tSalvar -= Time.unscaledDeltaTime;
             if (_tSalvar <= 0f) { _tSalvar = 60f; if (!Jogo.EmDialogo && !Jogo.EmCena && Etapa > 0) Salvar(); }
-            var tec = UnityEngine.InputSystem.Keyboard.current;
-            var pad = UnityEngine.InputSystem.Gamepad.current;
-            bool beber = (tec != null && tec.qKey.wasPressedThisFrame) || (pad != null && pad.dpad.up.wasPressedThisFrame);
-            if (beber && !Jogo.EmDialogo && !Jogo.Pausado) BeberPocao();
+            Controles.Garantir();
+            if (Controles.Pocao.WasPressedThisFrame() && !Jogo.EmDialogo && !Jogo.Pausado) BeberPocao();
         }
 
         public static float VidaDoNivel(int n) => 140f + 15f * n;
@@ -114,7 +112,8 @@ namespace Heroi
                 Jogo.Xp -= XpParaSubir(Jogo.Nivel);
                 Jogo.Nivel++;
                 var d = Dario.Atual;
-                if (d) { d.nivel = Jogo.Nivel; d.vidaMax = VidaDoNivel(Jogo.Nivel); d.Curar(9999f); }
+                if (d) { d.nivel = Jogo.Nivel; if (Troca.Atual) Troca.SubiuNivel(); else { d.vidaMax = VidaDoNivel(Jogo.Nivel); d.Curar(9999f); } }
+                Jogo.Aviso("+2 pontos de habilidade (menu Habilidades)");
                 Hud.Atual?.Titulo($"Nível {Jogo.Nivel}!", new Color(1f, 0.86f, 0.45f), 60, 1.6f);
                 Som.Tocar("nivel", 0.9f);
             }
@@ -127,7 +126,7 @@ namespace Heroi
         {
             var d = Dario.Atual;
             if (d == null || d.Morto) return;
-            if (Pocoes <= 0) { Jogo.Aviso("Sem poções (Q)"); return; }
+            if (Pocoes <= 0) { Jogo.Aviso("Sem poções (R)"); return; }
             if (d.vida >= d.vidaMax) { Jogo.Aviso("Vida cheia"); return; }
             Pocoes--;
             d.Curar(80f + 6f * Jogo.Nivel);
@@ -179,7 +178,7 @@ namespace Heroi
                 magiaUsada = Grupo.Atual && Grupo.Atual.magia == Grupo.Magia.Usada,
             };
             var dario = Dario.Atual;
-            if (dario && !Terreno.EhInterior(dario.transform.position)) { d.pos = dario.transform.position + Vector3.up * 0.2f; d.temPos = true; d.vida = dario.vida; }
+            if (dario && !Terreno.EhInterior(dario.transform.position)) { d.pos = dario.transform.position + Vector3.up * 0.2f; d.temPos = true; d.vida = Troca.VidaDoDario(); }
             try { File.WriteAllText(Caminho, JsonUtility.ToJson(d)); }
             catch (System.Exception e) { Debug.LogWarning("[Heroi] Não deu para salvar: " + e.Message); }
         }

@@ -9,7 +9,8 @@ namespace Heroi
     /// </summary>
     public static class Controles
     {
-        public static InputAction Mover, Olhar, OlharControle, Pular, Correr, Atacar, Esquivar, Travar, Interagir, Pausar, Mapa;
+        public static InputAction Mover, Olhar, OlharControle, Pular, Correr, Atacar, Esquivar, Travar, Interagir, Pausar, Mapa,
+            Trocar, HabilidadeE, Suprema, Pocao, Membro1, Membro2, Membro3, Membro4;
         static bool _pronto;
 
         public static void Garantir()
@@ -34,12 +35,19 @@ namespace Heroi
             Correr = Botao("Correr", "<Keyboard>/leftShift", "<Gamepad>/leftStickPress");
             Atacar = Botao("Atacar", "<Mouse>/leftButton", "<Gamepad>/buttonWest", "<Keyboard>/j");
             Esquivar = Botao("Esquivar", "<Mouse>/rightButton", "<Gamepad>/buttonEast", "<Keyboard>/k");
-            Travar = Botao("Travar", "<Keyboard>/tab", "<Gamepad>/rightStickPress", "<Mouse>/middleButton");
-            Interagir = Botao("Interagir", "<Keyboard>/e", "<Gamepad>/buttonNorth", "<Keyboard>/f");
+            Travar = Botao("Travar", "<Gamepad>/rightStickPress", "<Mouse>/middleButton");
+            Interagir = Botao("Interagir", "<Keyboard>/f", "<Gamepad>/buttonNorth");
+            // grupo jogável: Tab troca de personagem, E habilidade de classe, Q suprema, R poção
+            Trocar = Botao("Trocar", "<Keyboard>/tab", "<Gamepad>/leftShoulder");
+            HabilidadeE = Botao("HabilidadeE", "<Keyboard>/e", "<Gamepad>/rightShoulder");
+            Suprema = Botao("Suprema", "<Keyboard>/q", "<Gamepad>/rightTrigger");
+            Pocao = Botao("Pocao", "<Keyboard>/r", "<Gamepad>/dpad/up");
+            Membro1 = Botao("Membro1", "<Keyboard>/1"); Membro2 = Botao("Membro2", "<Keyboard>/2");
+            Membro3 = Botao("Membro3", "<Keyboard>/3"); Membro4 = Botao("Membro4", "<Keyboard>/4");
             Pausar = Botao("Pausar", "<Keyboard>/escape", "<Gamepad>/start");
             Mapa = Botao("Mapa", "<Keyboard>/m", "<Gamepad>/select");
 
-            foreach (var a in new[] { Mover, Olhar, OlharControle, Pular, Correr, Atacar, Esquivar, Travar, Interagir, Pausar, Mapa })
+            foreach (var a in new[] { Mover, Olhar, OlharControle, Pular, Correr, Atacar, Esquivar, Travar, Interagir, Pausar, Mapa, Trocar, HabilidadeE, Suprema, Pocao, Membro1, Membro2, Membro3, Membro4 })
                 a.Enable();
         }
 

@@ -80,7 +80,7 @@ namespace Heroi
             if (convenceu)
             {
                 Jogo.Aviso("O grupo foi convencido a desistir!");
-                foreach (IAliado v in new IAliado[] { Dario.Atual, Grupo.Atual ? Grupo.Atual.hilda : null })
+                foreach (IAliado v in new IAliado[] { Dario.Atual, Grupo.Atual ? Grupo.Atual.HildaIA : null })
                     if (v != null && v.Vivo) v.ReceberDano(danoBase * 1.5f, transform);
             }
             else

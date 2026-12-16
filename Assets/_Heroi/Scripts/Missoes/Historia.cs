@@ -560,7 +560,7 @@ namespace Heroi
                 yield return Esperar(2.2f);
                 Titulo("A ponte dos formulários", Color.white, 44, 1.6f);
                 Principal("cap1", "Capítulo 1: A ponte dos formulários", "Siga a estrada pro sul até Brumavale", vila);
-                Progresso.NovaMissao("explorar", "O mundo livre", "Estátuas de viagem: passe perto para ativar e aperte E nelas para viajar. Bosque e lago a oeste, colinas a leste.", false);
+                Progresso.NovaMissao("explorar", "O mundo livre", "Estátuas de viagem: passe perto para ativar e aperte F nelas para viajar. Bosque e lago a oeste, colinas a leste.", false);
                 yield return Falar(
                     L("Dario", "Brumavale. Dizem que lá a névoa é tão grossa que dá pra cortar com faca.", "DAR_C1_001"),
                     L("Celestina", "Cortar névoa com faca gasta a lâmina. Afiação: quatro moedas.", "CEL_C1_002"),

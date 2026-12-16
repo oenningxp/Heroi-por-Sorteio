@@ -31,6 +31,11 @@ namespace Heroi
         public int nivel = 4;
         public float chanceCritico = 0.2f;
 
+        [Header("Grupo jogável (Troca.cs ajusta conforme quem está no controle)")]
+        public float multDano = 1f;
+        public float fatorDanoRecebido = 1f;
+        public bool usaRastro = true;
+
         class Golpe
         {
             public string anim, rec, prox; public float fim, impacto, vel, dano, alcance, cone, empurrao, avanco, hitstop, tremor; public bool pesado;
@@ -48,7 +53,7 @@ namespace Heroi
         const float POSE_CARGA = 0.22f, TEMPO_CARGA = 0.85f, SEGURAR_PARA_CARREGAR = 0.3f;
         const float ROLAR_VEL = 1.8f, ROLAR_DUR = 1.47f / 1.8f;
 
-        enum Estado { Livre, Golpe, Recuperar, Carregar, Rolar, Dano, Morto }
+        enum Estado { Livre, Golpe, Recuperar, Carregar, Rolar, Dano, Morto, Habilidade }
         Estado _estado = Estado.Livre;
         float _t, _dur;
         string _golpe = "";
@@ -140,6 +145,7 @@ namespace Heroi
                 Estado.Rolar => EstadoRolar(dt, dir),
                 Estado.Dano => EstadoDano(dt),
                 Estado.Morto => EstadoMorto(dt),
+                Estado.Habilidade => EstadoHabilidade(dt, dir),
                 _ => false,
             };
             if (!tratado) EstadoLivre(dt, dir, podeControlar);
@@ -222,7 +228,7 @@ namespace Heroi
             float tImpacto = Mathf.Max(g.impacto / g.vel - (g.fim / g.vel - _dur), 0.06f);
             float k = Mathf.Clamp01(1f - _t / (tImpacto + 0.05f));
             _vel = _dirGolpe * _velAvanco * k;
-            if (Rastro.Atual) Rastro.Atual.ativo = _t > tImpacto - 0.13f && _t < tImpacto + 0.07f;
+            if (Rastro.Atual) Rastro.Atual.ativo = usaRastro && _t > tImpacto - 0.13f && _t < tImpacto + 0.07f;
             if (!_acertou && _t >= tImpacto) { _acertou = true; Acertar(g); }
 
             if (_segurando && _tSegurando >= SEGURAR_PARA_CARREGAR && _golpe.StartsWith("leve")) { IniciarCarga(); return true; }
@@ -282,7 +288,7 @@ namespace Heroi
                 if (dist > g.alcance + 0.6f) continue;
                 if (dist > 0.3f && Vector3.Dot(frente, d / dist) < g.cone) continue;
                 bool critico = _criticoGarantido || Random.value < chanceCritico;
-                float dano = g.dano * _multDano * (critico ? 1.8f : 1f) * Random.Range(0.92f, 1.08f);
+                float dano = g.dano * _multDano * multDano * Habilidades.BonusDano * (critico ? 1.8f : 1f) * Random.Range(0.92f, 1.08f);
                 a.ReceberDano(dano, critico, (d.sqrMagnitude > 0.01f ? d.normalized : frente) * g.empurrao, g.pesado);
                 Efeitos.Faisca(a.transform.position + Vector3.up * a.AlturaMira, critico);
                 acertouAlguem = true;
@@ -290,6 +296,7 @@ namespace Heroi
             }
             if (acertouAlguem)
             {
+                Troca.GanharEnergia(Troca.Ativo, g.pesado ? 9f : 5f);
                 Combate.Hitstop(this, g.hitstop);
                 cam.Tremer(g.tremor);
                 Som.Tocar("acerto", g.pesado ? 1f : 0.8f);
@@ -371,6 +378,8 @@ namespace Heroi
                 }
                 return;
             }
+            qtd *= fatorDanoRecebido * Habilidades.FatorDanoRecebido;
+            Troca.GanharEnergia(Troca.Ativo, qtd * 0.4f);
             vida = Mathf.Max(0f, vida - qtd);
             _tSemLutar = 0f;
             VidaMudou?.Invoke(vida, vidaMax);
@@ -463,6 +472,7 @@ namespace Heroi
         void Tocar(string estado, float velAnim, float fade, float inicio = 0f)
         {
             if (!anim) return;
+            if (!anim.HasState(0, Animator.StringToHash(estado))) return;
             anim.speed = velAnim;
             if (estado == "Locomocao") anim.speed = 1f;
             anim.CrossFadeInFixedTime(estado, fade, 0, inicio);
@@ -499,5 +509,63 @@ namespace Heroi
         }
 
         public void Curar(float qtd) { vida = Mathf.Min(vidaMax, vida + qtd); VidaMudou?.Invoke(vida, vidaMax); }
+
+        // ---------------------------------------------------------------- grupo jogável (Tab) e habilidades (E/Q)
+
+        /// <summary>Pode começar uma habilidade agora? (não no meio de golpe pesado, rolamento, dano ou caído)</summary>
+        public bool PodeUsarHabilidade => _estado == Estado.Livre || _estado == Estado.Recuperar || _estado == Estado.Golpe;
+        public bool EmHabilidade => _estado == Estado.Habilidade;
+
+        /// <summary>O Tab trocou de personagem: este corpo recebe outro modelo (e a vida dela).</summary>
+        public void AssumirCorpo(Animator novoAnim, Transform novoModelo, Transform novaEspada, float novaVidaMax, float novaVida)
+        {
+            anim = novoAnim; modelo = novoModelo; espada = novaEspada;
+            vidaMax = novaVidaMax; vida = Mathf.Clamp(novaVida, 1f, vidaMax);
+            if (Rastro.Atual) Rastro.Atual.ativo = false;
+            _segurando = false; _bufferAtaque = 0f; _bufferEsquiva = 0f; _carga = 0f;
+            _invulneravel = 0.4f;
+            _estado = Estado.Livre; _t = 0f; _golpe = "";
+            if (anim) { anim.speed = 1f; anim.Play("Locomocao", 0, 0f); }
+            modelo.rotation = Quaternion.Euler(0, _yawModelo, 0);
+            VidaMudou?.Invoke(vida, vidaMax);
+        }
+
+        float _habGiro;
+        bool _habMover;
+
+        /// <summary>Habilidade (E/Q): segura o herói numa animação por um tempo. giro: graus por segundo; mover: pode andar devagar.</summary>
+        public void UsarHabilidade(string animacao, float duracao, float velAnim = 1f, float giro = 0f, bool mover = false, float invulneravel = 0f)
+        {
+            _estado = Estado.Habilidade; _t = 0f; _dur = duracao;
+            _habGiro = giro; _habMover = mover;
+            _bufferAtaque = 0f; _segurando = false;
+            if (invulneravel > 0f) _invulneravel = Mathf.Max(_invulneravel, invulneravel);
+            if (Rastro.Atual) Rastro.Atual.ativo = usaRastro && giro != 0f;
+            Tocar(animacao, velAnim, 0.06f);
+        }
+
+        /// <summary>Vira o herói para um ponto (mira das habilidades).</summary>
+        public void VirarPara(Vector3 p)
+        {
+            Vector3 v = p - transform.position; v.y = 0;
+            if (v.sqrMagnitude < 0.01f) return;
+            _yawModelo = Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
+            modelo.rotation = Quaternion.Euler(0, _yawModelo, 0);
+        }
+
+        /// <summary>Melhor inimigo à frente para mirar uma habilidade (ou null).</summary>
+        public IAlvo AlvoHabilidade(float raio) => EscolherAlvo(Frente(), raio);
+
+        /// <summary>Interrompe a habilidade em andamento (troca de personagem, cena...).</summary>
+        public void EncerrarHabilidade() { if (_estado == Estado.Habilidade) IrLivre(); }
+
+        bool EstadoHabilidade(float dt, Vector3 dir)
+        {
+            if (_habMover && dir.sqrMagnitude > 0.01f) _vel = Vector3.MoveTowards(_vel, dir.normalized * velocidade * 0.45f, 20f * dt);
+            else _vel = Vector3.MoveTowards(_vel, Vector3.zero, 25f * dt);
+            if (_habGiro != 0f) { _yawModelo += _habGiro * dt; modelo.rotation = Quaternion.Euler(0, _yawModelo, 0); }
+            if (_t >= _dur) IrLivre();
+            return true;
+        }
     }
 }
