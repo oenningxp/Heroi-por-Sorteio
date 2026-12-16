@@ -24,7 +24,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: 39d95a8870fcdc24bab301975634aa27, type: 3}
+        m_Texture: {fileID: 2800000, guid: 5e44ac8c1da21394ca09942127fca9b2, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
@@ -34,13 +34,13 @@ Material:
     - _Emissao: 1
     - _Faixa: 0.05
     - _NormalFofa: 0
-    - _OutlineWidth: 0.6
+    - _OutlineWidth: 0.5
     - _RimForca: 0.45
     - _Suave: 0.04
     - _Tingir: 0
     - _UsarVertCor: 0
     m_Colors:
-    - _BaseColor: {r: 1, g: 0.45, b: 0.32, a: 1}
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _EmissaoCor: {r: 0.22, g: 0.0836, b: 0.044, a: 0.22}
     - _OutlineColor: {r: 0.21999997, g: 0.17999998, b: 0.23999995, a: 1}
     - _RimColor: {r: 1, g: 0.96, b: 0.88, a: 1}

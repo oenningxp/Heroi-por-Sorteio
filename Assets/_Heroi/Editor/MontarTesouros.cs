@@ -16,10 +16,11 @@ namespace Heroi.Editor
             { "cogumelo_lunar", ("CogumeloLunar", Color.white, 0.65f) },
             { "cacto_gota", ("CactoGota", Color.white, 0.9f) },
             { "lirio_gelo", ("LirioGelo", Color.white, 0.9f) },
-            { "brasa_flor", ("FlorSol", new Color(1f, 0.45f, 0.32f), 0.95f) },
-            { "alga_perolada", ("ErvaCura", new Color(0.55f, 0.95f, 1f), 0.65f) },
-            { "musgo_alto", ("ErvaCura", new Color(0.8f, 0.88f, 0.62f), 0.6f) },
-            { "flor_crepusculo", ("LirioGelo", new Color(0.88f, 0.62f, 1f), 0.95f) },
+            // modelos feitos no Blender (Arte/Blender), mesma estética das plantas do Tripo
+            { "brasa_flor", ("B:BrasaFlor", Color.white, 0.95f) },
+            { "alga_perolada", ("B:AlgaPerolada", Color.white, 0.85f) },
+            { "musgo_alto", ("B:MusgoAlto", Color.white, 0.6f) },
+            { "flor_crepusculo", ("B:FlorCrepusculo", Color.white, 0.95f) },
         };
 
         const int MAX_PLANTAS = 2600;
@@ -29,7 +30,7 @@ namespace Heroi.Editor
         {
             if (_pfPlanta.TryGetValue(item, out var pf) && pf) return pf;
             if (!PLANTAS.TryGetValue(item, out var info)) return null;
-            var baseP = TripoModelos.Cenario(info.peca);
+            var baseP = info.peca.StartsWith("B:") ? ModeloBlender(info.peca.Substring(2)) : TripoModelos.Cenario(info.peca);
             if (baseP == null) return null;
             var raiz = new GameObject("Planta_" + item);
             var mod = (GameObject)PrefabUtility.InstantiatePrefab(baseP);
@@ -58,6 +59,32 @@ namespace Heroi.Editor
             pf = PrefabUtility.SaveAsPrefabAsset(raiz, $"{pasta}/Planta_{item}.prefab");
             Object.DestroyImmediate(raiz);
             _pfPlanta[item] = pf;
+            return pf;
+        }
+
+        public const string BLENDER = "Assets/_Heroi/Arte/Blender";
+
+        /// <summary>Prefab de um modelo feito no Blender (Arte/Blender/Nome/Nome.fbx + Nome_tex.png): material toon com a textura pintada.</summary>
+        static GameObject ModeloBlender(string nome)
+        {
+            string fbx = $"{BLENDER}/{nome}/{nome}.fbx";
+            var mi = (ModelImporter)AssetImporter.GetAtPath(fbx);
+            if (mi == null) return null;
+            bool mudou = false;
+            if (mi.animationType != ModelImporterAnimationType.None) { mi.animationType = ModelImporterAnimationType.None; mudou = true; }
+            if (mi.materialImportMode != ModelImporterMaterialImportMode.None) { mi.materialImportMode = ModelImporterMaterialImportMode.None; mudou = true; }
+            if (mudou) mi.SaveAndReimport();
+            var mat = TripoModelos.ToonDaPasta($"{BLENDER}/{nome}", nome, nome.StartsWith("Bau") ? 0.8f : 0.5f);
+            var raiz = new GameObject(nome);
+            var mod = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(fbx));
+            mod.transform.SetParent(raiz.transform, false);
+            foreach (var r in mod.GetComponentsInChildren<Renderer>()) { var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) ms[i] = mat; r.sharedMaterials = ms; }
+            var b = TripoModelos.Limites(mod);
+            mod.transform.localPosition = new Vector3(-b.center.x, -b.min.y, -b.center.z);
+            string pasta = BLENDER + "/_Prefabs";
+            if (!AssetDatabase.IsValidFolder(pasta)) AssetDatabase.CreateFolder(BLENDER, "_Prefabs");
+            var pf = PrefabUtility.SaveAsPrefabAsset(raiz, $"{pasta}/{nome}.prefab");
+            Object.DestroyImmediate(raiz);
             return pf;
         }
 
@@ -162,47 +189,36 @@ namespace Heroi.Editor
 
         static GameObject PrefabBau(Heroi.Bau.Tipo tipo)
         {
-            Color madeira, faixa, extra;
-            switch (tipo)
-            {
-                case Heroi.Bau.Tipo.Precioso: madeira = new Color(0.32f, 0.42f, 0.62f); faixa = new Color(0.82f, 0.85f, 0.92f); extra = new Color(0.55f, 0.75f, 1f); break;
-                case Heroi.Bau.Tipo.Esplendido: madeira = new Color(0.96f, 0.93f, 0.86f); faixa = new Color(1f, 0.76f, 0.28f); extra = new Color(1f, 0.55f, 0.35f); break;
-                case Heroi.Bau.Tipo.Guardado: madeira = new Color(0.45f, 0.2f, 0.28f); faixa = new Color(0.4f, 0.38f, 0.42f); extra = new Color(0.9f, 0.3f, 0.3f); break;
-                default: madeira = new Color(0.58f, 0.38f, 0.22f); faixa = new Color(0.5f, 0.5f, 0.54f); extra = new Color(0.9f, 0.75f, 0.35f); break;
-            }
             string nome = "Bau" + tipo;
-            var mM = NovoToon(nome + "_Madeira", madeira, null); Salvar(mM, MATS + $"/{nome}_Madeira.mat");
-            var mF = NovoToon(nome + "_Faixa", faixa, null); Salvar(mF, MATS + $"/{nome}_Faixa.mat");
-            var mE = NovoToon(nome + "_Detalhe", extra, null); mE.SetFloat("_Emissao", 1f); mE.SetColor("_EmissaoCor", extra * 0.35f); Salvar(mE, MATS + $"/{nome}_Detalhe.mat");
-            float esc = tipo == Heroi.Bau.Tipo.Esplendido ? 1.25f : tipo == Heroi.Bau.Tipo.Comum ? 0.95f : 1.1f;
+            var pfM = ModeloBlender(nome);
+            if (pfM == null) { Debug.LogWarning("[Heroi] Modelo do baú não achado: " + nome); return null; }
+            float esc = tipo == Heroi.Bau.Tipo.Esplendido ? 1.2f : tipo == Heroi.Bau.Tipo.Comum ? 0.95f : 1.08f;
             var raiz = new GameObject(nome);
-            var corpo = new GameObject("Corpo").transform; corpo.SetParent(raiz.transform, false); corpo.localScale = Vector3.one * esc;
-            const float W = 1.0f, H = 0.52f, D = 0.66f;
-            Primitiva(PrimitiveType.Cube, corpo, new Vector3(0, H / 2f, 0), new Vector3(W, H, D), mM);
-            Primitiva(PrimitiveType.Cube, corpo, new Vector3(0, 0.04f, 0), new Vector3(W + 0.06f, 0.08f, D + 0.06f), mF);
-            foreach (float fx in new[] { -0.36f, 0.36f })
-                Primitiva(PrimitiveType.Cube, corpo, new Vector3(fx, H / 2f, 0), new Vector3(0.09f, H + 0.02f, D + 0.04f), mF);
-            // tampa (pivô na dobradiça de trás)
-            var tampa = new GameObject("Tampa").transform; tampa.SetParent(corpo, false); tampa.localPosition = new Vector3(0, H, -D / 2f);
-            var t1 = Primitiva(PrimitiveType.Cylinder, tampa, new Vector3(0, 0, D / 2f), new Vector3(D, W / 2f, D), mM);
-            t1.transform.localRotation = Quaternion.Euler(0, 0, 90);
-            foreach (float fx in new[] { -0.36f, 0.36f })
+            var corpo = (GameObject)PrefabUtility.InstantiatePrefab(pfM);
+            corpo.transform.SetParent(raiz.transform, false);
+            corpo.transform.localScale = Vector3.one * esc;
+            Transform tampa = null;
+            foreach (var t in corpo.GetComponentsInChildren<Transform>()) if (t.name == "Tampa") tampa = t;
+            // a frente (fechadura) fica em +Z: a dobradiça da tampa tem que ficar atrás (-Z)
+            if (tampa)
             {
-                var f = Primitiva(PrimitiveType.Cylinder, tampa, new Vector3(fx, 0, D / 2f), new Vector3(D + 0.04f, 0.045f, D + 0.04f), mF);
-                f.transform.localRotation = Quaternion.Euler(0, 0, 90);
+                var bnd = TripoModelos.Limites(corpo);
+                Vector3 atras = tampa.position - bnd.center; atras.y = 0;
+                if (atras.sqrMagnitude > 1e-4f)
+                {
+                    float giro = Vector3.SignedAngle(atras.normalized, Vector3.back, Vector3.up);
+                    corpo.transform.localRotation = Quaternion.Euler(0, giro, 0);
+                    bnd = TripoModelos.Limites(corpo);
+                    corpo.transform.localPosition += new Vector3(-bnd.center.x, 0, -bnd.center.z);
+                }
             }
-            // fechadura
-            Primitiva(PrimitiveType.Cube, corpo, new Vector3(0, H - 0.04f, D / 2f + 0.03f), new Vector3(0.16f, 0.2f, 0.06f), mE);
-            if (tipo == Heroi.Bau.Tipo.Esplendido)
-                Primitiva(PrimitiveType.Sphere, tampa, new Vector3(0, D / 2f, D / 2f), new Vector3(0.16f, 0.16f, 0.16f), mE);
-            foreach (var c in raiz.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
-            var col = raiz.AddComponent<BoxCollider>(); col.center = new Vector3(0, 0.45f * esc, 0); col.size = new Vector3(W, 0.9f, D) * esc;
-            var b = raiz.AddComponent<Heroi.Bau>(); b.tipo = tipo; b.tampa = tampa;
+            var col = raiz.AddComponent<BoxCollider>(); col.center = new Vector3(0, 0.42f * esc, 0); col.size = new Vector3(1.04f, 0.84f, 0.7f) * esc;
+            var bau = raiz.AddComponent<Heroi.Bau>(); bau.tipo = tipo; bau.tampa = tampa;
             if (tipo == Heroi.Bau.Tipo.Esplendido)
             {
                 var lg = new GameObject("Luz"); lg.transform.SetParent(raiz.transform, false); lg.transform.localPosition = new Vector3(0, 1.6f, 0);
                 var l = lg.AddComponent<Light>(); l.type = LightType.Point; l.color = new Color(1f, 0.82f, 0.45f); l.range = 7f; l.intensity = 3f; l.shadows = LightShadows.None;
-                b.luz = l;
+                bau.luz = l;
             }
             var rs = raiz.GetComponentsInChildren<Renderer>();
             var lod = raiz.AddComponent<LODGroup>(); lod.SetLODs(new[] { new LOD(0.006f, rs) });

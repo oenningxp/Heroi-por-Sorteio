@@ -36,5 +36,11 @@ Regra do projeto: só licenças livres (CC0, MIT, OFL ou equivalentes).
 | RPG Orchestral Essentials (29 faixas) | Jonathan Shaw | Livre com **crédito obrigatório** | `Assets/_Heroi/Audio/Musicas` |
 | RPG Audio e Interface Sounds | Kenney | CC0 | `Assets/_Heroi/Audio/Sons` |
 | 80 CC0 RPG SFX; RPG Sound Pack | autores no OpenGameArt | CC0 | `Assets/_Heroi/Audio/Sons` |
-| Nunito | Vernon Adams e colaboradores | OFL | `Assets/_Heroi/Arte/Fontes` |
-| Cinzel | Natanael Gama | OFL | `Assets/_Heroi/Arte/Fontes` |
+| Nunito | Vernon Adams e colaboradores | OFL | `Assets/_Heroi/Arte/Fontes` (não usada desde 16/12) |
+| Cinzel | Natanael Gama | OFL | `Assets/_Heroi/Arte/Fontes` (não usada desde 16/12) |
+| Philosopher (títulos) | Jovanny Lemonad / The Philosopher Project Authors | OFL | `Assets/_Heroi/Arte/Fontes` |
+| Zen Maru Gothic (textos) | Yoshimichi Ohira / The Zen Maru Gothic Project Authors | OFL | `Assets/_Heroi/Arte/Fontes` |
+
+## Modelos próprios (Blender)
+
+Brasa-Flor, Alga Perolada, Musgo Alto, Flor do Crepúsculo e os 4 baús foram modelados no Blender por script (`_blender/heroi_blender.py` e `_blender/baus.py`), com textura pintada por degradê e assada. Ficam em `Assets/_Heroi/Arte/Blender`.

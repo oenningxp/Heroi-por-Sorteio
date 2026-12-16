@@ -23,6 +23,13 @@ namespace Heroi
         public static readonly List<Bau> Todos = new();
         readonly List<Inimigo> _vivos = new();
         bool _aberto, _bandoChamado, _livre;
+        Quaternion _tampa0;   // tampa fechada, relativa ao baú
+
+        /// <summary>Gira a tampa em volta do eixo X do baú (dobradiça atrás; frente em +Z sobe).</summary>
+        void Tampa(float angulo)
+        {
+            if (tampa) tampa.rotation = transform.rotation * Quaternion.AngleAxis(-angulo, Vector3.right) * _tampa0;
+        }
 
         public bool Aberto => _aberto;
         public Vector3 Posicao => transform.position;
@@ -37,8 +44,9 @@ namespace Heroi
 
         void Start()
         {
+            if (tampa) _tampa0 = Quaternion.Inverse(transform.rotation) * tampa.rotation;
             _aberto = Progresso.Flags.Contains("bau_" + id);
-            if (_aberto) { if (tampa) tampa.localRotation = Quaternion.Euler(-105f, 0, 0); if (luz) luz.enabled = false; enabled = false; return; }
+            if (_aberto) { Tampa(105f); if (luz) luz.enabled = false; enabled = false; return; }
             _livre = tipo != Tipo.Guardado;
             Coleta.Registrar(this);
         }
@@ -94,7 +102,7 @@ namespace Heroi
             while (t < 0.55f)
             {
                 t += Time.deltaTime;
-                if (tampa) tampa.localRotation = Quaternion.Euler(Mathf.Lerp(0f, -105f, 1f - Mathf.Pow(1f - t / 0.55f, 3f)), 0, 0);
+                Tampa(Mathf.Lerp(0f, 105f, 1f - Mathf.Pow(1f - t / 0.55f, 3f)));
                 yield return null;
             }
             var cor = tipo == Tipo.Esplendido ? new Color(1f, 0.8f, 0.3f) : tipo == Tipo.Comum ? new Color(1f, 0.92f, 0.7f) : new Color(0.7f, 0.75f, 1f);

@@ -1445,8 +1445,8 @@ namespace Heroi.Editor
             var doc = go.AddComponent<UIDocument>();
             doc.panelSettings = ps;
             var hud = go.AddComponent<Hud>();
-            hud.nunito = AssetDatabase.LoadAssetAtPath<Font>(ARTE + "/Fontes/Nunito.ttf");
-            hud.cinzel = AssetDatabase.LoadAssetAtPath<Font>(ARTE + "/Fontes/Cinzel.ttf");
+            hud.nunito = AssetDatabase.LoadAssetAtPath<Font>(ARTE + "/Fontes/ZenMaruGothic-Medium.ttf");
+            hud.cinzel = AssetDatabase.LoadAssetAtPath<Font>(ARTE + "/Fontes/Philosopher-Bold.ttf");
             retratos.TryGetValue("dario", out hud.retratoDario);
             retratos.TryGetValue("celestina", out hud.retratoCelestina);
             retratos.TryGetValue("lira", out hud.retratoLira);

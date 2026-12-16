@@ -136,7 +136,7 @@ namespace Heroi.Editor
             return log.ToString();
         }
 
-        static Material ToonDaPasta(string pastaAsset, string nome, float contorno)
+        internal static Material ToonDaPasta(string pastaAsset, string nome, float contorno)
         {
             var tex = AssetDatabase.FindAssets("t:Texture2D", new[] { pastaAsset }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p).FirstOrDefault();
             string matPath = $"{pastaAsset}/{nome}_Toon.mat";
@@ -276,7 +276,7 @@ namespace Heroi.Editor
             return lista;
         }
 
-        static Bounds Limites(GameObject go)
+        internal static Bounds Limites(GameObject go)
         {
             var rs = go.GetComponentsInChildren<Renderer>();
             if (rs.Length == 0) return new Bounds(go.transform.position, Vector3.zero);
