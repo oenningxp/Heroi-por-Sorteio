@@ -11,7 +11,7 @@ namespace Heroi
     /// Tudo montado em código sobre um UIDocument.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
-    public class Hud : MonoBehaviour
+    public partial class Hud : MonoBehaviour
     {
         public static Hud Atual { get; private set; }
 
@@ -51,7 +51,7 @@ namespace Heroi
         readonly Quem[] _slotQuem = { Quem.Celestina, Quem.Lira, Quem.Hilda };
         VisualElement _fotoPrincipal, _botaoE, _botaoQ;
         AnelVida _anelE, _anelQ;
-        Label _nomeE, _nomeQ, _teclaQ;
+        Label _nomeE, _nomeQ, _teclaQ, _teclaE, _teclaInteracao, _legendaEsquiva, _legendaAtaque;
         VisualElement _chefeBox, _chefeBarra, _discursoBox, _discursoBarra, _faixaCima, _faixaBaixo, _cartao;
         Label _chefeNome, _discursoTexto, _cartaoNome, _cartaoApelido; float _tCartao;
         VisualElement _legenda, _clarao; Label _legendaNome, _legendaTexto; float _tLegenda, _tClarao, _durClarao;
@@ -85,7 +85,10 @@ namespace Heroi
             AtualizarMoedas(Jogo.Moedas);
             Troca.Trocou += RefazerGrupo;
             RefazerGrupo();
+            Controles.Mudou += AtualizarRotulos;
+            AtualizarRotulos();
             MostrarLugar("Praça de Pedraluz");
+            TalvezTelaInicial();
         }
 
         // ------------------------------------------------------------------ montagem
@@ -174,14 +177,17 @@ namespace Heroi
             // habilidades: E (classe) e Q (suprema), acima dos botões de ação
             var hab = Caixa(_raiz, null, null, 225, 190, -1, -1);
             Linha(hab, 27); hab.style.alignItems = Align.FlexEnd;
-            _botaoE = BotaoHabilidade(hab, "E", 74, new Color(0.2f, 0.33f, 0.52f, 0.8f), out _anelE, out _nomeE, out _);
+            _botaoE = BotaoHabilidade(hab, "E", 74, new Color(0.2f, 0.33f, 0.52f, 0.8f), out _anelE, out _nomeE, out _teclaE);
             _botaoQ = BotaoHabilidade(hab, "Q", 86, new Color(0.45f, 0.3f, 0.62f, 0.8f), out _anelQ, out _nomeQ, out _teclaQ);
 
             // botões de ação
             var acoes = Caixa(_raiz, null, null, 225, 51, -1, -1);
             Linha(acoes, 21); acoes.style.alignItems = Align.FlexEnd;
-            acoes.Add(Acao(Icone.Tipo.Rolar, 69, new Color(0.16f, 0.24f, 0.43f, 0.75f), "Botão direito", false));
+            var esquiva = Acao(Icone.Tipo.Rolar, 69, new Color(0.16f, 0.24f, 0.43f, 0.75f), "Botão direito", false);
+            _legendaEsquiva = esquiva.Q<Label>();
+            acoes.Add(esquiva);
             var ataque = Acao(Icone.Tipo.Espada, 90, new Color(0.84f, 0.6f, 0.25f), "Segurar: carregar", true);
+            _legendaAtaque = ataque.Q<Label>();
             acoes.Add(ataque);
 
             // barra de vida
@@ -229,7 +235,9 @@ namespace Heroi
             _interacao = Caixa(_raiz, 1130, 560, null, null, -1, -1);
             Linha(_interacao, 12);
             var tecla = Rotulo(_interacao, "F", 21, Ardosia, nunito, true);
-            tecla.style.width = 38; tecla.style.height = 38; Redondo(tecla, 8); tecla.style.backgroundColor = Creme; tecla.style.unityTextAlign = TextAnchor.MiddleCenter;
+            _teclaInteracao = tecla;
+            tecla.style.minWidth = 38; tecla.style.paddingLeft = 6; tecla.style.paddingRight = 6;
+            tecla.style.width = StyleKeyword.Auto; tecla.style.height = 38; Redondo(tecla, 8); tecla.style.backgroundColor = Creme; tecla.style.unityTextAlign = TextAnchor.MiddleCenter;
             _interacaoT = Rotulo(_interacao, "Falar", 22, Color.white, nunito, true);
             _interacao.style.paddingLeft = 8; _interacao.style.paddingRight = 22; _interacao.style.paddingTop = 6; _interacao.style.paddingBottom = 6;
             Redondo(_interacao, 26); _interacao.style.backgroundColor = new Color(0.08f, 0.1f, 0.18f, 0.55f);
@@ -581,7 +589,7 @@ namespace Heroi
             void MarcarG() { for (int i = 0; i < botoesG.Count; i++) botoesG[i].style.backgroundColor = i == Graficos.Nivel ? Ouro : new Color(Creme.r, Creme.g, Creme.b, 0.6f); }
             MarcarG();
             c.Add(linhaG);
-            var dica = Rotulo(c, "Dica: segure Alt durante o jogo para soltar o mouse e clicar nos ícones da tela. Q bebe uma poção. F3 mostra o FPS.", 20, OuroClaro, nunito, false);
+            var dica = Rotulo(c, "Dica: segure Alt durante o jogo para soltar o mouse e clicar nos ícones da tela. R bebe uma poção, M abre o mapa e F3 mostra o FPS. Com controle: ↑ poção, Y/△ interagir, LB/L1 troca de herói.", 20, OuroClaro, nunito, false);
             dica.style.marginTop = 18; dica.style.whiteSpace = WhiteSpace.Normal;
             var linha = new VisualElement(); linha.style.flexDirection = FlexDirection.Row; linha.style.marginTop = 36;
             linha.Add(BotaoTexto("Voltar ao jogo", Ouro, () => Jogo.FecharMenu()));
@@ -635,7 +643,7 @@ namespace Heroi
 
         // ------------------------------------------------------------------ API para o jogo
 
-        void OnDestroy() { Jogo.MoedasMudaram -= AtualizarMoedas; Troca.Trocou -= RefazerGrupo; }
+        void OnDestroy() { Jogo.MoedasMudaram -= AtualizarMoedas; Troca.Trocou -= RefazerGrupo; Controles.Mudou -= AtualizarRotulos; }
 
         void AtualizarMoedas(int m)
         {
@@ -844,8 +852,7 @@ namespace Heroi
                 det.Clear();
                 if (it == null) { Rotulo(det, "Mochila vazia por enquanto. Colha plantas (F) e abra baús pelo mundo!", 20, Ardosia, nunito, true).style.whiteSpace = WhiteSpace.Normal; return; }
                 var cab = new VisualElement(); Linha(cab, 12);
-                var bola = new VisualElement(); bola.style.width = 40; bola.style.height = 40; Redondo(bola, 20); bola.style.backgroundColor = it.cor; Borda(bola, 3, Color.white);
-                cab.Add(bola);
+                cab.Add(new Icone(Mochila.Desenho(it.id), 44, it.cor));
                 Rotulo(cab, it.nome, 28, Ardosia, cinzel, true);
                 det.Add(cab);
                 Rotulo(det, $"Você tem: {Mochila.Qtd(it.id)}", 19, new Color(0.6f, 0.45f, 0.15f), nunito, true).style.marginTop = 8;
@@ -869,8 +876,7 @@ namespace Heroi
                 cel.style.width = 140; cel.style.height = 128; cel.style.marginRight = 12; cel.style.marginBottom = 12;
                 Redondo(cel, 18); cel.style.backgroundColor = new Color(0.08f, 0.1f, 0.16f, 0.55f); Borda(cel, 2, new Color(Ouro.r, Ouro.g, Ouro.b, 0.6f));
                 cel.style.alignItems = Align.Center; cel.style.justifyContent = Justify.Center;
-                var bola = new VisualElement(); bola.style.width = 52; bola.style.height = 52; Redondo(bola, 26); bola.style.backgroundColor = it.cor; Borda(bola, 3, Creme);
-                bola.pickingMode = PickingMode.Ignore;
+                var bola = new Icone(Mochila.Desenho(it.id), 56, it.cor);
                 cel.Add(bola);
                 var n = Rotulo(cel, it.nome, 15, Color.white, nunito, true); n.style.marginTop = 6; n.style.unityTextAlign = TextAnchor.MiddleCenter; n.style.whiteSpace = WhiteSpace.Normal; Sombra(n);
                 var q = Rotulo(cel, "x" + kv.Value, 17, OuroClaro, nunito, true); Sombra(q);
@@ -1197,6 +1203,18 @@ namespace Heroi
 
         public void Missao(string titulo, string texto) { _missaoT.text = titulo; _missaoD.text = texto; }
 
+        /// <summary>Troca as dicas de tecla/botão conforme o aparelho em uso (teclado, Xbox ou PlayStation).</summary>
+        void AtualizarRotulos()
+        {
+            if (_teclaInteracao != null) _teclaInteracao.text = Controles.Rotulo("Interagir");
+            if (_teclaE != null) { _teclaE.text = Controles.Rotulo("HabilidadeE"); _teclaE.style.fontSize = _teclaE.text.Length > 1 ? 22 : 31; }
+            if (_teclaQ != null) { _teclaQ.text = Controles.Rotulo("Suprema"); _teclaQ.style.fontSize = _teclaQ.text.Length > 1 ? 26 : 36; }
+            bool tec = Controles.Atual == Controles.Dispositivo.Teclado;
+            if (_legendaEsquiva != null) _legendaEsquiva.text = tec ? "Botão direito" : Controles.Rotulo("Esquivar") + ": esquivar";
+            if (_legendaAtaque != null) _legendaAtaque.text = tec ? "Segurar: carregar" : "Segurar " + Controles.Rotulo("Atacar") + ": carregar";
+            if (_pocoesT != null) _pocoesT.text = $"{Controles.Rotulo("Pocao")} · {Progresso.Pocoes} poções";
+        }
+
         public void Interacao(string texto)
         {
             _interacao.style.display = string.IsNullOrEmpty(texto) ? DisplayStyle.None : DisplayStyle.Flex;
@@ -1276,7 +1294,7 @@ namespace Heroi
             _clarao.style.opacity = _durClarao > 0 ? Mathf.Clamp01(_tClarao / _durClarao) * 0.85f : 0f;
             _tTitulo -= dt;
             _tituloT.style.opacity = _durTitulo > 0 ? Mathf.Clamp01(Mathf.Min(_tTitulo * 2f, (_durTitulo - _tTitulo) * 3f)) : 0f;
-            if (_pocoesT != null) _pocoesT.text = $"R · {Progresso.Pocoes} poções";
+            if (_pocoesT != null) _pocoesT.text = $"{Controles.Rotulo("Pocao")} · {Progresso.Pocoes} poções";
             if (_nivelT != null) _nivelT.text = "Nv " + Jogo.Nivel;
             AtualizarEstrela(d);
             _tAviso -= dt;

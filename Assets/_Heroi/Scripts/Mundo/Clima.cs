@@ -44,6 +44,8 @@ namespace Heroi
             if (!GetComponent<Noturnos>()) gameObject.AddComponent<Noturnos>();
             if (!GetComponent<Desafios>()) gameObject.AddComponent<Desafios>();
             if (!GetComponent<Eventos>()) gameObject.AddComponent<Eventos>();
+            if (!GetComponent<Lendarias>()) gameObject.AddComponent<Lendarias>();
+            if (!GetComponent<Arena>()) gameObject.AddComponent<Arena>();
         }
 
         // cor da neblina/céu por bioma (Campo usa a cor original)

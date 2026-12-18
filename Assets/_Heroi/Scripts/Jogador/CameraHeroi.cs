@@ -35,6 +35,36 @@ namespace Heroi
             if (alvo) { Yaw = alvo.eulerAngles.y; _pivoSuave = alvo.position + Vector3.up * alturaPivo; }
         }
 
+        // ------------------------------------------------------------ câmera de cinema (apresentação de chefes)
+        Transform _foco; float _focoAltura, _focoT, _focoDur, _focoYaw0;
+        Vector3 _focoVolta;
+
+        /// <summary>Por "dur" segundos a câmera sai do herói e gira devagar em volta do alvo, de baixo para cima.</summary>
+        public void Apresentar(Transform foco, float altura, float dur)
+        {
+            if (!foco) return;
+            _foco = foco; _focoAltura = Mathf.Max(1.5f, altura); _focoT = 0f; _focoDur = dur;
+            Vector3 d = transform.position - foco.position; d.y = 0;
+            _focoYaw0 = d.sqrMagnitude > 0.01f ? Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg : Yaw + 180f;
+        }
+
+        bool Cinema(float dt)
+        {
+            if (!_foco) return false;
+            _focoT += dt;
+            float k = Mathf.Clamp01(_focoT / _focoDur);
+            if (k >= 1f) { _foco = null; return false; }
+            float e = k * k * (3f - 2f * k);
+            float yaw = _focoYaw0 - 35f + 70f * e;
+            float dist = _focoAltura * 2.4f + 3f;
+            Vector3 olho = _foco.position + Vector3.up * _focoAltura * 0.6f;
+            Vector3 pos = _foco.position + Quaternion.Euler(0, yaw, 0) * Vector3.forward * dist + Vector3.up * Mathf.Lerp(0.6f, _focoAltura * 1.1f, e);
+            float ch = Terreno.Altura(pos.x, pos.z) + 0.8f; if (pos.y < ch) pos.y = ch;
+            transform.position = pos;
+            transform.rotation = Quaternion.LookRotation(olho - pos);
+            return true;
+        }
+
         public void Tremer(float forca) => _tremor = Mathf.Max(_tremor, forca);
         public void KickFov(float graus) => _fovKick = Mathf.Max(_fovKick, graus);
 
@@ -53,6 +83,7 @@ namespace Heroi
             if (alvo == null) return;
             Controles.Garantir();
             float dt = Time.unscaledDeltaTime;
+            if (Cinema(dt)) return;
             bool cursorLivre = Cursor.lockState != CursorLockMode.Locked;
 
             if (!cursorLivre)

@@ -140,14 +140,18 @@ Shader "Heroi/Agua"
                 cor.rgb += step(0.5, spec) * _Brilho * sol.color;
 
                 // riscos brancos de correnteza (mais fortes no rio, ondas no mar)
-                float forca = _Linhas * saturate(0.35 + rio * 0.9 + mar * 0.6);
+                float forca = _Linhas * saturate(0.35 + rio * 0.9 + mar * 0.15);
                 float linha = step(0.80 - 0.06 * rio, risco) * forca;
                 cor.rgb = lerp(cor.rgb, _Espuma.rgb, linha * 0.6);
                 // mar: faixas de onda chegando na praia
                 if (mar > 0.01)
                 {
-                    float onda = step(0.93, frac(w.x * 0.06 + t * 0.35 + ruido(w * 0.05) * 0.8));
-                    cor.rgb = lerp(cor.rgb, _Espuma.rgb, onda * mar * 0.55);
+                    // faixas finas, quebradas por ruído e mais fortes só perto da praia (antes ficavam listras duras no mar todo)
+                    float fase = frac(w.x * 0.045 + t * 0.22 + ruido(w * 0.04) * 1.1);
+                    float onda = smoothstep(0.955, 0.975, fase) * (1 - smoothstep(0.985, 1.0, fase));
+                    onda *= step(0.45, ruido(w * 0.18 + float2(t * 0.3, 0)));
+                    float praia = 1 - smoothstep(1260, 1420, w.x);
+                    cor.rgb = lerp(cor.rgb, _Espuma.rgb, onda * mar * lerp(0.08, 0.3, praia));
                 }
                 // fonte: anéis saindo do centro
                 if (_Aneis > 0.5)

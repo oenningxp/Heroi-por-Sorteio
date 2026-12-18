@@ -49,6 +49,8 @@ namespace Heroi
             Hud.Atual?.Cinema(true);
             Hud.Atual?.CartaoChefe(nome, apelido);
             Som.Tocar("rugido", 0.9f);
+            var cam = Dario.Atual ? Dario.Atual.cam : null;
+            if (cam) cam.Apresentar(transform, alturaMira * 1.6f, 2.8f);
             yield return new WaitForSeconds(2.8f);
             Hud.Atual?.Cinema(false);
             Hud.Atual?.BarraChefe(nome, 1f, true);

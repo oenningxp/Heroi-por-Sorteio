@@ -23,6 +23,7 @@ namespace Heroi
         string _ultimoAviso = "";
 
         public Capitulo Rodando => _rodando;
+        public IReadOnlyList<Capitulo> Todos => _caps;
         public CapPedraluz Pedraluz => _caps.Find(c => c is CapPedraluz) as CapPedraluz;
 
         void Awake()

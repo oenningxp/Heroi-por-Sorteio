@@ -1,0 +1,354 @@
+{
+ "SEC_PEDRALUZ_PAES_P1": {
+  "quem": "Padeira Rosquinha",
+  "texto": "Herói! Assei tanto pão que eles criaram perna e fugiram pros Campos de Trigo."
+ },
+ "SEC_PEDRALUZ_PAES_P2": {
+  "quem": "Padeira Rosquinha",
+  "texto": "Traz de volta? Eles são lentos. Massa, né."
+ },
+ "SEC_PEDRALUZ_PAES_L": {
+  "quem": "Padeira Rosquinha",
+  "texto": "Recolha 5 pães fugitivos nos Campos de Trigo."
+ },
+ "SEC_PEDRALUZ_PAES_E": {
+  "quem": "Padeira Rosquinha",
+  "texto": "Voltaram todos! Um tentou se esconder num ninho de passarinho. Toma, pelo trabalho."
+ },
+ "SEC_PEDRALUZ_PAES_D": {
+  "quem": "Padeira Rosquinha",
+  "texto": "Valeu de novo, herói! Volte sempre que quiser."
+ },
+ "SEC_PEDRALUZ_GATO_P1": {
+  "quem": "Dona Filó",
+  "texto": "Meu gato Bigode sumiu de novo. Toda noite ele vai pros lados da taverna."
+ },
+ "SEC_PEDRALUZ_GATO_P2": {
+  "quem": "Dona Filó",
+  "texto": "Dá uma olhadinha lá pra velha, herói?"
+ },
+ "SEC_PEDRALUZ_GATO_R": {
+  "quem": "Hilda",
+  "texto": "Um gato que dorme na taverna. Respeito."
+ },
+ "SEC_PEDRALUZ_GATO_L": {
+  "quem": "Dona Filó",
+  "texto": "Procure o gato Bigode perto da Taverna do Javali Bêbado."
+ },
+ "SEC_PEDRALUZ_GATO_E": {
+  "quem": "Dona Filó",
+  "texto": "Ah, meu Bigode! Estava na taverna de novo, né? Puxou o avô."
+ },
+ "SEC_PEDRALUZ_GATO_D": {
+  "quem": "Dona Filó",
+  "texto": "Valeu de novo, herói! Volte sempre que quiser."
+ },
+ "SEC_BRUMAVALE_LANTERNAS_R": {
+  "quem": "Celestina",
+  "texto": "Lanterna perdida é lanterna sem dono. Só comentando."
+ },
+ "SEC_FERROVENTO_MOINHO_P1": {
+  "quem": "Moleira Brisa",
+  "texto": "Uns golems de pedra sentaram em volta do moinho e não saem mais."
+ },
+ "SEC_FERROVENTO_MOINHO_P2": {
+  "quem": "Moleira Brisa",
+  "texto": "Eles dizem que estão 'meditando'. Eu digo que estão atrapalhando."
+ },
+ "SEC_FERROVENTO_MOINHO_R": {
+  "quem": "Hilda",
+  "texto": "Meditar sentado perto de um moinho? Eles estão é cochilando. Conheço o estilo."
+ },
+ "SEC_FERROVENTO_MOINHO_L": {
+  "quem": "Moleira Brisa",
+  "texto": "Tire 3 golems de pedra que sentaram perto do moinho."
+ },
+ "SEC_FERROVENTO_MOINHO_E": {
+  "quem": "Moleira Brisa",
+  "texto": "As pás voltaram a girar! O pão da semana que vem agradece."
+ },
+ "SEC_FERROVENTO_MOINHO_D": {
+  "quem": "Moleira Brisa",
+  "texto": "Valeu de novo, herói! Volte sempre que quiser."
+ },
+ "SEC_FERROVENTO_COPIAS_R": {
+  "quem": "Celestina",
+  "texto": "Se forem iguais ao mago, cada cópia deve uma consulta. Vou cobrar todas."
+ },
+ "SEC_FERROVENTO_MORCEGOS_CELEIRO_P1": {
+  "quem": "Fazendeira Ventania",
+  "texto": "Morcegos fizeram festa no meu celeiro. Dormem de dia e dançam de noite."
+ },
+ "SEC_FERROVENTO_MORCEGOS_CELEIRO_P2": {
+  "quem": "Fazendeira Ventania",
+  "texto": "Espanta quatro? As vacas não aguentam mais a música."
+ },
+ "SEC_FERROVENTO_MORCEGOS_CELEIRO_L": {
+  "quem": "Fazendeira Ventania",
+  "texto": "Espante 4 morcegos que tomaram o celeiro."
+ },
+ "SEC_FERROVENTO_MORCEGOS_CELEIRO_E": {
+  "quem": "Fazendeira Ventania",
+  "texto": "O feno é das vacas de novo! Os morcegos foram pendurados em outro lugar."
+ },
+ "SEC_FERROVENTO_MORCEGOS_CELEIRO_D": {
+  "quem": "Fazendeira Ventania",
+  "texto": "Valeu de novo, herói! Volte sempre que quiser."
+ },
+ "SEC_MARES_GARRAFAS_P1": {
+  "quem": "Marola do Farol",
+  "texto": "O mar trouxe garrafas com mensagens. Eu coleciono!"
+ },
+ "SEC_MARES_GARRAFAS_P2": {
+  "quem": "Marola do Farol",
+  "texto": "Estão espalhadas pela areia. Me traz quatro?"
+ },
+ "SEC_MARES_GARRAFAS_R": {
+  "quem": "Celestina",
+  "texto": "Se alguma tiver um mapa do tesouro, a gente racha. Setenta, trinta. Pra mim."
+ },
+ "SEC_MARES_GARRAFAS_L": {
+  "quem": "Marola do Farol",
+  "texto": "Junte 4 garrafas com mensagem na beira do mar."
+ },
+ "SEC_MARES_GARRAFAS_E": {
+  "quem": "Marola do Farol",
+  "texto": "Uma diz 'socorro', outra 'me esqueci do que ia escrever'. Obrigada!"
+ },
+ "SEC_MARES_GARRAFAS_D": {
+  "quem": "Marola do Farol",
+  "texto": "Valeu de novo, herói! Volte sempre que quiser."
+ },
+ "SEC_MARES_PIRATAS_R": {
+  "quem": "Hilda",
+  "texto": "Pirata com medo de sal. Igual eu com medo de acordar cedo."
+ },
+ "SEC_SOLCALDO_CANTAROS_P1": {
+  "quem": "Aguadeira Duna",
+  "texto": "Uma tempestade de areia espalhou nossos cântaros d'água."
+ },
+ "SEC_SOLCALDO_CANTAROS_P2": {
+  "quem": "Aguadeira Duna",
+  "texto": "Sem eles, a vila bebe areia. Me ajuda?"
+ },
+ "SEC_SOLCALDO_CANTAROS_R": {
+  "quem": "Celestina",
+  "texto": "Água no deserto. Eu cobraria o triplo. Ela cobra nada. Amadora."
+ },
+ "SEC_SOLCALDO_CANTAROS_L": {
+  "quem": "Aguadeira Duna",
+  "texto": "Recolha 4 cântaros d'água perto do oásis."
+ },
+ "SEC_SOLCALDO_CANTAROS_E": {
+  "quem": "Aguadeira Duna",
+  "texto": "Água! Hoje o banho é de balde inteiro. Toma, herói."
+ },
+ "SEC_SOLCALDO_CANTAROS_D": {
+  "quem": "Aguadeira Duna",
+  "texto": "Valeu de novo, herói! Volte sempre que quiser."
+ },
+ "SEC_SOLCALDO_MUMIAS_P1": {
+  "quem": "Vovó Areia",
+  "texto": "As múmias acordaram com o barulho da feira e agora andam por aí bocejando."
+ },
+ "SEC_SOLCALDO_MUMIAS_P2": {
+  "quem": "Vovó Areia",
+  "texto": "Ponha três delas pra dormir. Uma cantiga não resolveu."
+ },
+ "SEC_SOLCALDO_MUMIAS_R": {
+  "quem": "Hilda",
+  "texto": "Pôr alguém pra dormir? Finalmente uma missão na minha especialidade."
+ },
+ "SEC_SOLCALDO_MUMIAS_L": {
+  "quem": "Vovó Areia",
+  "texto": "Ponha 3 múmias sonolentas para dormir de novo."
+ },
+ "SEC_SOLCALDO_MUMIAS_E": {
+  "quem": "Vovó Areia",
+  "texto": "Silêncio de novo. Elas ressonam, mas pelo menos não andam."
+ },
+ "SEC_SOLCALDO_MUMIAS_D": {
+  "quem": "Vovó Areia",
+  "texto": "Valeu de novo, herói! Volte sempre que quiser."
+ },
+ "SEC_BOSQUE_COGUMELOS_P1": {
+  "quem": "Colhedora Musgo",
+  "texto": "Os cogumelos dourados só brotam uma vez por ano. Hoje é o dia!"
+ },
+ "SEC_BOSQUE_COGUMELOS_P2": {
+  "quem": "Colhedora Musgo",
+  "texto": "Colhe seis pra mim? Os lobos não me deixam ir."
+ },
+ "SEC_BOSQUE_COGUMELOS_L": {
+  "quem": "Colhedora Musgo",
+  "texto": "Colha 6 cogumelos dourados no bosque."
+ },
+ "SEC_BOSQUE_COGUMELOS_E": {
+  "quem": "Colhedora Musgo",
+  "texto": "Seis! Vou fazer uma sopa que cura até preguiça."
+ },
+ "SEC_BOSQUE_COGUMELOS_D": {
+  "quem": "Colhedora Musgo",
+  "texto": "Valeu de novo, herói! Volte sempre que quiser."
+ },
+ "SEC_BOSQUE_BALAO_R": {
+  "quem": "Celestina",
+  "texto": "Um balão preso na árvore. O dono do balão paga quanto?"
+ },
+ "SEC_BOSQUE_NINHOS_P1": {
+  "quem": "Vó Pinha",
+  "texto": "O vento derrubou os ninhos dos passarinhos."
+ },
+ "SEC_BOSQUE_NINHOS_P2": {
+  "quem": "Vó Pinha",
+  "texto": "Recolhe quatro? Eu ponho de volta com a escada. Ou você põe."
+ },
+ "SEC_BOSQUE_NINHOS_R": {
+  "quem": "Hilda",
+  "texto": "Ninho é só uma cama de galho. Os passarinhos entendem de descanso."
+ },
+ "SEC_BOSQUE_NINHOS_L": {
+  "quem": "Vó Pinha",
+  "texto": "Recolha 4 ninhos que o vento derrubou das árvores."
+ },
+ "SEC_BOSQUE_NINHOS_E": {
+  "quem": "Vó Pinha",
+  "texto": "Os passarinhos agradecem. E eu também, que não subo mais em árvore."
+ },
+ "SEC_BOSQUE_NINHOS_D": {
+  "quem": "Vó Pinha",
+  "texto": "Valeu de novo, herói! Volte sempre que quiser."
+ },
+ "SEC_PICOS_CRISTAIS_R": {
+  "quem": "Celestina",
+  "texto": "Cristais que brilham. Diz que é pra pesquisa. É pra mim. Pesquisa minha."
+ },
+ "SEC_PICOS_LOBOS_NEVE_P1": {
+  "quem": "Pastora Nuvem",
+  "texto": "Lobos da neve desceram até o pasto alto."
+ },
+ "SEC_PICOS_LOBOS_NEVE_P2": {
+  "quem": "Pastora Nuvem",
+  "texto": "Minhas ovelhas estão escondidas em cima das outras ovelhas."
+ },
+ "SEC_PICOS_LOBOS_NEVE_R": {
+  "quem": "Hilda",
+  "texto": "Lobo de neve é só um cobertor que morde."
+ },
+ "SEC_PICOS_LOBOS_NEVE_L": {
+  "quem": "Pastora Nuvem",
+  "texto": "Afaste 3 lobos da neve do pasto alto."
+ },
+ "SEC_PICOS_LOBOS_NEVE_E": {
+  "quem": "Pastora Nuvem",
+  "texto": "As ovelhas desceram! Bem, só as que não fugiram de medo."
+ },
+ "SEC_PICOS_LOBOS_NEVE_D": {
+  "quem": "Pastora Nuvem",
+  "texto": "Valeu de novo, herói! Volte sempre que quiser."
+ },
+ "SEC_GELO_LENHA_P1": {
+  "quem": "Vovó Geada",
+  "texto": "A lenha acabou e o inverno não. Me ajuda, querido?"
+ },
+ "SEC_GELO_LENHA_P2": {
+  "quem": "Vovó Geada",
+  "texto": "Seis feixes de lenha seca. E não pisa no gelo fino."
+ },
+ "SEC_GELO_LENHA_R": {
+  "quem": "Hilda",
+  "texto": "Lenha, fogo, cobertor, soneca. A ordem natural das coisas."
+ },
+ "SEC_GELO_LENHA_L": {
+  "quem": "Vovó Geada",
+  "texto": "Junte 6 feixes de lenha seca pela floresta gelada."
+ },
+ "SEC_GELO_LENHA_E": {
+  "quem": "Vovó Geada",
+  "texto": "Agora sim! Lareira acesa e meia de lã. Que felicidade."
+ },
+ "SEC_GELO_LENHA_D": {
+  "quem": "Vovó Geada",
+  "texto": "Valeu de novo, herói! Volte sempre que quiser."
+ },
+ "SEC_GELO_LOBOS_GELO_R": {
+  "quem": "Celestina",
+  "texto": "Pele de lobo do gelo vale ouro. Brincadeira. Ou não."
+ },
+ "SEC_RUBRO_SALAMANDRAS_P1": {
+  "quem": "Ferreira Brasa",
+  "texto": "Salamandras invadiram as forjas e não deixam ninguém trabalhar."
+ },
+ "SEC_RUBRO_SALAMANDRAS_P2": {
+  "quem": "Ferreira Brasa",
+  "texto": "Quatro delas. Leva água. Muita água."
+ },
+ "SEC_RUBRO_SALAMANDRAS_R": {
+  "quem": "Hilda",
+  "texto": "Elas são quentinhas? Dá pra levar uma pra dormir?"
+ },
+ "SEC_RUBRO_SALAMANDRAS_L": {
+  "quem": "Ferreira Brasa",
+  "texto": "Expulse 4 salamandras que invadiram as forjas."
+ },
+ "SEC_RUBRO_SALAMANDRAS_E": {
+  "quem": "Ferreira Brasa",
+  "texto": "A forja é minha de novo! Elas gostavam do calor. Eu também."
+ },
+ "SEC_RUBRO_SALAMANDRAS_D": {
+  "quem": "Ferreira Brasa",
+  "texto": "Valeu de novo, herói! Volte sempre que quiser."
+ },
+ "SEC_RUBRO_CARVAO_R": {
+  "quem": "Celestina",
+  "texto": "Carvão sujo, preço limpo. Vamos negociar depois."
+ },
+ "SEC_RUBRO_DIABRETES_P1": {
+  "quem": "Dama Escarlate",
+  "texto": "Diabretes estão roubando as pimentas do meu jardim."
+ },
+ "SEC_RUBRO_DIABRETES_P2": {
+  "quem": "Dama Escarlate",
+  "texto": "Três deles. Eles riem enquanto fogem. Que falta de educação."
+ },
+ "SEC_RUBRO_DIABRETES_L": {
+  "quem": "Dama Escarlate",
+  "texto": "Derrote 3 diabretes que rondam a vila."
+ },
+ "SEC_RUBRO_DIABRETES_E": {
+  "quem": "Dama Escarlate",
+  "texto": "Meu jardim de pimentas está salvo. Elas eram pra ser picantes, não os diabretes."
+ },
+ "SEC_RUBRO_DIABRETES_D": {
+  "quem": "Dama Escarlate",
+  "texto": "Valeu de novo, herói! Volte sempre que quiser."
+ },
+ "SEC_CREPUSCULO_SOMBRAS_R": {
+  "quem": "Hilda",
+  "texto": "Sombras não dormem? Que vida triste."
+ },
+ "SEC_CREPUSCULO_MORTOS_R": {
+  "quem": "Celestina",
+  "texto": "Os mortos-vivos têm sindicato agora. Vão querer hora extra."
+ },
+ "SEC_CREPUSCULO_RELOGIO_P1": {
+  "quem": "Relojoeira Ocaso",
+  "texto": "Existe um relógio gigante nas colinas. Parou quando o Rei Demônio chegou."
+ },
+ "SEC_CREPUSCULO_RELOGIO_P2": {
+  "quem": "Relojoeira Ocaso",
+  "texto": "Vai lá ver se ele ainda marca a hora. Eu fico daqui, torcendo."
+ },
+ "SEC_CREPUSCULO_RELOGIO_L": {
+  "quem": "Relojoeira Ocaso",
+  "texto": "Ache o grande relógio parado nas colinas do Crepúsculo."
+ },
+ "SEC_CREPUSCULO_RELOGIO_E": {
+  "quem": "Relojoeira Ocaso",
+  "texto": "Ele marca cinco e meia desde sempre. Faz sentido. Aqui é sempre fim de tarde."
+ },
+ "SEC_CREPUSCULO_RELOGIO_D": {
+  "quem": "Relojoeira Ocaso",
+  "texto": "Valeu de novo, herói! Volte sempre que quiser."
+ }
+}

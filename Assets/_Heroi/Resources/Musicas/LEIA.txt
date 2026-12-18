@@ -1,0 +1,5 @@
+Faixas da trilha (ogg), carregadas pelo nome pelo Audio/Musica.cs:
+  pedraluz, brumavale, ferrovento, mares, solcaldo, bosque, picos, gelo, rubro, crepusculo
+  <reino>_noite (opcional; sem ela toca a do dia)
+  interior, luta, chefe, creditos
+Faixa que faltar: usa as duas do Inspector (calma e luta).

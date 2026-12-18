@@ -51,6 +51,66 @@ namespace Heroi
                 a.Enable();
         }
 
+        // ------------------------------------------------------------ dispositivo em uso (para as dicas na tela)
+
+        public enum Dispositivo { Teclado, Xbox, PlayStation }
+        public static Dispositivo Atual { get; private set; } = Dispositivo.Teclado;
+        public static event System.Action Mudou;
+
+        /// <summary>Chamado a cada quadro: o último aparelho que foi mexido decide as dicas (teclas ou botões).</summary>
+        public static void Atualizar()
+        {
+            var g = Gamepad.current;
+            if (g != null)
+            {
+                bool mexeu = g.leftStick.ReadValue().sqrMagnitude > 0.2f || g.rightStick.ReadValue().sqrMagnitude > 0.2f;
+                if (!mexeu) foreach (var c in g.allControls) if (c is UnityEngine.InputSystem.Controls.ButtonControl b && b.wasPressedThisFrame) { mexeu = true; break; }
+                if (mexeu)
+                {
+                    string n = (g.GetType().Name + " " + g.displayName + " " + g.layout).ToLowerInvariant();
+                    var novo = n.Contains("dualshock") || n.Contains("dualsense") || n.Contains("playstation") || n.Contains("ps4") || n.Contains("ps5") ? Dispositivo.PlayStation : Dispositivo.Xbox;
+                    MudarPara(novo);
+                    return;
+                }
+            }
+            var k = Keyboard.current; var m = Mouse.current;
+            if ((k != null && k.anyKey.wasPressedThisFrame) || (m != null && (m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame || m.delta.ReadValue().sqrMagnitude > 4f)))
+                MudarPara(Dispositivo.Teclado);
+        }
+
+        static void MudarPara(Dispositivo d)
+        {
+            if (d == Atual) return;
+            Atual = d;
+            Mudou?.Invoke();
+        }
+
+        /// <summary>Nome curto do botão de uma ação no aparelho em uso ("F", "Y", "△"...).</summary>
+        public static string Rotulo(string acao)
+        {
+            switch (Atual)
+            {
+                case Dispositivo.Xbox:
+                    return acao switch
+                    {
+                        "Interagir" => "Y", "HabilidadeE" => "RB", "Suprema" => "RT", "Pocao" => "↑", "Trocar" => "LB",
+                        "Esquivar" => "B", "Atacar" => "X", "Pular" => "A", "Mapa" => "View", "Pausar" => "Menu", "Travar" => "R3", _ => acao,
+                    };
+                case Dispositivo.PlayStation:
+                    return acao switch
+                    {
+                        "Interagir" => "△", "HabilidadeE" => "R1", "Suprema" => "R2", "Pocao" => "↑", "Trocar" => "L1",
+                        "Esquivar" => "○", "Atacar" => "□", "Pular" => "✕", "Mapa" => "Share", "Pausar" => "Options", "Travar" => "R3", _ => acao,
+                    };
+                default:
+                    return acao switch
+                    {
+                        "Interagir" => "F", "HabilidadeE" => "E", "Suprema" => "Q", "Pocao" => "R", "Trocar" => "Tab",
+                        "Esquivar" => "Botão direito", "Atacar" => "Clique", "Pular" => "Espaço", "Mapa" => "M", "Pausar" => "Esc", "Travar" => "Botão do meio", _ => acao,
+                    };
+            }
+        }
+
         static InputAction Botao(string nome, params string[] caminhos)
         {
             var a = new InputAction(nome, InputActionType.Button);

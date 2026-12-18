@@ -213,15 +213,7 @@ namespace Heroi
             Jogo.GanharMoedas(1);
             Hud.Atual?.Titulo("FIM", new Color(1f, 0.86f, 0.45f), 110, 4f);
             yield return Espera(4.5f);
-            Hud.Atual?.Quadro("Créditos",
-                "HERÓI POR SORTEIO",
-                "Direção, história e vozes: Everaldo Oenning e amigos",
-                "Programação, roteiro e montagem: Claude (Anthropic)",
-                "Motor: Unity 6 · Modelos 3D: Tripo AI e Quaternius (CC0)",
-                "Músicas: Jonathan Shaw · Sons: Kenney e OpenGameArt (CC0)",
-                "E o porco. O porco nunca foi pego.");
-            yield return Espera(8f);
-            Hud.Atual?.FecharQuadro();
+            if (Hud.Atual) yield return Hud.Atual.RolarCreditos();
             if (rei) Object.Destroy(rei.gameObject);
         }
     }

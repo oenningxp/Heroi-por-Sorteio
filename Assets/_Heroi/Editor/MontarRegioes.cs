@@ -317,6 +317,46 @@ namespace Heroi.Editor
         static Missao M(string id, string quem, string baseNpc, Secundaria.Tipo tipo, string alvo, int qtd, string titulo, string texto, string entrega, float ang, float dist, params string[] pedido)
             => new Missao { id = id, quem = quem, baseNpc = baseNpc, tipo = tipo, alvo = alvo, item = alvo, qtd = qtd, titulo = titulo, texto = texto, entrega = entrega, ang = ang, dist = dist, pedido = pedido };
 
+        static readonly Dictionary<string, (string quem, string texto)> REACOES = new()
+        {
+            ["paes"] = ("Dario", "Pão com perna. Eu já vi de tudo nesse emprego."),
+            ["gato"] = ("Hilda", "Um gato que dorme na taverna. Respeito."),
+            ["lanternas"] = ("Celestina", "Lanterna perdida é lanterna sem dono. Só comentando."),
+            ["espiritos"] = ("Dario", "Roubar meia do varal. Até os fantasmas daqui são burocratas."),
+            ["moinho"] = ("Hilda", "Meditar sentado perto de um moinho? Eles estão é cochilando. Conheço o estilo."),
+            ["catavento"] = ("Dario", "Cinco cata-ventos, uma moeda da sorte. Pela primeira vez, o pagamento combina comigo."),
+            ["copias"] = ("Celestina", "Se forem iguais ao mago, cada cópia deve uma consulta. Vou cobrar todas."),
+            ["morcegos_celeiro"] = ("Lira", "(faz mímica de morcego dançando, depois tapa os ouvidos)"),
+            ["caranguejos"] = ("Dario", "Pedágio em beliscões. Já paguei imposto pior."),
+            ["garrafas"] = ("Celestina", "Se alguma tiver um mapa do tesouro, a gente racha. Setenta, trinta. Pra mim."),
+            ["piratas"] = ("Hilda", "Pirata com medo de sal. Igual eu com medo de acordar cedo."),
+            ["conchas"] = ("Lira", "(encosta uma concha imaginária no ouvido e sorri)"),
+            ["cantaros"] = ("Celestina", "Água no deserto. Eu cobraria o triplo. Ela cobra nada. Amadora."),
+            ["mumias"] = ("Hilda", "Pôr alguém pra dormir? Finalmente uma missão na minha especialidade."),
+            ["escorpioes"] = ("Dario", "Desconto pequeno. Do tamanho da minha vontade."),
+            ["oasis"] = ("Lira", "(abana as mãos como quem diz: miragem, miragem!)"),
+            ["cogumelos"] = ("Lira", "(aponta para os cogumelos e faz cara de quem ouve eles falando)"),
+            ["lobos"] = ("Dario", "Lobos no bosque. Que surpresa. Próxima missão: peixes no rio."),
+            ["balao"] = ("Celestina", "Um balão preso na árvore. O dono do balão paga quanto?"),
+            ["ninhos"] = ("Hilda", "Ninho é só uma cama de galho. Os passarinhos entendem de descanso."),
+            ["golems_trilha"] = ("Dario", "Golems de novo. Eles não têm casa, não?"),
+            ["cristais"] = ("Celestina", "Cristais que brilham. Diz que é pra pesquisa. É pra mim. Pesquisa minha."),
+            ["lobos_neve"] = ("Hilda", "Lobo de neve é só um cobertor que morde."),
+            ["cume"] = ("Dario", "Subir o pico mais alto. Tem elevador? Não? Imaginei."),
+            ["bonecos"] = ("Lira", "(faz um boneco de neve imaginário e coloca um chapéu nele)"),
+            ["lenha"] = ("Hilda", "Lenha, fogo, cobertor, soneca. A ordem natural das coisas."),
+            ["lobos_gelo"] = ("Celestina", "Pele de lobo do gelo vale ouro. Brincadeira. Ou não."),
+            ["pesca"] = ("Dario", "Pescar no gelo. Finalmente uma missão sentado."),
+            ["salamandras"] = ("Hilda", "Elas são quentinhas? Dá pra levar uma pra dormir?"),
+            ["carvao"] = ("Celestina", "Carvão sujo, preço limpo. Vamos negociar depois."),
+            ["diabretes"] = ("Dario", "Diabretes pregando peça. Eu sou o herói por sorteio. A peça já foi pregada em mim."),
+            ["morcegos_brasa"] = ("Lira", "(faz mímica de morcego pegando fogo e corre em círculos)"),
+            ["sombras"] = ("Hilda", "Sombras não dormem? Que vida triste."),
+            ["vagalumes"] = ("Lira", "(junta as mãos como quem segura uma luzinha, encantada)"),
+            ["mortos"] = ("Celestina", "Os mortos-vivos têm sindicato agora. Vão querer hora extra."),
+            ["relogio"] = ("Dario", "Um relógio parado no fim da tarde. Pelo menos aqui nunca é segunda de manhã."),
+        };
+
         const Secundaria.Tipo CACA = Secundaria.Tipo.Caca, COLETA = Secundaria.Tipo.Coleta, VISITA = Secundaria.Tipo.Visita;
 
         static readonly Reino[] REINOS =
@@ -553,10 +593,14 @@ namespace Heroi.Editor
                 s.area = AreaLivre(r.centro, ms.ang, ms.dist, d.id == "pedraluz" ? ms.id : null);
                 s.raioArea = ms.tipo == VISITA ? 2f : 16f;
                 s.corItem = ms.tipo == VISITA ? new Color(1f, 0.7f, 0.9f) : new Color(1f, 0.86f, 0.4f);
-                s.pedido = ms.pedido.Select(t => new Fala(ms.quem, t)).ToList();
-                s.lembrete = new List<Fala> { new(ms.quem, ms.texto) };
-                s.entrega = new List<Fala> { new(ms.quem, ms.entrega) };
-                s.depois = new List<Fala> { new(ms.quem, "Obrigado de novo, herói! Volte sempre que quiser.") };
+                // IDs das falas para as vozes: SEC_<reino>_<missão>_<P1,P2,R,L,E,D>
+                string vid = ("SEC_" + d.id + "_" + ms.id + "_").ToUpperInvariant();
+                int np = 0;
+                s.pedido = ms.pedido.Select(t => new Fala(ms.quem, t, vid + "P" + (++np))).ToList();
+                if (REACOES.TryGetValue(ms.id, out var re)) s.pedido.Add(new Fala(re.quem, re.texto, re.quem == "Lira" ? "" : vid + "R"));
+                s.lembrete = new List<Fala> { new(ms.quem, ms.texto, vid + "L") };
+                s.entrega = new List<Fala> { new(ms.quem, ms.entrega, vid + "E") };
+                s.depois = new List<Fala> { new(ms.quem, "Valeu de novo, herói! Volte sempre que quiser.", vid + "D") };
                 k++;
             }
         }

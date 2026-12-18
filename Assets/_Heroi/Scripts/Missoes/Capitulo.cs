@@ -434,6 +434,64 @@ namespace Heroi
             return m;
         }
 
+        // ------------------------------------------------------------ textura de pedra para muralhas de caixa
+
+        static Texture2D _tijolos;
+
+        /// <summary>Tijolos de pedra (feitos em código, 256 px, 4 fileiras desencontradas), cor branca: o tom vem do material.</summary>
+        static Texture2D Tijolos()
+        {
+            if (_tijolos) return _tijolos;
+            const int T = 256, FIL = 4, COL = 2;
+            var tex = new Texture2D(T, T, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear, name = "Tijolos" };
+            var px = new Color32[T * T];
+            var rng = new System.Random(5);
+            var tons = new float[FIL * (COL + 1)];
+            for (int i = 0; i < tons.Length; i++) tons[i] = 0.82f + (float)rng.NextDouble() * 0.18f;
+            float alt = T / (float)FIL, larg = T / (float)COL;
+            for (int y = 0; y < T; y++)
+            {
+                int fil = (int)(y / alt);
+                float fy = y - fil * alt;
+                float desl = (fil % 2) * larg * 0.5f;
+                for (int x = 0; x < T; x++)
+                {
+                    float xx = (x + desl) % T;
+                    int col = (int)(xx / larg);
+                    float fx = xx - col * larg;
+                    float borda = Mathf.Min(Mathf.Min(fx, larg - fx), Mathf.Min(fy, alt - fy));
+                    float v;
+                    if (borda < 3f) v = 0.55f;                                       // argamassa
+                    else
+                    {
+                        v = tons[fil * (COL + 1) + col];
+                        v *= 0.94f + 0.06f * Mathf.PerlinNoise(x * 0.09f, y * 0.09f);  // granulado
+                        if (borda < 6f) v *= 0.9f;                                   // canto chanfrado
+                    }
+                    byte b = (byte)(Mathf.Clamp01(v) * 255);
+                    px[y * T + x] = new Color32(b, b, b, 255);
+                }
+            }
+            tex.SetPixels32(px); tex.Apply(true, true);
+            _tijolos = tex;
+            return tex;
+        }
+
+        /// <summary>Troca o material da caixa por pedra com tijolos, na escala do mundo (cerca de 1,6 m por fileira).</summary>
+        protected static void Pedrificar(GameObject caixa, Color cor)
+        {
+            if (!caixa) return;
+            var sh = Shader.Find("Heroi/Toon") ?? Shader.Find("Universal Render Pipeline/Lit");
+            var m = new Material(sh);
+            cor.a = 1f;
+            m.SetColor("_BaseColor", cor);
+            m.SetTexture("_BaseMap", Tijolos());
+            var s = caixa.transform.lossyScale;
+            float comprido = Mathf.Max(s.x, s.z);
+            m.SetTextureScale("_BaseMap", new Vector2(Mathf.Max(1f, comprido / 6.4f), Mathf.Max(1f, s.y / 6.4f)));
+            caixa.GetComponent<Renderer>().sharedMaterial = m;
+        }
+
         protected GameObject Peca(PrimitiveType tipo, Transform pai, Vector3 local, Vector3 escala, Color cor, bool colisor = false)
         {
             var go = GameObject.CreatePrimitive(tipo);

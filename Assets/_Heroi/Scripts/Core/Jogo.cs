@@ -33,9 +33,11 @@ namespace Heroi
 
         void Update()
         {
+            Controles.Atualizar();
             Combate.Atualizar();
             _tCombate += Time.unscaledDeltaTime;
             Musica.Atual?.DefinirLuta(_tCombate < 6f && Combate.Alvos.Count > 0);
+            if (Hud.NaTelaInicial) return;   // a tela inicial cuida dos botões
 
             if (Controles.Pausar.WasPressedThisFrame() && !EmDialogo)
             {

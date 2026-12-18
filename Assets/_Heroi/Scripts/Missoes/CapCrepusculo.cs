@@ -29,7 +29,7 @@ namespace Heroi
             // muralha com portão
             foreach (float lado in new[] { -1f, 1f })
             {
-                Caixa(new Vector3(40, 10, 3), MURALHA + V(24f * lado, 5, 0), pedra);
+                Pedrificar(Caixa(new Vector3(40, 10, 3), MURALHA + V(24f * lado, 5, 0), pedra), pedra * 1.45f);
                 var torre = Cilindro(3.1f, 14f, MURALHA + V(5.5f * lado, 7, 0), pedraEscura);
                 Modelo("TorreCastelo", Chao(MURALHA + V(5.5f * lado, 0, 0)), 0f, torre);
             }
@@ -41,8 +41,8 @@ namespace Heroi
                 if (portas) _portao.Add(portas);
             }
             // pátio e paredes laterais
-            foreach (float lado in new[] { -1f, 1f }) Caixa(new Vector3(3, 10, 90), V(44f * lado, 5, -20), pedra);
-            Caixa(new Vector3(90, 10, 3), V(0, 5, -78), pedra);
+            foreach (float lado in new[] { -1f, 1f }) Pedrificar(Caixa(new Vector3(3, 10, 90), V(44f * lado, 5, -20), pedra), pedra * 1.45f);
+            Pedrificar(Caixa(new Vector3(90, 10, 3), V(0, 5, -78), pedra), pedra * 1.45f);
             var piso = Caixa(new Vector3(85, 0.2f, 100), V(0, 0.05f, -28), new Color(0.32f, 0.3f, 0.36f));
             // sala do trono: plataforma, trono e a almofada
             Caixa(new Vector3(30, 0.6f, 22), TRONO + V(0, 0.3f, 0), new Color(0.25f, 0.18f, 0.3f));

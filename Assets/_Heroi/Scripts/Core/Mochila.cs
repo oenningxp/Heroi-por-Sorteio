@@ -42,6 +42,16 @@ namespace Heroi
         static readonly Dictionary<string, int> _q = new();
         public static event System.Action Mudou;
 
+        /// <summary>Desenho do item na mochila.</summary>
+        public static global::Heroi.Icone.Tipo Desenho(string id) => id switch
+        {
+            "erva_cura" => global::Heroi.Icone.Tipo.Folha, "flor_sol" => global::Heroi.Icone.Tipo.Flor, "cogumelo_lunar" => global::Heroi.Icone.Tipo.Cogumelo,
+            "cacto_gota" => global::Heroi.Icone.Tipo.Cacto, "lirio_gelo" => global::Heroi.Icone.Tipo.Sino, "brasa_flor" => global::Heroi.Icone.Tipo.Chama,
+            "alga_perolada" => global::Heroi.Icone.Tipo.Alga, "musgo_alto" => global::Heroi.Icone.Tipo.Musgo, "flor_crepusculo" => global::Heroi.Icone.Tipo.Sino,
+            "fragmento_estelar" => global::Heroi.Icone.Tipo.Fragmento, "cristal_estelar" => global::Heroi.Icone.Tipo.Cristal, "pedra_ascensao" => global::Heroi.Icone.Tipo.PedraRara,
+            _ => global::Heroi.Icone.Tipo.Frasco,
+        };
+
         public static Item Info(string id) { foreach (var i in CATALOGO) if (i.id == id) return i; return null; }
         public static string Nome(string id) => Info(id)?.nome ?? id;
         public static int Qtd(string id) => _q.TryGetValue(id, out int n) ? n : 0;
