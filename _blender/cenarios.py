@@ -187,11 +187,35 @@ def navio(nome, casco_cor, faixa_cor, vela_cor, vela_faixa, bandeira_cor):
 
 # ------------------------------------------------------------------ escora de mina
 
+def rocha_facetada(nome, raio, mat, semente, achatar=0.8):
+    """Rocha estilizada com faces retas (não bolha): icosfera baixa, vértices puxados ao acaso e cortes planos."""
+    rnd = random.Random(semente)
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=1, radius=raio)
+    esc = Vector((rnd.uniform(0.85, 1.3), rnd.uniform(0.8, 1.2), achatar * rnd.uniform(0.8, 1.1)))
+    for v in bm.verts:
+        v.co = Vector((v.co.x * esc.x, v.co.y * esc.y, v.co.z * esc.z)) * rnd.uniform(0.82, 1.12)
+    # dois cortes planos dão a cara de pedra lascada
+    for _ in range(2):
+        n = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-0.4, 1))).normalized()
+        d = raio * rnd.uniform(0.45, 0.7)
+        for v in bm.verts:
+            k = v.co.dot(n) - d
+            if k > 0: v.co -= n * k
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=raio * 0.05)
+    tv = []
+    zmin = min(v.co.z for v in bm.verts); zmax = max(v.co.z for v in bm.verts)
+    for v in bm.verts: tv.append((v.co.z - zmin) / max(0.001, zmax - zmin))
+    ob = H._objeto(nome, bm, mat, tv)
+    for p in ob.data.polygons: p.use_smooth = False
+    return ob
+
+
 def escora():
     H.limpar()
     obs = []
     tronco = H.material("Escora_Tronco", [(0, "#4b321f"), (0.5, "#6e4a2c"), (1, "#8e6540")], 0.2, escala=8)
-    rocha = H.material("Escora_Rocha", [(0, "#3c3836"), (0.6, "#615a54"), (1, "#8a827a")], 0.35, escala=5)
+    rocha = H.material("Escora_Rocha", [(0, "#4a4440"), (0.55, "#6f6760"), (1, "#a39a90")], 0.25, escala=4)
     luz = H.material("Escora_Luz", [(0, "#ffb347"), (1, "#fff2b0")], 0.05)
     ferro = H.material("Escora_Ferro", [(0, "#2b2b30"), (1, "#5a5a62")], 0.1)
     for x in (-3.0, 3.0):
@@ -204,8 +228,8 @@ def escora():
         lado = -1 if i % 2 else 1
         z = rnd.uniform(0, 5.6) if i < 20 else rnd.uniform(4.8, 6.0)
         x = lado * rnd.uniform(3.6, 4.6) if i < 20 else rnd.uniform(-3.5, 3.5)
-        b = H.bola("rocha", rnd.uniform(0.6, 1.1), rocha, sub=2, achatar=rnd.uniform(0.6, 0.9), irregular=0.15, semente=i)
-        H.por(b, loc=(x, rnd.uniform(-1.3, 1.3), z)); obs.append(b)
+        b = rocha_facetada("rocha", rnd.uniform(0.7, 1.2), rocha, semente=i, achatar=rnd.uniform(0.6, 0.9))
+        H.por(b, loc=(x, rnd.uniform(-1.3, 1.3), z), rot=(0, 0, rnd.uniform(0, 360))); obs.append(b)
     # lanterna pendurada
     obs.append(H.tubo("corrente", [(1.4, -0.3, 4.2), (1.4, -0.3, 3.5)], [0.03, 0.03], ferro, lados=5))
     lt = H.bola("lanterna", 0.22, luz, sub=2); H.por(lt, loc=(1.4, -0.3, 3.3)); obs.append(lt)

@@ -25,21 +25,7 @@ namespace Heroi
         IEnumerator Start()
         {
             yield return null;                    // espera o resto do mundo montar
-            var r = Terreno.RegiaoPorId("pedraluz");
-            var rng = new System.Random(77);
-            Vector3? p = null;
-            for (int t = 0; t < 400 && p == null; t++)
-            {
-                float a = (float)rng.NextDouble() * Mathf.PI * 2f, d = r.raio + 30f + (float)rng.NextDouble() * 60f;
-                float x = r.centro.x + Mathf.Cos(a) * d, z = r.centro.z + Mathf.Sin(a) * d;
-                if (!Desafios.Livre(x, z, RAIO + 4f)) continue;
-                bool perto = false;
-                foreach (var b in Bau.Todos) if (b && new Vector2(b.transform.position.x - x, b.transform.position.z - z).magnitude < RAIO + 25f) { perto = true; break; }
-                if (perto) continue;
-                p = new Vector3(x, Terreno.Altura(x, z), z);
-            }
-            if (p == null) { Debug.LogWarning("[Heroi] Arena sem lugar livre"); yield break; }
-            _centro = p.Value;
+            _centro = new Vector3(Terreno.ARENA.x, Terreno.Altura(Terreno.ARENA.x, Terreno.ARENA.z), Terreno.ARENA.z);
             // monstros de todos os ninhos
             var lista = new List<GameObject>();
             foreach (var n in FindObjectsByType<Ninho>(FindObjectsSortMode.None))
@@ -49,38 +35,101 @@ namespace Heroi
             _pronta = true;
         }
 
+        /// <summary>Altura mínima e máxima do chão dentro do círculo.</summary>
+        static void Faixa(float x, float z, out float mn, out float mx)
+        {
+            mn = float.MaxValue; mx = float.MinValue;
+            for (int i = 0; i < 24; i++)
+                for (int k = 0; k <= 3; k++)
+                {
+                    float a = i * Mathf.PI / 12f, rr = (RAIO + 2f) * k / 3f;
+                    float h = Terreno.Altura(x + Mathf.Cos(a) * rr, z + Mathf.Sin(a) * rr);
+                    if (h < mn) mn = h; if (h > mx) mx = h;
+                }
+        }
+
+        float _topo;
+
         void Montar()
         {
             var raiz = new GameObject("Arena de Pedraluz").transform;
             raiz.position = _centro;
             var pedra = Resources.Load<Material>("Mats/Pedra");
-            // anel de colunas baixas e um piso de pedra
-            for (int i = 0; i < 16; i++)
+            Faixa(_centro.x, _centro.z, out float mn, out float mx);
+            _topo = mx + 0.3f;                        // palco de pedra
+            float fundo = mn - 1f;
+            var sh = Shader.Find("Heroi/Toon") ?? Shader.Find("Universal Render Pipeline/Lit");
+            var mPiso = new Material(sh);
+            mPiso.SetColor("_BaseColor", new Color(0.74f, 0.73f, 0.72f));
+            mPiso.SetTexture("_BaseMap", Capitulo.Tijolos());
+            mPiso.SetTextureScale("_BaseMap", new Vector2(14f, 14f));
+            var mBorda = new Material(mPiso); mBorda.SetColor("_BaseColor", new Color(0.6f, 0.59f, 0.6f)); mBorda.SetTextureScale("_BaseMap", new Vector2(22f, 1f));
+            // palco: cilindro largo (a parte de baixo fica enterrada)
+            var piso = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            piso.name = "Palco"; piso.transform.SetParent(raiz, true);
+            float alt = _topo - fundo;
+            piso.transform.position = new Vector3(_centro.x, fundo + alt * 0.5f, _centro.z);
+            piso.transform.localScale = new Vector3(RAIO * 2f + 2f, alt * 0.5f, RAIO * 2f + 2f);
+            piso.GetComponent<Renderer>().sharedMaterial = mPiso;
+            Destroy(piso.GetComponent<Collider>());
+            var col = piso.AddComponent<MeshCollider>(); col.convex = false;
+            // mureta baixa
+            var anel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            anel.name = "Mureta"; anel.transform.SetParent(raiz, true);
+            anel.transform.position = new Vector3(_centro.x, fundo + (alt + 0.2f) * 0.5f, _centro.z);
+            anel.transform.localScale = new Vector3(RAIO * 2f + 3.2f, (alt + 0.2f) * 0.5f, RAIO * 2f + 3.2f);
+            anel.GetComponent<Renderer>().sharedMaterial = mBorda;
+            Destroy(anel.GetComponent<Collider>());
+            // degraus nos quatro lados
+            for (int i = 0; i < 4; i++)
             {
-                float a = i * Mathf.PI * 2f / 16f;
-                var c = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                c.name = "Coluna"; c.transform.SetParent(raiz, false);
-                float x = _centro.x + Mathf.Cos(a) * (RAIO + 1.5f), z = _centro.z + Mathf.Sin(a) * (RAIO + 1.5f);
-                float alt = i % 4 == 0 ? 2.6f : 1.2f;
-                c.transform.position = new Vector3(x, Terreno.Altura(x, z) + alt * 0.5f, z);
-                c.transform.localScale = new Vector3(0.9f, alt * 0.5f, 0.9f);
-                if (pedra) c.GetComponent<Renderer>().sharedMaterial = pedra;
-                if (i % 4 == 0)
+                var dir = Quaternion.Euler(0, 45f + i * 90f, 0) * Vector3.forward;
+                for (int k = 0; k < 3; k++)
                 {
-                    var luz = new GameObject("Tocha").AddComponent<Light>();
-                    luz.transform.position = c.transform.position + Vector3.up * (alt * 0.5f + 0.4f);
-                    luz.transform.SetParent(raiz, true);
-                    luz.type = LightType.Point; luz.range = 9f; luz.intensity = 2.2f; luz.color = new Color(1f, 0.65f, 0.3f);
+                    var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    g.name = "Degrau"; g.transform.SetParent(raiz, true);
+                    Vector3 pp = _centro + dir * (RAIO + 2.2f + k * 0.7f);
+                    float chao = Terreno.Altura(pp.x, pp.z);
+                    float h = Mathf.Max(0.15f, _topo - chao - (k + 1) * (_topo - chao) / 4f + 0.1f);
+                    g.transform.position = new Vector3(pp.x, chao + h * 0.5f - 0.3f, pp.z);
+                    g.transform.localScale = new Vector3(3.2f, h + 0.6f, 0.8f);
+                    g.transform.rotation = Quaternion.LookRotation(dir);
+                    g.GetComponent<Renderer>().sharedMaterial = mBorda;
                 }
             }
-            var piso = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            piso.name = "Piso"; piso.transform.SetParent(raiz, false);
-            piso.transform.position = _centro + Vector3.up * 0.02f; piso.transform.localScale = new Vector3(RAIO * 2f, 0.05f, RAIO * 2f);
-            Destroy(piso.GetComponent<Collider>());
-            if (pedra) piso.GetComponent<Renderer>().sharedMaterial = pedra;
+            // colunas antigas com braseiro
+            var coluna = Resources.Load<GameObject>("Cenarios/ColunaAntiga");
+            for (int i = 0; i < 8; i++)
+            {
+                float a = (i + 0.5f) * Mathf.PI * 2f / 8f;
+                var pc = new Vector3(_centro.x + Mathf.Cos(a) * (RAIO + 0.2f), _topo, _centro.z + Mathf.Sin(a) * (RAIO + 0.2f));
+                GameObject c;
+                if (coluna) { c = Instantiate(coluna, pc, Quaternion.Euler(0, i * 45f, 0), raiz); c.transform.localScale = Vector3.one * 0.6f; }
+                else
+                {
+                    c = GameObject.CreatePrimitive(PrimitiveType.Cylinder); c.transform.SetParent(raiz, true);
+                    c.transform.position = pc + Vector3.up * 1.8f; c.transform.localScale = new Vector3(0.8f, 1.8f, 0.8f);
+                    if (pedra) c.GetComponent<Renderer>().sharedMaterial = pedra;
+                }
+                c.name = "Coluna";
+                if (i % 2 == 0)
+                {
+                    var luz = new GameObject("Braseiro").AddComponent<Light>();
+                    luz.transform.SetParent(raiz, true);
+                    luz.transform.position = pc + Vector3.up * 4.2f;
+                    luz.type = LightType.Point; luz.range = 12f; luz.intensity = 2.4f; luz.color = new Color(1f, 0.65f, 0.3f);
+                    var fogo = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    fogo.name = "Chama"; fogo.transform.SetParent(raiz, true);
+                    fogo.transform.position = pc + Vector3.up * 4.0f; fogo.transform.localScale = Vector3.one * 0.5f;
+                    Destroy(fogo.GetComponent<Collider>());
+                    fogo.GetComponent<Renderer>().sharedMaterial = Efeitos.MaterialBrilho(new Color(1f, 0.55f, 0.2f));
+                }
+            }
+            NomeArena(raiz);
 
             // o mestre da arena
-            Vector3 pm = _centro + (Terreno.PRACA - _centro).normalized * (RAIO + 4f);
+            Vector3 dirPraca = Terreno.PRACA - _centro; dirPraca.y = 0; dirPraca.Normalize();
+            Vector3 pm = _centro + Quaternion.Euler(0, 20f, 0) * dirPraca * (RAIO + 5f);
             pm.y = Terreno.Altura(pm.x, pm.z);
             var go = Povo.Avulso(pm, Quaternion.LookRotation(_centro - pm).eulerAngles.y, 4242, "Idle_Loop", raiz);
             if (!go) return;
@@ -90,6 +139,21 @@ namespace Heroi
             conv.nome = "Mestre Rodízio"; conv.acao = "Arena"; conv.raio = 3f; conv.girar = true;
             conv.anim = go.GetComponentInChildren<Animator>();
             conv.acaoCustom = Conversar;
+        }
+
+        void NomeArena(Transform raiz)
+        {
+            // placa simples de madeira ao lado do mestre
+            var mad = Resources.Load<Material>("Mats/Madeira");
+            Vector3 dir = Terreno.PRACA - _centro; dir.y = 0; dir.Normalize();
+            Vector3 p = _centro + Quaternion.Euler(0, -20f, 0) * dir * (RAIO + 5f);
+            p.y = Terreno.Altura(p.x, p.z);
+            var poste = GameObject.CreatePrimitive(PrimitiveType.Cube); poste.transform.SetParent(raiz, true);
+            poste.transform.position = p + Vector3.up * 1f; poste.transform.localScale = new Vector3(0.2f, 2f, 0.2f);
+            var placa = GameObject.CreatePrimitive(PrimitiveType.Cube); placa.transform.SetParent(raiz, true);
+            placa.transform.position = p + Vector3.up * 1.9f; placa.transform.localScale = new Vector3(1.8f, 0.7f, 0.12f);
+            placa.transform.rotation = Quaternion.LookRotation(-dir);
+            if (mad) { poste.GetComponent<Renderer>().sharedMaterial = mad; placa.GetComponent<Renderer>().sharedMaterial = mad; }
         }
 
         int Recorde { get { for (int i = ONDAS; i > 0; i--) if (Progresso.Flags.Contains("arena_" + i)) return i; return 0; } }
@@ -129,7 +193,7 @@ namespace Heroi
                     float a = k * Mathf.PI * 2f / qtd + Random.Range(-0.2f, 0.2f);
                     float x = _centro.x + Mathf.Cos(a) * (RAIO - 3f), z = _centro.z + Mathf.Sin(a) * (RAIO - 3f);
                     var pf = _tipos[Random.Range(0, _tipos.Length)];
-                    var go = Instantiate(pf, new Vector3(x, Terreno.Altura(x, z) + 0.4f, z), Quaternion.LookRotation(_centro - new Vector3(x, _centro.y, z)));
+                    var go = Instantiate(pf, new Vector3(x, _topo + 0.3f, z), Quaternion.LookRotation(_centro - new Vector3(x, _centro.y, z)));
                     go.SetActive(true); go.name = "Arena_" + pf.name;
                     var e = go.GetComponent<Inimigo>();
                     if (!e) { Destroy(go); continue; }

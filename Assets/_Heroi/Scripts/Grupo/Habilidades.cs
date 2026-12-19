@@ -293,6 +293,35 @@ namespace Heroi
             else { var c = corpo.GetComponent<Companheira>(); if (c) c.OlharPara(p); }
         }
 
+        /// <summary>Arco feito de luz na mão esquerda durante o tiro do Arqueiro (o Dario não carrega um arco de verdade).</summary>
+        static void ArcoDeLuz(Animator a, float dur)
+        {
+            if (!a || !a.isHuman) return;
+            var mao = a.GetBoneTransform(HumanBodyBones.LeftHand);
+            if (!mao) return;
+            var arco = new GameObject("ArcoDeLuz");
+            arco.transform.SetParent(mao, false);
+            arco.transform.localPosition = Vector3.zero;
+            var lr = arco.AddComponent<LineRenderer>();
+            lr.useWorldSpace = false; lr.positionCount = 13; lr.widthMultiplier = 0.035f;
+            // x = para onde mira (o meio do arco fica na mão, as pontas voltam para o arqueiro), y = para cima
+            float Xp(float ang) => Mathf.Cos(ang) * 0.32f - 0.32f;
+            for (int i = 0; i <= 10; i++)
+            {
+                float t = i / 10f, ang = Mathf.Lerp(-1.1f, 1.1f, t);
+                lr.SetPosition(i, new Vector3(Xp(ang), Mathf.Sin(ang) * 0.55f, 0f));
+            }
+            lr.SetPosition(11, new Vector3(Xp(1.1f), -Mathf.Sin(1.1f) * 0.55f, 0f));   // corda
+            lr.SetPosition(12, new Vector3(Xp(1.1f), Mathf.Sin(1.1f) * 0.55f, 0f));
+            lr.sharedMaterial = Efeitos.MaterialBrilho(new Color(1f, 0.88f, 0.5f));
+            arco.transform.SetParent(null, true);
+            var mira = arco.AddComponent<ArcoMira>();
+            mira.mao = mao;
+            mira.peito = a.GetBoneTransform(HumanBodyBones.UpperChest);
+            if (!mira.peito) mira.peito = a.GetBoneTransform(HumanBodyBones.Chest);
+            Object.Destroy(arco, dur);
+        }
+
         static Vector3 MiraFrente(Transform corpo, bool jogador, float raio)
         {
             IAlvo a = jogador ? Dario.Atual.AlvoHabilidade(raio) : null;
@@ -343,7 +372,8 @@ namespace Heroi
                         {
                             Vector3 alvo = MiraFrente(corpo, jogador, 18f);
                             Olhar(corpo, alvo, jogador);
-                            if (jogador) d.UsarHabilidade("OverhandThrow", 0.55f, 1.3f); else AnimIA(corpo, "Sword_Regular_A", 1.2f, 0.7f);
+                            if (jogador) { d.UsarHabilidade(d.anim && d.anim.HasState(0, Animator.StringToHash("Bow_Shoot")) ? "Bow_Shoot" : "OverhandThrow", 0.6f, 1.6f); ArcoDeLuz(d.anim, 0.6f); }
+                            else AnimIA(corpo, "Sword_Regular_A", 1.2f, 0.7f);
                             Som.Tocar("golpe", 0.8f);
                             yield return new WaitForSeconds(0.25f);
                             Vector3 o = corpo.position + Vector3.up * 1.2f;

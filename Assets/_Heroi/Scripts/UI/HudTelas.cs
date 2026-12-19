@@ -26,7 +26,7 @@ namespace Heroi
             NaTelaInicial = true;
             Jogo.Pausado = true;
             Time.timeScale = 0f;
-            Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+            UnityEngine.Cursor.lockState = CursorLockMode.None; UnityEngine.Cursor.visible = true;
 
             _telaIni = new VisualElement();
             _telaIni.style.position = Position.Absolute; _telaIni.style.left = 0; _telaIni.style.right = 0; _telaIni.style.top = 0; _telaIni.style.bottom = 0;
@@ -207,7 +207,7 @@ namespace Heroi
             _telaIni.RemoveFromHierarchy(); _telaIni = null;
             NaTelaInicial = false;
             Jogo.Pausado = false; Time.timeScale = 1f;
-            Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
+            UnityEngine.Cursor.lockState = CursorLockMode.Locked; UnityEngine.Cursor.visible = false;
             depois?.Invoke();
         }
 
@@ -251,7 +251,7 @@ namespace Heroi
             Musica.Atual?.Fixar("creditos");
             _creditos = new VisualElement();
             _creditos.style.position = Position.Absolute; _creditos.style.left = 0; _creditos.style.right = 0; _creditos.style.top = 0; _creditos.style.bottom = 0;
-            _creditos.style.backgroundColor = new Color(0.03f, 0.03f, 0.07f, 0.94f);
+            _creditos.style.backgroundColor = new Color(0.03f, 0.03f, 0.07f, 1f);
             _creditos.style.overflow = Overflow.Hidden; _creditos.style.opacity = 0f;
             _creditosRolo = TextoCreditos(true);
             _creditosRolo.style.position = Position.Absolute; _creditosRolo.style.left = 0; _creditosRolo.style.right = 0;

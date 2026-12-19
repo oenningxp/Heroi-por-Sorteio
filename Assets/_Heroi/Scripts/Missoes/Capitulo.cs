@@ -439,7 +439,7 @@ namespace Heroi
         static Texture2D _tijolos;
 
         /// <summary>Tijolos de pedra (feitos em código, 256 px, 4 fileiras desencontradas), cor branca: o tom vem do material.</summary>
-        static Texture2D Tijolos()
+        public static Texture2D Tijolos()
         {
             if (_tijolos) return _tijolos;
             const int T = 256, FIL = 4, COL = 2;

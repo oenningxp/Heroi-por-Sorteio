@@ -128,7 +128,7 @@ namespace Heroi
             var e = go.GetComponent<Inimigo>();
             if (!e) { Destroy(go); return; }
             e.nomeExibido = f.nome;
-            e.vidaMax *= 5f; e.xp *= 4;
+            e.vidaMax *= 10f; e.xp *= 4;
             e.Fortalecer(f.nivel);            // também enche a vida com o máximo novo
             e.raioVisao = Mathf.Max(e.raioVisao, 24f); e.alturaMira *= 2.4f;
             e.Morreu += _ => Vencida(f);

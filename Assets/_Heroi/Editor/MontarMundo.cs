@@ -614,10 +614,24 @@ namespace Heroi.Editor
                 { var col = Primitiva(PrimitiveType.Cylinder, raiz, t + new Vector3(x, 3.5f, z), new Vector3(1.2f, 3.5f, 1.2f), coluna); col.AddComponent<CapsuleCollider>(); }
             var ouro = NovoToon("Ouro", new Color(0.95f, 0.75f, 0.3f), null);
             var plat = Primitiva(PrimitiveType.Cube, raiz, t + new Vector3(0, 0.3f, -11.5f), new Vector3(8f, 0.6f, 4f), coluna); plat.AddComponent<BoxCollider>();
-            Primitiva(PrimitiveType.Cube, raiz, t + new Vector3(0, 2.1f, -13.2f), new Vector3(2.4f, 3f, 0.6f), ouro);
-            Primitiva(PrimitiveType.Cube, raiz, t + new Vector3(0, 0.85f, -12.5f), new Vector3(1.8f, 0.5f, 1.2f), tapete);
+            // trono do Blender (o mesmo modelo do capítulo 10, menor); sem ele, a caixa dourada de antes
+            var tronoPf = AssetDatabase.LoadAssetAtPath<GameObject>(RAIZ + "/Resources/Cenarios/Trono.prefab");
+            float assento = 1.1f;
+            if (tronoPf)
+            {
+                var tr = (GameObject)PrefabUtility.InstantiatePrefab(tronoPf, raiz);
+                tr.name = "Trono"; tr.transform.position = t + new Vector3(0, 0.6f, -12.4f); tr.transform.localScale = Vector3.one * 0.6f;
+                assento = 0.6f + 1.275f * 0.6f;
+            }
+            else
+            {
+                Primitiva(PrimitiveType.Cube, raiz, t + new Vector3(0, 2.1f, -13.2f), new Vector3(2.4f, 3f, 0.6f), ouro);
+                Primitiva(PrimitiveType.Cube, raiz, t + new Vector3(0, 0.85f, -12.5f), new Vector3(1.8f, 0.5f, 1.2f), tapete);
+            }
             Kit("Props", "Chandelier", raiz, t + new Vector3(0, 6.2f, -2f), 0f, 1.3f, "prop");
-            res.rei = MoradorEm("rei", t + new Vector3(0, 0.6f, -12.2f), 0f, "Idle_Loop", "Rei Aldemar III", raiz);
+            // o Rei sentado no trono (almofada a 1,1 m; a pose sentada tem o quadril ~0,45 m acima dos pés)
+            res.rei = MoradorEm("rei", t + new Vector3(0, assento - 0.48f, -12.0f), 0f, "Sitting_Idle_Loop", "Rei Aldemar III", raiz);
+            res.rei.girar = false;
             string[] figurantes = { "npc_h1", "npc_h2", "npc_m1" };
             int k = 0;
             foreach (float x in new[] { -5f, -3.6f, -2.2f, 2.2f, 3.6f, 5f })

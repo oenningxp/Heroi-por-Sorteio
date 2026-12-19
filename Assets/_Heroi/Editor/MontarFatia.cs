@@ -783,7 +783,7 @@ namespace Heroi.Editor
             foreach (var n in new[] { "Sword_Light_A", "Sword_Light_A_Rec", "Sword_Light_B", "Sword_Light_B_Rec", "Sword_Light_C", "Sword_Light_C_Rec",
                                       "Sword_Heavy_A", "Sword_Heavy_A_Rec", "Sword_Dash", "Roll", "Hit_Chest", "Hit_Knockback", "Death01",
                                       // habilidades do grupo jogável (Tab): magias, travesseirada, arremesso
-                                      "Spell_Simple_Shoot", "Spell_Double_Idle_Loop", "Spell_Double_Shoot_Loop", "Melee_Hook", "OverhandThrow" })
+                                      "Spell_Simple_Shoot", "Spell_Double_Idle_Loop", "Spell_Double_Shoot_Loop", "Melee_Hook", "OverhandThrow", "Bow_Shoot" })
             {
                 var c = Clipe(n == "OverhandThrow" && Clipe(n) == null ? "Spell_Simple_Shoot" : n);
                 if (c == null) continue;

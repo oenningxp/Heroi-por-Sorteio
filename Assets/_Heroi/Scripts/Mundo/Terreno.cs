@@ -34,6 +34,8 @@ namespace Heroi
         public static readonly Vector3 COLINA = new(-66, 0, 112);
         public static readonly Vector3 QUARTEL = new(34, 0, 156);
         public static readonly Vector3 CLAREIRA = new(0, 0, 212);
+        /// <summary>Arena de Pedraluz: chão aplainado e sem árvores nem capim alto.</summary>
+        public static readonly Vector3 ARENA = new(84, 0, 108);
 
         // ------------------------------------------------------------ arredores maiores
         public static readonly Vector3 LAGO = new(-210, 0, 40);
@@ -184,7 +186,7 @@ namespace Heroi
                 var l = new System.Collections.Generic.List<Vector4>
                 {
                     new(0, 0, 64, 18), new(CAMPO.x, CAMPO.z, 28, 14), new(TAVERNA.x, TAVERNA.z, 14, 10), new(QUARTEL.x, QUARTEL.z, 20, 10),
-                    new(CLAREIRA.x, CLAREIRA.z, 12, 10), new(BRUMAVALE.x, BRUMAVALE.z, 42, 18), new(PANTANO.x, PANTANO.z, 26, 12),
+                    new(CLAREIRA.x, CLAREIRA.z, 12, 10), new(ARENA.x, ARENA.z, 22, 14), new(BRUMAVALE.x, BRUMAVALE.z, 42, 18), new(PANTANO.x, PANTANO.z, 26, 12),
                 };
                 foreach (var r in REGIOES) if (r.id != "pedraluz" && r.id != "brumavale") l.Add(new Vector4(r.centro.x, r.centro.z, r.raio, 30));
                 _planos = l.ToArray();
@@ -342,6 +344,7 @@ namespace Heroi
             if (DistEstrada(x, z) < 3.2f) return true;
             if (Mathf.Abs(x - CAMPO.x) < 15f && Mathf.Abs(z - CAMPO.z) < 16f) return true;
             if (new Vector2(x - PANTANO.x, z - PANTANO.z).magnitude < 20f) return true;
+            if (new Vector2(x - ARENA.x, z - ARENA.z).magnitude < 23f) return true;
             foreach (var r in REGIOES)
                 if (r.id != "pedraluz" && new Vector2(x - r.centro.x, z - r.centro.z).magnitude < r.raio * 0.6f) return true;
             float h = Altura(x, z);
