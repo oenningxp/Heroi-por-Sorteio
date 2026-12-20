@@ -369,3 +369,112 @@ def coluna():
     cap = H.torno("capitel", [(0.8, 5.4), (1.05, 5.65), (1.25, 5.85), (1.25, 6.0), (0.0, 6.0)], areia, lados=24); obs.append(cap)
     ab = H.caixa("abaco", (2.4, 2.4, 0.35), areia, chanfro=0.06); H.por(ab, loc=(0, 0, 6.15)); obs.append(ab)
     return entregar(obs, "ColunaAntiga")
+
+
+# ------------------------------------------------------------------ ponte e carroça
+
+def ponte():
+    """Ponte de madeira em arco, 26 m (o jogo estica no comprimento), com cabeceiras de pedra.
+    O tabuleiro segue o mesmo arco das tábuas de colisão do jogo: topo = 0,375 + 0,9 * (1 - (y/13)^2)."""
+    H.limpar()
+    obs = []
+    tab = tabuas("Ponte_Tabua", "#c79a62", "#7a5232", 1.4)
+    escura = H.material("Ponte_Madeira", [(0, "#3e2a1a"), (1, "#6e4a2c")], 0.15)
+    pedra = tijolo("Ponte_Pedra", "#a8a29a", "#6a645e", "#3a3532", 1.0)
+    corda = H.material("Ponte_Corda", [(0, "#8a7350"), (1, "#c8ad7a")], 0.1)
+    L, A = 13.0, 0.9
+    arco = lambda y: A * (1 - (y / L) ** 2)
+    # tábuas atravessadas
+    y = -L
+    i = 0
+    while y <= L + 0.01:
+        incl = math.degrees(math.atan(-2 * A * y / (L * L)))
+        t = H.caixa("tabua", (5.6, 0.42, 0.18), tab, chanfro=0.03)
+        H.por(t, loc=((i % 3 - 1) * 0.03, y, 0.28 + arco(y)), rot=(-incl, 0, (i % 2) * 1.2 - 0.6)); obs.append(t)
+        y += 0.46; i += 1
+    # longarinas embaixo e arcos de sustentação
+    for x in (-2.3, 0.0, 2.3):
+        pts = [(x, yy, 0.05 + arco(yy)) for yy in [-L + k * (2 * L / 12) for k in range(13)]]
+        obs.append(H.tubo("longarina", pts, [0.16] * 13, escura, lados=6))
+    for x in (-2.55, 2.55):
+        pts = [(x, yy, -1.4 + 1.6 * (1 - (yy / (L - 1)) ** 2)) for yy in [-(L - 1) + k * (2 * (L - 1) / 12) for k in range(13)]]
+        obs.append(H.tubo("arco", pts, [0.2] * 13, escura, lados=8))
+        for yy in (-8.0, -4.0, 0.0, 4.0, 8.0):
+            top = 0.05 + arco(yy); bot = -1.4 + 1.6 * (1 - (yy / (L - 1)) ** 2)
+            obs.append(H.tubo("escora", [(x, yy, bot), (x * 0.9, yy, top)], [0.1, 0.1], escura, lados=6))
+    # guarda-corpo: postes e corrimão (o jogo tem um corrimão de colisão a 1,85 m)
+    for x in (-2.7, 2.7):
+        topo = []
+        for yy in [-L + 1 + k * 2.0 for k in range(13)]:
+            if yy > L - 1 + 0.01: break
+            b = 0.37 + arco(yy)
+            obs.append(H.tubo("poste", [(x, yy, b), (x, yy, b + 1.45)], [0.1, 0.09], escura, lados=6))
+            topo.append((x, yy, b + 1.45))
+        obs.append(H.tubo("corrimao", topo, [0.07] * len(topo), escura, lados=6))
+        meio = [(p[0], p[1], p[2] - 0.7) for p in topo]
+        obs.append(H.tubo("corda", meio, [0.035] * len(meio), corda, lados=5))
+    # cabeceiras de pedra nas duas margens
+    for s in (-1, 1):
+        c = H.caixa("cabeceira", (6.6, 3.0, 2.2), pedra, chanfro=0.15)
+        H.por(c, loc=(0, s * (L + 0.6), -0.75)); obs.append(c)
+        for x in (-3.0, 3.0):
+            p = H.caixa("pilar", (0.7, 0.7, 1.9), pedra, chanfro=0.08); H.por(p, loc=(x, s * (L + 0.2), 0.95)); obs.append(p)
+            topo = H.torno("lanterna", [(0.28, 0), (0.3, 0.15), (0.12, 0.5), (0.0, 0.6)], escura, lados=8); H.por(topo, loc=(x, s * (L + 0.2), 1.9)); obs.append(topo)
+    return entregar(obs, "Ponte")
+
+
+def carroca():
+    """Carroça de feira (2,4 m de comprimento, frente em -Y): caixa de tábuas, rodas raiadas, lona e caixotes."""
+    H.limpar()
+    obs = []
+    tab = tabuas("Carroca_Tabua", "#c08a52", "#7a5230", 1.8)
+    escura = H.material("Carroca_Madeira", [(0, "#3e2a1a"), (1, "#6e4a2c")], 0.15)
+    ferro = H.material("Carroca_Ferro", [(0, "#2b2b30"), (1, "#5a5a62")], 0.1)
+    lona = H.material("Carroca_Lona", [(0, "#c8b48a"), (0.7, "#eadcb8"), (1, "#fff6dc")], 0.15, escala=3)
+    caixote = H.material("Carroca_Caixote", [(0, "#8a6238"), (1, "#c79a62")], 0.15)
+    # chassi e caixa
+    obs.append(H.por(H.caixa("piso", (1.5, 2.4, 0.12), tab, chanfro=0.02), loc=(0, 0, 0.72)))
+    for x in (-0.72, 0.72):
+        obs.append(H.por(H.caixa("lado", (0.08, 2.4, 0.5), tab, chanfro=0.02), loc=(x, 0, 1.0)))
+    for y in (-1.18, 1.18):
+        obs.append(H.por(H.caixa("frente", (1.5, 0.08, 0.5), tab, chanfro=0.02), loc=(0, y, 1.0)))
+    for x in (-0.55, 0.55):
+        obs.append(H.tubo("viga", [(x, 1.1, 0.6), (x, -1.1, 0.6)], [0.07, 0.07], escura, lados=6))
+    # rodas raiadas
+    for x in (-0.86, 0.86):
+        for y in (-0.75, 0.75):
+            aro = H.torno("aro", [(0.44, -0.05), (0.46, 0.0), (0.44, 0.05), (0.38, 0.05), (0.38, -0.05)], escura, lados=20)
+            H.por(aro, loc=(x, y, 0.46), rot=(0, 90, 0)); obs.append(aro)
+            cubo = H.bola("cubo", 0.09, ferro, sub=1); H.por(cubo, loc=(x, y, 0.46)); obs.append(cubo)
+            for k in range(8):
+                a = 2 * math.pi * k / 8
+                obs.append(H.tubo("raio", [(x, y, 0.46), (x, y + math.cos(a) * 0.38, 0.46 + math.sin(a) * 0.38)], [0.025, 0.025], escura, lados=5))
+    obs.append(H.tubo("eixo", [(-0.9, -0.75, 0.46), (0.9, -0.75, 0.46)], [0.04, 0.04], ferro, lados=6))
+    obs.append(H.tubo("eixo", [(-0.9, 0.75, 0.46), (0.9, 0.75, 0.46)], [0.04, 0.04], ferro, lados=6))
+    # varais na frente
+    for x in (-0.4, 0.4):
+        obs.append(H.tubo("varal", [(x, -1.2, 0.75), (x * 1.2, -2.6, 0.55)], [0.05, 0.04], escura, lados=6))
+    # lona em arco na metade de trás
+    for y in (-0.2, 0.45, 1.1):
+        pts = [(math.cos(math.radians(a)) * 0.74, y, 1.25 + math.sin(math.radians(a)) * 0.55) for a in range(0, 181, 15)]
+        obs.append(H.tubo("arco_lona", pts, [0.03] * len(pts), escura, lados=5))
+    bm = bmesh.new(); tv = []; aneis = []
+    for j, y in enumerate((-0.2, 0.45, 1.1)):
+        ring = []
+        for a in range(0, 181, 15):
+            r = math.radians(a)
+            ring.append(bm.verts.new((math.cos(r) * 0.76, y, 1.25 + math.sin(r) * 0.57))); tv.append(math.sin(r))
+        aneis.append(ring)
+    for j in range(2):
+        for k in range(len(aneis[0]) - 1):
+            bm.faces.new((aneis[j][k], aneis[j][k + 1], aneis[j + 1][k + 1], aneis[j + 1][k]))
+    lo = H._objeto("Lona", bm, lona, tv)
+    sol = lo.modifiers.new("esp", "SOLIDIFY"); sol.thickness = 0.03
+    H.aplicar_mods(lo)
+    obs.append(lo)
+    # carga na frente
+    rnd = random.Random(3)
+    for (x, y, z, t) in ((-0.3, -0.75, 1.0, 0.5), (0.3, -0.7, 1.0, 0.45), (0.0, -0.8, 1.45, 0.4)):
+        c = H.caixa("caixote", (t, t, t), caixote, chanfro=0.03); H.por(c, loc=(x, y, z + t / 2 - 0.2), rot=(0, 0, rnd.uniform(-12, 12))); obs.append(c)
+    saco = H.bola("saco", 0.28, lona, sub=2, achatar=0.7); H.por(saco, loc=(0.4, -0.25, 1.05)); obs.append(saco)
+    return entregar(obs, "Carroca")

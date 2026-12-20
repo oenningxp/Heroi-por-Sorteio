@@ -70,6 +70,7 @@ namespace Heroi.Editor
             Ninhos(mundo.transform, pf);
             Reinos(mundo.transform, pf);
             Tesouros(mundo.transform, pf);
+            GarantirColisores(mundo.transform);
             CriarNavMesh(mundo, chao);
             var grupo = CriarGrupo(dario);
             EspelhoNaPraca(mundo.transform);
@@ -637,9 +638,31 @@ namespace Heroi.Editor
                     Kit("Vila", $"Roof_Front_Brick{larg}", casa, G(new Vector3(0, topo, lado * hz)), lado > 0 ? 0f : 180f);
             if (!torre && rng.NextDouble() < 0.7) Kit("Vila", "Prop_Chimney", casa, G(new Vector3(hx * 0.5f, topo + 1f, hz * 0.3f)), 0f);
             if (rng.NextDouble() < 0.5 && !torre) Kit("Vila", "Prop_Vine" + new[] { 1, 2, 4, 5 }[rng.Next(4)], casa, G(new Vector3(-hx + 0.2f, 0, -hz - 0.05f)), 180f, 1f, "folha");
+            // miolo: quem olha pela janela ou por uma fresta do telhado vê um cômodo escuro e quente, não o vazio
+            var miolo = Primitiva(PrimitiveType.Cube, casa, new Vector3(0, topo * 0.5f + 0.05f, 0), new Vector3(larg - 0.55f, topo + (torre ? 0.4f : 1.4f), prof - 0.55f), MaterialMiolo());
+            miolo.name = "Miolo";
+            miolo.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            foreach (var col in miolo.GetComponents<Collider>()) Object.DestroyImmediate(col);
             float altCol = topo + (torre ? 6f : 3f);
             Caixa(corpo, new Vector3(larg + 0.2f, altCol, prof + 0.2f), new Vector3(0, altCol / 2f, 0));
             Estatico(corpo);
+        }
+
+        static Material _miolo;
+        /// <summary>Material do miolo das casas: marrom escuro que brilha de leve (parece um cômodo com lareira acesa).</summary>
+        static Material MaterialMiolo()
+        {
+            if (_miolo) return _miolo;
+            string p = MATS + "/Casa_Miolo.mat";
+            _miolo = AssetDatabase.LoadAssetAtPath<Material>(p);
+            if (_miolo) return _miolo;
+            var m = NovoToon("Casa_Miolo", new Color(0.22f, 0.14f, 0.09f), null);
+            m.SetFloat("_OutlineWidth", 0f);
+            m.SetFloat("_Emissao", 1f); m.SetColor("_EmissaoCor", new Color(0.55f, 0.3f, 0.12f) * 0.55f);
+            m.SetFloat("_RimForca", 0f);
+            Salvar(m, p);
+            _miolo = m;
+            return m;
         }
 
         // ================================================================== natureza

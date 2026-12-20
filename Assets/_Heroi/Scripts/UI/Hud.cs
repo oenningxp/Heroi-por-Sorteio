@@ -195,14 +195,16 @@ namespace Heroi
             Linha(barra, 15);
             _nivelT = Rotulo(barra, "Nv 4", 21, Color.white, nunito, true); Sombra(_nivelT);
             var trilho = new VisualElement();
-            trilho.style.flexGrow = 1; trilho.style.height = 15; Redondo(trilho, 8);
+            trilho.style.flexGrow = 1; trilho.style.height = 18; Redondo(trilho, 9);
             trilho.style.backgroundColor = new Color(0, 0, 0, 0.35f);
             _vidaBarra = new VisualElement();
-            _vidaBarra.style.height = 15; Redondo(_vidaBarra, 8);
+            _vidaBarra.style.height = 18; Redondo(_vidaBarra, 9);
             _vidaBarra.style.backgroundColor = new Color(0.56f, 0.88f, 0.31f);
             trilho.Add(_vidaBarra);
-            _vidaT = Rotulo(trilho, "148 / 200", 18, Color.white, nunito, true); Sombra(_vidaT);
-            _vidaT.style.position = Position.Absolute; _vidaT.style.left = 0; _vidaT.style.right = 0; _vidaT.style.top = -5;
+            _vidaT = Rotulo(trilho, "148 / 200", 14, Color.white, nunito, true); Sombra(_vidaT);
+            // ocupa a barra inteira e centraliza (antes ficava deslocado com a fonte nova)
+            _vidaT.style.position = Position.Absolute; _vidaT.style.left = 0; _vidaT.style.right = 0; _vidaT.style.top = 0; _vidaT.style.bottom = 0;
+            _vidaT.style.marginTop = 0; _vidaT.style.marginBottom = 0; _vidaT.style.paddingTop = 0; _vidaT.style.paddingBottom = 0;
             _vidaT.style.unityTextAlign = TextAnchor.MiddleCenter;
             barra.Add(trilho);
             _pocoesT = Rotulo(barra, "R  ·  0 poções", 19, new Color(0.75f, 1f, 0.75f), nunito, true); Sombra(_pocoesT);
@@ -577,6 +579,19 @@ namespace Heroi
             { if (Som.Atual) Som.Atual.volume = v; PlayerPrefs.SetFloat("Heroi.Efeitos", v); });
             Deslizar(c, "Volume das vozes", 0f, 1f, PlayerPrefs.GetFloat("Heroi.Vozes", Voz.Atual ? Voz.Atual.volume : 1f), v =>
             { if (Voz.Atual) Voz.Atual.volume = v; PlayerPrefs.SetFloat("Heroi.Vozes", v); });
+            // suprema do grupo: por padrão só o jogador usa
+            var linhaQ = new VisualElement(); linhaQ.style.flexDirection = FlexDirection.Row; linhaQ.style.alignItems = Align.Center; linhaQ.style.marginTop = 14;
+            var rq = Rotulo(linhaQ, "Grupo usa a suprema sozinho", 22, new Color(0.95f, 0.93f, 0.86f), nunito, true); rq.style.width = 360;
+            VisualElement bq = null;
+            bq = BotaoTexto(Grupo.SupremaAutomatica ? "Ligado" : "Desligado", Grupo.SupremaAutomatica ? Ouro : new Color(Creme.r, Creme.g, Creme.b, 0.6f), () =>
+            {
+                Grupo.SupremaAutomatica = !Grupo.SupremaAutomatica;
+                if (bq is TextElement te) te.text = Grupo.SupremaAutomatica ? "Ligado" : "Desligado";
+                bq.style.backgroundColor = Grupo.SupremaAutomatica ? Ouro : new Color(Creme.r, Creme.g, Creme.b, 0.6f);
+            });
+            bq.style.height = 44;
+            linhaQ.Add(bq);
+            c.Add(linhaQ);
             var lg = Rotulo(c, "Gráficos", 24, new Color(0.95f, 0.93f, 0.86f), nunito, true); lg.style.marginTop = 26;
             var linhaG = new VisualElement(); linhaG.style.flexDirection = FlexDirection.Row; linhaG.style.marginTop = 8;
             var botoesG = new List<VisualElement>();

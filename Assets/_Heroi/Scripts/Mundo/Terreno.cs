@@ -120,6 +120,9 @@ namespace Heroi
         public static float RioTurvoZ(float x) => 545f + 10f * Mathf.Sin(x / 45f + 1f);
         public static Vector3 PONTE_VELHA => new(0, 0, RioClaroZ(0));
         public static Vector3 PONTE_TURVA => new(0, 0, RioTurvoZ(0));
+        /// <summary>Onde a estrada das colinas do leste cruza o Rio Claro (cruzamento torto: ponte mais longa e virada).</summary>
+        public static Vector3 PONTE_LESTE => new(65f, 0, RioClaroZ(65f));
+        public const float PONTE_LESTE_GIRO = 130.6f;
         /// <summary>Os rios do meio do mapa somem nas colinas (|x| > 420).</summary>
         static float RioForca(float x) => 1f - Suave(380f, 440f, Mathf.Abs(x));
 

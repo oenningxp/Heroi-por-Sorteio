@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -257,6 +258,7 @@ namespace Heroi.Editor
             // não deixa o Dario entrar fundo no rio (parede invisível na margem, exceto nas pontes): água rasa vira obstáculo
             Ponte(raiz, Terreno.PONTE_VELHA, 26f, "Ponte Velha");
             Ponte(raiz, Terreno.PONTE_TURVA, 22f, "Ponte Turva");
+            Ponte(raiz, Terreno.PONTE_LESTE, 32f, "Ponte do Leste", Terreno.PONTE_LESTE_GIRO);
             NomeLugar(raiz, "Rio Claro", Terreno.PONTE_VELHA, 14f);
             NomeLugar(raiz, "Lago Espelhado", Terreno.LAGO, Terreno.RAIO_LAGO + 8f);
             // píer do lago
@@ -271,11 +273,16 @@ namespace Heroi.Editor
             }
         }
 
-        static void Ponte(Transform pai, Vector3 centro, float compr, string nome)
+        static void Ponte(Transform pai, Vector3 centro, float compr, string nome, float giro = 0f)
         {
             var tabua = AssetDatabase.LoadAssetAtPath<Material>(MATS + "/Tabua.mat") ?? NovoToon("Tabua", new Color(0.55f, 0.4f, 0.26f), null);
             if (!AssetDatabase.Contains(tabua)) Salvar(tabua, MATS + "/Tabua.mat");
             var go = new GameObject(nome); go.transform.SetParent(pai); go.transform.position = new Vector3(centro.x, 0, centro.z);
+            go.transform.rotation = Quaternion.Euler(0, giro, 0);
+            // altura: as pontas do tabuleiro encostam no chão das margens
+            var dirP = go.transform.forward * (compr / 2f + 1.5f);
+            float hm = (Altura(centro.x + dirP.x, centro.z + dirP.z) + Altura(centro.x - dirP.x, centro.z - dirP.z)) / 2f;
+            go.transform.position = new Vector3(centro.x, Mathf.Max(0f, hm - 0.38f), centro.z);
             for (float z = -compr / 2f; z <= compr / 2f; z += 1.7f)
             {
                 float arco = 0.9f * (1f - Mathf.Pow(z / (compr / 2f), 2f));
@@ -290,6 +297,15 @@ namespace Heroi.Editor
             {
                 var c = Primitiva(PrimitiveType.Cube, go.transform, new Vector3(x, 1.35f + 0.5f, 0), new Vector3(0.14f, 0.12f, compr - 2f), tabua);
                 c.AddComponent<BoxCollider>();
+            }
+            // modelo do Blender por cima: as tábuas simples ficam só para a colisão
+            var pf = AssetDatabase.LoadAssetAtPath<GameObject>(RAIZ + "/Resources/Cenarios/Ponte.prefab");
+            if (pf)
+            {
+                foreach (var r in go.GetComponentsInChildren<Renderer>()) r.enabled = false;
+                var m = (GameObject)PrefabUtility.InstantiatePrefab(pf, go.transform);
+                m.transform.localPosition = Vector3.zero; m.transform.localRotation = Quaternion.identity;
+                m.transform.localScale = new Vector3(1f, 1f, compr / 26f);
             }
             Estatico(go);
         }
@@ -468,7 +484,8 @@ namespace Heroi.Editor
             if (colisor)
             {
                 var c = new GameObject("C"); c.transform.SetParent(_colisores); c.transform.position = pos;
-                if (categoria == "pedra") { var b = c.AddComponent<BoxCollider>(); b.size = Vector3.one * 0.9f * escala; b.center = Vector3.up * 0.35f * escala; }
+                float escT = escala * (_fatorVeg.TryGetValue(chave, out var fvC) ? fvC : 1f);
+                if (categoria == "pedra") { var b = c.AddComponent<BoxCollider>(); b.size = Vector3.one * 0.9f * escT; b.center = Vector3.up * 0.35f * escT; }
                 else { var cc = c.AddComponent<CapsuleCollider>(); cc.radius = 0.45f; cc.height = 5f; cc.center = new Vector3(0, 2.5f, 0); }
             }
             return true;
@@ -568,12 +585,119 @@ namespace Heroi.Editor
         {
             var mp = NovoToon("Sala_Parede", parede, null); mp.SetFloat("_OutlineWidth", 0f);
             var mc = NovoToon("Sala_Piso", piso, null); mc.SetFloat("_OutlineWidth", 0f);
+            mc.mainTexture = TexturaTabuas(); mc.SetTextureScale("_BaseMap", new Vector2(w / 4f, d / 4f));
             var chao = Primitiva(PrimitiveType.Cube, pai, c + new Vector3(0, -0.1f, 0), new Vector3(w, 0.2f, d), mc); chao.AddComponent<BoxCollider>();
             var teto = Primitiva(PrimitiveType.Cube, pai, c + new Vector3(0, h + 0.1f, 0), new Vector3(w, 0.2f, d), mp); teto.AddComponent<BoxCollider>();
+            // paredes de colisão (invisíveis): o que se vê são as peças do kit da vila
+            var paredes = new List<GameObject>();
             foreach (var (pos, esc) in new[] { (new Vector3(0, h / 2f, -d / 2f), new Vector3(w, h, 0.3f)), (new Vector3(0, h / 2f, d / 2f), new Vector3(w, h, 0.3f)), (new Vector3(-w / 2f, h / 2f, 0), new Vector3(0.3f, h, d)), (new Vector3(w / 2f, h / 2f, 0), new Vector3(0.3f, h, d)) })
-            { var p = Primitiva(PrimitiveType.Cube, pai, c + pos, esc, mp); p.AddComponent<BoxCollider>(); }
+            { var p = Primitiva(PrimitiveType.Cube, pai, c + pos, esc, mp); p.AddComponent<BoxCollider>(); paredes.Add(p); }
+            if (!ParedesDoKit(pai, c, w, d, h)) return;   // sem o kit: ficam as paredes lisas de antes
+            foreach (var p in paredes) p.GetComponent<Renderer>().enabled = false;
+            // vigas no teto
+            var viga = AssetDatabase.LoadAssetAtPath<Material>(MATS + "/Tabua.mat");
+            for (float x = -w / 2f + 1.5f; x < w / 2f - 0.5f; x += 2.6f)
+                Primitiva(PrimitiveType.Cube, pai, c + new Vector3(x, h - 0.12f, 0), new Vector3(0.28f, 0.24f, d - 0.4f), viga);
             var luz = new GameObject("LuzSala").AddComponent<Light>(); luz.transform.SetParent(pai); luz.transform.position = c + Vector3.up * (h - 0.8f);
-            luz.type = LightType.Point; luz.range = Mathf.Max(w, d) * 1.1f; luz.intensity = 3.2f; luz.color = new Color(1f, 0.84f, 0.62f); luz.shadows = LightShadows.Soft;
+            luz.type = LightType.Point; luz.range = Mathf.Max(w, d) * 1.1f; luz.intensity = 2.6f; luz.color = new Color(1f, 0.84f, 0.62f); luz.shadows = LightShadows.Soft;
+        }
+
+        /// <summary>
+        /// Monta as paredes de dentro com as peças do kit da vila: janelas com luz do dia atrás (um painel que brilha),
+        /// porta de verdade no lado da saída (+Z), cantos de madeira. Devolve false se o kit não estiver no projeto.
+        /// </summary>
+        static bool ParedesDoKit(Transform pai, Vector3 c, float w, float d, float h)
+        {
+            if (!AssetDatabase.LoadAssetAtPath<GameObject>($"{ARTE}/Kits/Vila/Wall_Plaster_Straight.gltf") && !AssetDatabase.LoadAssetAtPath<GameObject>($"{ARTE}/Kits/Vila/Wall_Plaster_Straight.glb")) return false;
+            const float ALT = 3.12f;
+            var sala = new GameObject("Paredes da sala").transform; sala.SetParent(pai, false); sala.localPosition = c;
+            var dia = NovoToon("Janela_Dia", new Color(1f, 0.96f, 0.85f), null);
+            dia.SetFloat("_OutlineWidth", 0f); dia.SetFloat("_Emissao", 1f); dia.SetColor("_EmissaoCor", new Color(1f, 0.92f, 0.75f) * 1.3f);
+            if (!AssetDatabase.LoadAssetAtPath<Material>(MATS + "/Janela_Dia.mat")) Salvar(dia, MATS + "/Janela_Dia.mat");
+            dia = AssetDatabase.LoadAssetAtPath<Material>(MATS + "/Janela_Dia.mat");
+            int nx = Mathf.Max(1, Mathf.FloorToInt(w / 2f)), nz = Mathf.Max(1, Mathf.FloorToInt(d / 2f));
+            float hx = w / 2f - 0.15f, hz = d / 2f - 0.15f;
+            float ox = (w - nx * 2f) / 2f, oz = (d - nz * 2f) / 2f;
+            // (origem, direção, giro Godot, peças, é a parede da porta?)  mesmas convenções da CasaVila, mas com a face de fora virada para dentro
+            var lados = new (Vector3 origem, Vector3 dir, float yaw, int n, bool porta)[]
+            {
+                (new Vector3(-hx + ox, 0, -hz), Vector3.right, 0f, nx, false),
+                (new Vector3(-hx + ox, 0, hz), Vector3.right, Mathf.PI, nx, true),
+                (new Vector3(-hx, 0, -hz + oz), Vector3.forward, Mathf.PI / 2f, nz, false),
+                (new Vector3(hx, 0, -hz + oz), Vector3.forward, -Mathf.PI / 2f, nz, false),
+            };
+            int andares = Mathf.CeilToInt(h / ALT);
+            int luzes = 0;
+            foreach (var l in lados)
+                for (int i = 0; i < l.n; i++)
+                    for (int a = 0; a < andares; a++)
+                    {
+                        var posG = l.origem + l.dir * (1f + 2f * i) + new Vector3(0, a * ALT, 0);
+                        bool ehPorta = l.porta && a == 0 && i == (l.n >> 1);
+                        bool janela = !ehPorta && !l.porta && a == 0 && i % 2 == 1 && i > 0 && i < l.n - 1;
+                        string nome = ehPorta ? "Wall_Plaster_Door_Round" : janela ? "Wall_Plaster_Window_Wide_Round" : "Wall_Plaster_Straight";
+                        Kit("Vila", nome, sala, G(posG), GY(l.yaw));
+                        if (ehPorta)
+                        {
+                            Kit("Vila", "DoorFrame_Round_WoodDark", sala, G(posG), GY(l.yaw));
+                            Kit("Vila", "Door_1_Round", sala, G(posG + Quaternion.AngleAxis(l.yaw * Mathf.Rad2Deg, Vector3.up) * new Vector3(-0.55f, 0, 0)), GY(l.yaw));
+                        }
+                        if (janela)
+                        {
+                            Kit("Vila", "WindowShutters_Wide_Round_Open", sala, G(posG), GY(l.yaw));
+                            // luz do dia: painel brilhante logo atrás da janela
+                            var fora = Quaternion.AngleAxis(l.yaw * Mathf.Rad2Deg, Vector3.up) * new Vector3(0, 0, -0.7f);
+                            var painel = Primitiva(PrimitiveType.Cube, sala, G(posG + fora) + Vector3.up * 1.6f, new Vector3(2.2f, 2.6f, 0.05f), dia);
+                            painel.transform.localRotation = Quaternion.Euler(0, GY(l.yaw), 0);
+                            painel.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                            if (luzes < 4 && (i & 3) == 1)
+                            {
+                                luzes++;
+                                var lz = new GameObject("LuzJanela").AddComponent<Light>(); lz.transform.SetParent(sala, false);
+                                lz.transform.localPosition = G(posG - fora * 1.6f) + Vector3.up * 2f;
+                                lz.type = LightType.Point; lz.range = 7f; lz.intensity = 1.1f; lz.color = new Color(1f, 0.95f, 0.82f); lz.shadows = LightShadows.None;
+                            }
+                        }
+                    }
+            foreach (float cx in new[] { -hx, hx })
+                foreach (float cz in new[] { -hz, hz })
+                    for (int a = 0; a < andares; a++)
+                        Kit("Vila", "Corner_Exterior_Wood", sala, G(new Vector3(cx, a * ALT, cz)), 0f);
+            return true;
+        }
+
+        /// <summary>Textura de assoalho (tábuas desencontradas), salva uma vez em Gerado.</summary>
+        static Texture2D TexturaTabuas()
+        {
+            string p = GERADO + "/Tabuas_Piso.png";
+            var ja = AssetDatabase.LoadAssetAtPath<Texture2D>(p);
+            if (ja) return ja;
+            const int T = 256, FIL = 8;
+            var tex = new Texture2D(T, T, TextureFormat.RGBA32, true);
+            var rng = new System.Random(11);
+            float alt = T / (float)FIL;
+            for (int y = 0; y < T; y++)
+            {
+                int fil = (int)(y / alt);
+                float corte = (float)((fil * 0.37 % 1.0) * T);
+                for (int x = 0; x < T; x++)
+                {
+                    float fy = y - fil * alt;
+                    float dx = Mathf.Abs(((x - corte) % T + T) % T);
+                    float v = 0.86f + 0.1f * Mathf.PerlinNoise(x * 0.02f + fil * 3.1f, y * 0.35f);   // veio da madeira
+                    v *= 0.92f + 0.08f * Mathf.Sin(fil * 1.7f);
+                    if (fy < 1.5f || fy > alt - 1.5f) v = 0.5f;                                        // fresta entre tábuas
+                    else if (dx < 1.5f || T - dx < 1.5f) v = 0.58f;                                    // emenda
+                    tex.SetPixel(x, y, new Color(v, v, v, 1f));
+                }
+            }
+            tex.Apply();
+            File.WriteAllBytes(p, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(p);
+            var imp = (TextureImporter)AssetImporter.GetAtPath(p);
+            imp.wrapMode = TextureWrapMode.Repeat; imp.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(p);
         }
 
         static Portal Porta(Transform pai, string id, Vector3 pos, Vector3 destino, float yawDestino, string acao)
@@ -802,6 +926,39 @@ namespace Heroi.Editor
         /// Junta as malhas estáticas por material em blocos de "celula" metros (uma casa do kit tem ~80 peças; cada árvore é um objeto).
         /// Mantém colisores, luzes e scripts; só os MeshRenderer/MeshFilter viram malhas combinadas.
         /// </summary>
+        /// <summary>
+        /// Rede de segurança: árvores e pedras grandes postas pelo kit (fora da Floresta) que ficaram sem colisão
+        /// ganham uma cápsula no tronco ou uma caixa. Mato, flores e pedrinhas continuam atravessáveis.
+        /// </summary>
+        static void GarantirColisores(Transform mundo)
+        {
+            string[] sim = { "tree", "pine", "birch", "palm", "palmeira", "cact", "rock", "stump", "log", "arvore", "pinheiro", "boulder", "cliff", "rocha" };
+            string[] nao = { "pebble", "grass", "flower", "bush", "fern", "plant", "mushroom", "clover", "petal", "leaf", "folha", "pedrinha" };
+            int n = 0;
+            var feitos = new HashSet<Transform>();
+            foreach (var mr in mundo.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var mf = mr.GetComponent<MeshFilter>(); if (!mf || !mf.sharedMesh) continue;
+                string nome = (mf.sharedMesh.name + " " + mr.name + " " + (mr.transform.parent ? mr.transform.parent.name : "")).ToLowerInvariant();
+                if (!sim.Any(nome.Contains) || nao.Any(nome.Contains)) continue;
+                // a raiz da peça: sobe enquanto o pai também for parte do mesmo modelo
+                var raiz = mr.transform;
+                while (raiz.parent && raiz.parent != mundo && raiz.parent.GetComponentsInChildren<MeshRenderer>(true).Length <= 6 && raiz.parent.childCount <= 6) raiz = raiz.parent;
+                if (feitos.Contains(raiz)) continue;
+                feitos.Add(raiz);
+                if (raiz.GetComponentInChildren<Collider>(true) || raiz.GetComponentInParent<Collider>(true)) continue;
+                var b = new Bounds(mr.bounds.center, Vector3.zero);
+                foreach (var r in raiz.GetComponentsInChildren<Renderer>(true)) b.Encapsulate(r.bounds);
+                if (b.size.y < 1.2f && Mathf.Max(b.size.x, b.size.z) < 1.5f) continue;   // pequeno demais para bloquear
+                var c = new GameObject("C"); c.transform.SetParent(raiz, true); c.transform.position = new Vector3(b.center.x, b.min.y, b.center.z);
+                bool pedra = nome.Contains("rock") || nome.Contains("boulder") || nome.Contains("cliff") || nome.Contains("rocha");
+                if (pedra) { var bx = c.AddComponent<BoxCollider>(); bx.size = new Vector3(b.size.x * 0.8f, b.size.y * 0.85f, b.size.z * 0.8f); bx.center = Vector3.up * b.size.y * 0.42f; }
+                else { var cp = c.AddComponent<CapsuleCollider>(); cp.radius = Mathf.Clamp(Mathf.Min(b.size.x, b.size.z) * 0.12f, 0.25f, 1.2f); cp.height = Mathf.Max(b.size.y, 2f); cp.center = Vector3.up * cp.height * 0.5f; }
+                n++;
+            }
+            Debug.Log($"[Heroi] Colisão garantida em {n} árvores/pedras soltas.");
+        }
+
         static void Combinar(UnityEngine.Transform raiz, float celula, params string[] excluir)
         {
             foreach (var t in raiz.GetComponentsInChildren<UnityEngine.Transform>(true))

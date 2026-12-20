@@ -41,6 +41,16 @@ namespace Heroi
             foreach (var c in _caps) c.Preparar(this);
         }
 
+        /// <summary>
+        /// Monta os cenários de todos os capítulos logo no começo (um por quadro, ainda na tela inicial ou no
+        /// carregamento), em vez de montar quando o jogador chega perto, o que dava um tranco no meio do caminho.
+        /// </summary>
+        IEnumerator Start()
+        {
+            yield return null;
+            foreach (var c in _caps) { c.GarantirMontado(); yield return null; }
+        }
+
         public GameObject PrefabInimigo(string tipo)
         {
             if (inimigos == null) return null;

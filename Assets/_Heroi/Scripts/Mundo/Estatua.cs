@@ -113,7 +113,7 @@ namespace Heroi
             if (Hud.Atual) yield return Hud.Atual.Escurecer(1f, 0.35f);
             p.y = Terreno.Altura(p.x, p.z) + 0.2f;
             Viajar.Levar(p, yaw);
-            yield return new WaitForSeconds(0.3f);
+            yield return Viajar.EsperarEstabilizar();
             if (Hud.Atual) yield return Hud.Atual.Escurecer(0f, 0.4f);
             Jogo.EmCena = false;
         }

@@ -44,9 +44,9 @@ namespace Heroi
         // mesmos números do jogador.gd (tempos em segundos da animação; o jogo divide por "vel")
         static readonly Dictionary<string, Golpe> GOLPES = new()
         {
-            ["leve_a"] = new Golpe { anim = "Sword_Light_A", rec = "Sword_Light_A_Rec", fim = 0.37f, impacto = 0.20f, vel = 1.15f, dano = 10f, alcance = 2.5f, cone = 0f, empurrao = 3f, avanco = 4.5f, hitstop = 0.045f, tremor = 0.06f, prox = "leve_b" },
-            ["leve_b"] = new Golpe { anim = "Sword_Light_B", rec = "Sword_Light_B_Rec", fim = 0.43f, impacto = 0.25f, vel = 1.15f, dano = 12f, alcance = 2.5f, cone = 0f, empurrao = 3.5f, avanco = 4.5f, hitstop = 0.05f, tremor = 0.07f, prox = "leve_c" },
-            ["leve_c"] = new Golpe { anim = "Sword_Light_C", rec = "Sword_Light_C_Rec", fim = 0.87f, impacto = 0.47f, vel = 1.2f, dano = 20f, alcance = 2.9f, cone = -0.35f, empurrao = 8f, avanco = 6f, hitstop = 0.09f, tremor = 0.22f, prox = "", pesado = true },
+            ["leve_a"] = new Golpe { anim = "Sword_Light_A", rec = "Sword_Light_A_Rec", fim = 0.37f, impacto = 0.20f, vel = 1.15f, dano = 10f, alcance = 2.5f, cone = 0f, empurrao = 0.6f, avanco = 4.5f, hitstop = 0.045f, tremor = 0.06f, prox = "leve_b" },
+            ["leve_b"] = new Golpe { anim = "Sword_Light_B", rec = "Sword_Light_B_Rec", fim = 0.43f, impacto = 0.25f, vel = 1.15f, dano = 12f, alcance = 2.5f, cone = 0f, empurrao = 0.8f, avanco = 4.5f, hitstop = 0.05f, tremor = 0.07f, prox = "leve_c" },
+            ["leve_c"] = new Golpe { anim = "Sword_Light_C", rec = "Sword_Light_C_Rec", fim = 0.87f, impacto = 0.47f, vel = 1.2f, dano = 20f, alcance = 2.9f, cone = -0.35f, empurrao = 5f, avanco = 6f, hitstop = 0.09f, tremor = 0.22f, prox = "", pesado = true },
             ["pesado"] = new Golpe { anim = "Sword_Heavy_A", rec = "Sword_Heavy_A_Rec", fim = 0.73f, impacto = 0.38f, vel = 1.0f, dano = 28f, alcance = 3.0f, cone = -0.3f, empurrao = 11f, avanco = 5f, hitstop = 0.12f, tremor = 0.4f, prox = "", pesado = true },
             ["estocada"] = new Golpe { anim = "Sword_Dash", rec = "", fim = 0.78f, impacto = 0.33f, vel = 1.25f, dano = 22f, alcance = 2.7f, cone = 0.25f, empurrao = 9f, avanco = 13f, hitstop = 0.08f, tremor = 0.2f, prox = "", pesado = true },
         };

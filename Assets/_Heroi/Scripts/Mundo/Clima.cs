@@ -45,6 +45,7 @@ namespace Heroi
             if (!GetComponent<Desafios>()) gameObject.AddComponent<Desafios>();
             if (!GetComponent<Eventos>()) gameObject.AddComponent<Eventos>();
             if (!GetComponent<Lendarias>()) gameObject.AddComponent<Lendarias>();
+            if (!GetComponent<Aquecer>()) gameObject.AddComponent<Aquecer>();
             if (!GetComponent<Arena>()) gameObject.AddComponent<Arena>();
         }
 

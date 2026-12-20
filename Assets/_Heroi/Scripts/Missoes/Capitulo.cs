@@ -338,6 +338,19 @@ namespace Heroi
                     var r = Peca(PrimitiveType.Cylinder, n, new Vector3(x * (tam.x / 2f + 0.05f), 0.35f, z * tam.z * 0.32f), new Vector3(0.7f, 0.075f, 0.7f), new Color(0.35f, 0.25f, 0.15f));
                     r.transform.localRotation = Quaternion.Euler(0, 0, 90f);
                 }
+            // modelo do Blender (carroça), se existir: as caixas ficam só para a colisão
+            var pf = Resources.Load<GameObject>("Cenarios/Carroca");
+            if (pf)
+            {
+                var m = Object.Instantiate(pf, n);
+                m.transform.localPosition = Vector3.zero; m.transform.localRotation = Quaternion.identity;
+                m.transform.localScale = Vector3.one * (tam.z / 2.4f);
+                foreach (var r in n.GetComponentsInChildren<Renderer>())
+                    if (!r.transform.IsChildOf(m.transform)) r.enabled = false;
+                // pinta a lona com a cor do capítulo
+                foreach (var r in m.GetComponentsInChildren<Renderer>())
+                    if (r.sharedMaterial && r.sharedMaterial.HasProperty("_BaseColor") && r.name.Contains("Lona")) { var mt = new Material(r.sharedMaterial); mt.SetColor("_BaseColor", cor); r.sharedMaterial = mt; }
+            }
             return n;
         }
 
@@ -352,14 +365,41 @@ namespace Heroi
                     bool junto = D && Vector3.Distance(D.transform.position, alvo.position) < perto;
                     if (junto)
                     {
-                        alvo.position += d.normalized * Mathf.Min(vel * Time.deltaTime, d.magnitude);
+                        var dir = Desviar(alvo, d.normalized, 1.5f);
+                        alvo.position += dir * Mathf.Min(vel * Time.deltaTime, d.magnitude);
                         alvo.position = new Vector3(alvo.position.x, Terreno.Altura(alvo.position.x, alvo.position.z), alvo.position.z);
-                        if (d.sqrMagnitude > 0.01f) alvo.rotation = Quaternion.LookRotation(d);
+                        if (dir.sqrMagnitude > 0.01f) alvo.rotation = Quaternion.Slerp(alvo.rotation, Quaternion.LookRotation(dir), 1f - Mathf.Exp(-6f * Time.deltaTime));
                     }
                     ObjetivoMundo(junto ? "Escolte até o destino (fique perto)" : "Fique perto para ele andar!", alvo.position);
                     yield return null;
                 }
             }
+        }
+
+        /// <summary>
+        /// Desvio simples para o que é escoltado: se a frente está bloqueada (casa, muro, pedra), testa ângulos para os lados
+        /// e segue pelo primeiro livre. Ignora o chão, pessoas, monstros e o próprio veículo.
+        /// </summary>
+        static Vector3 Desviar(Transform alvo, Vector3 dir, float raio)
+        {
+            float[] angs = { 0f, 25f, -25f, 50f, -50f, 75f, -75f, 100f, -100f };
+            Vector3 o = alvo.position + Vector3.up * 1.1f;
+            foreach (var a in angs)
+            {
+                var v = Quaternion.Euler(0, a, 0) * dir;
+                bool livre = true;
+                foreach (var h in Physics.SphereCastAll(o, raio * 0.8f, v, 3.2f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    if (!h.collider || h.collider.transform.IsChildOf(alvo)) continue;
+                    if (h.normal.y > 0.6f) continue;                              // chão e rampas
+                    if (h.collider is CharacterController || h.collider is TerrainCollider) continue;
+                    if (h.collider.GetComponentInParent<Inimigo>() || h.collider.GetComponentInParent<Companheira>() || h.collider.GetComponentInParent<Dario>()) continue;
+                    if (h.collider.name == "Chao") continue;
+                    livre = false; break;
+                }
+                if (livre) return v;
+            }
+            return dir;
         }
 
         // ------------------------------------------------------------ secundárias

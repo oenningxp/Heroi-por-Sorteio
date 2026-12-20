@@ -245,7 +245,7 @@ namespace Heroi
             if (empurrao.sqrMagnitude > 0.0001f && _e != E.Atordoado)
             {
                 if (_e == E.Investida) { if (pesado) { FicarTonto(); _vel = empurrao; } }
-                else { _e = E.Recuo; _t = 0f; _tempoRecuo = pesado ? 0.45f : 0.22f; _vel = empurrao; _vy = pesado ? 3.5f : 1.2f; }
+                else { _e = E.Recuo; _t = 0f; _tempoRecuo = pesado ? 0.45f : 0.16f; _vel = empurrao; _vy = pesado ? 3.5f : 0f; }
             }
             if (_e == E.Parado) { _e = E.Perseguir; _t = 0f; }
             string texto = Mathf.RoundToInt(qtd).ToString();

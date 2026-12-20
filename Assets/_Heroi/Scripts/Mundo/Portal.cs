@@ -60,7 +60,7 @@ namespace Heroi
             if (voltaDinamica && Retorno.HasValue) { dest = Retorno.Value; yaw = RetornoYaw; Retorno = null; }
             if (marcaRetorno) { Retorno = retorno; RetornoYaw = yawRetorno; AoEntrarEmCasa?.Invoke(this); }
             Viajar.Levar(dest, yaw);
-            yield return new WaitForSeconds(0.1f);
+            yield return Viajar.EsperarEstabilizar();
             if (Hud.Atual) yield return Hud.Atual.Escurecer(0f, 0.3f);
             Jogo.EmCena = false;
             aoPassar?.Invoke();
@@ -70,6 +70,23 @@ namespace Heroi
     /// <summary>Leva o Dario (e o grupo) para outro ponto.</summary>
     public static class Viajar
     {
+        /// <summary>
+        /// Com a tela ainda escura: espera o lugar novo terminar de "acordar" (primeiros quadros pesados de shader,
+        /// texturas e física) antes de clarear, para o tranco não aparecer no jogo. No máximo 3 segundos.
+        /// </summary>
+        public static IEnumerator EsperarEstabilizar(float maximo = 3f)
+        {
+            float t = 0f; int bons = 0, quadros = 0;
+            while (t < maximo)
+            {
+                yield return null;
+                float dt = Time.unscaledDeltaTime;
+                t += dt; quadros++;
+                bons = dt < 1f / 28f ? bons + 1 : 0;
+                if (quadros >= 4 && bons >= 6) break;
+            }
+        }
+
         public static void Levar(Vector3 pos, float yaw)
         {
             var d = Dario.Atual;
