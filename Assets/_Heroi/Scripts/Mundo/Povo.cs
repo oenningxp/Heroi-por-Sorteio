@@ -26,12 +26,15 @@ namespace Heroi
         float _tChecar;
         static readonly List<Povo> _todos = new();
 
-        void OnEnable() => _todos.Add(this);
-        void OnDisable() { _todos.Remove(this); Limpar(); }
+        void OnEnable() { _todos.Add(this); Viajar.Chegou += ChecarJa; }
+        void OnDisable() { _todos.Remove(this); Viajar.Chegou -= ChecarJa; Limpar(); }
+
+        /// <summary>Uma viagem acabou de levar o herói para outro lugar: confere já, com a tela ainda escura.</summary>
+        void ChecarJa() => _tChecar = 0f;
 
         void Update()
         {
-            _tChecar -= Time.deltaTime;
+            _tChecar -= Time.unscaledDeltaTime;   // conta também na tela inicial: a vila já aparece cheia atrás do menu
             if (_tChecar > 0f) return;
             _tChecar = 0.7f;
             var d = Dario.Atual;
@@ -45,8 +48,17 @@ namespace Heroi
 
         void Limpar()
         {
+            _leva++;   // o que ainda estava na fila para nascer não nasce mais
             foreach (var g in _vivos) if (g) Destroy(g);
             _vivos.Clear();
+        }
+
+        int _leva;
+        /// <summary>Um morador por vez, quando houver folga no quadro.</summary>
+        void Agendar(System.Random rng, Vector3 p, float yaw, bool parado, string clipe)
+        {
+            int leva = _leva;
+            AosPoucos.Fazer(() => { if (this && _ativo && leva == _leva) _vivos.Add(Criar(rng, p, yaw, parado, clipe)); });
         }
 
         void Nascer(int qtd)
@@ -58,7 +70,7 @@ namespace Heroi
                 float ang = (float)rng.NextDouble() * Mathf.PI * 2f;
                 float r = praca ? Mathf.Lerp(5f, raioPraca, (float)rng.NextDouble()) : raioRua + ((float)rng.NextDouble() - 0.5f) * 2.4f;
                 var p = transform.position + new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)) * r;
-                _vivos.Add(Criar(rng, p, (float)rng.NextDouble() * 360f, false, ""));
+                Agendar(rng, p, (float)rng.NextDouble() * 360f, false, "");
             }
             // grupinhos conversando nos pontos fixos
             for (int i = 0; i < pontosParados.Count; i++)
@@ -67,7 +79,7 @@ namespace Heroi
                 for (int k = 0; k < 2; k++)
                 {
                     var off = new Vector3(k == 0 ? -0.6f : 0.6f, 0, 0);
-                    _vivos.Add(Criar(rng, p + off, k == 0 ? 90f : -90f, true, "Idle_Talking_Loop"));
+                    Agendar(rng, p + off, k == 0 ? 90f : -90f, true, "Idle_Talking_Loop");
                 }
             }
         }

@@ -17,6 +17,12 @@ namespace Heroi
         static readonly FieldInfo _respostas = typeof(Dialogo).GetField("_respostas", BindingFlags.NonPublic | BindingFlags.Instance);
         string _ultimo = "";
 
+        void Awake()
+        {
+            // nunca com o save de quem joga: o teste muda etapa, moedas e posição
+            if (Progresso.NomeDoSave == "save0.json") { Debug.LogError("[Auto] Desligado: use um save de teste."); enabled = false; }
+        }
+
         void Update()
         {
             _t -= Time.unscaledDeltaTime;

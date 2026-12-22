@@ -89,12 +89,13 @@ namespace Heroi
             return m;
         }
 
-        // pesos de bioma (suaves): cache por chamada
-        static readonly float[] _peso = new float[9];
+        // pesos de bioma (suaves): um cache por chamada em cada linha de execução (a grama usa isto fora do quadro principal)
+        [System.ThreadStatic] static float[] _pesoLinha;
 
         /// <summary>Peso de cada bioma no ponto (somam 1). Transição suave de uns 150 m entre os reinos.</summary>
         public static float[] Pesos(float x, float z)
         {
+            var _peso = _pesoLinha ??= new float[9];
             for (int i = 0; i < _peso.Length; i++) _peso[i] = 0f;
             float soma = 0f;
             foreach (var r in REGIOES)
@@ -341,17 +342,44 @@ namespace Heroi
         /// <summary>Onde não nasce grama alta (estrada, cidade, plantação, água, lama, areia, neve, cinza).</summary>
         public static bool SemGrama(float x, float z)
         {
-            if (x * x + z * z < (RAIO_MURALHA + 1f) * (RAIO_MURALHA + 1f)) return true;
-            var b = BiomaDe(x, z);
-            if (b == Bioma.Deserto || b == Bioma.Neve || b == Bioma.Vulcao) return true;
-            if (DistEstrada(x, z) < 3.2f) return true;
-            if (Mathf.Abs(x - CAMPO.x) < 15f && Mathf.Abs(z - CAMPO.z) < 16f) return true;
-            if (new Vector2(x - PANTANO.x, z - PANTANO.z).magnitude < 20f) return true;
-            if (new Vector2(x - ARENA.x, z - ARENA.z).magnitude < 23f) return true;
-            foreach (var r in REGIOES)
-                if (r.id != "pedraluz" && new Vector2(x - r.centro.x, z - r.centro.z).magnitude < r.raio * 0.6f) return true;
+            if (LugarSemGrama(x, z) || BiomaSemGrama(x, z) || DistEstrada(x, z) < 3.2f) return true;
             float h = Altura(x, z);
             return h < 0.1f || h > 40f;
+        }
+
+        /// <summary>Areia, neve e cinza não têm grama alta.</summary>
+        public static bool BiomaSemGrama(float x, float z)
+        {
+            var b = BiomaDe(x, z);
+            return b == Bioma.Deserto || b == Bioma.Neve || b == Bioma.Vulcao;
+        }
+
+        /// <summary>Cidade, plantação, pântano, arena e praças das vilas (só distâncias: conta barata).</summary>
+        public static bool LugarSemGrama(float x, float z)
+        {
+            if (x * x + z * z < (RAIO_MURALHA + 1f) * (RAIO_MURALHA + 1f)) return true;
+            if (Mathf.Abs(x - CAMPO.x) < 15f && Mathf.Abs(z - CAMPO.z) < 16f) return true;
+            if (Perto(x, z, PANTANO, 20f) || Perto(x, z, ARENA, 23f)) return true;
+            foreach (var r in REGIOES)
+                if (r.id != "pedraluz" && Perto(x, z, r.centro, r.raio * 0.6f)) return true;
+            return false;
+        }
+
+        static bool Perto(float x, float z, Vector3 c, float raio) { float dx = x - c.x, dz = z - c.z; return dx * dx + dz * dz < raio * raio; }
+
+        // ------------------------------------------------------------ malha do chão (montador e grama usam a mesma grade)
+
+        public const float PEDACO_CHAO = 200f;
+
+        /// <summary>Distância entre os vértices do chão neste ponto: 4 m, ou 2 m nos pedaços com rio, lago ou praia (margem mais lisa).</summary>
+        public static float PassoChao(float x, float z)
+        {
+            float px = X0 + Mathf.Floor((x - X0) / PEDACO_CHAO) * PEDACO_CHAO, pz = Z0 + Mathf.Floor((z - Z0) / PEDACO_CHAO) * PEDACO_CHAO;
+            float ex = px + PEDACO_CHAO, ez = pz + PEDACO_CHAO;
+            const float M = 14f;   // meia largura do rio cavado + folga
+            if (px < 440f && ex > -440f && ((pz < 314f + M && ez > 286f - M) || (pz < 555f + M && ez > 535f - M))) return 2f;
+            if (px < LAGO.x + RAIO_LAGO + M && ex > LAGO.x - RAIO_LAGO - M && pz < LAGO.z + RAIO_LAGO + M && ez > LAGO.z - RAIO_LAGO - M) return 2f;
+            return 4f;
         }
 
         /// <summary>Lugar livre para árvore, pedra ou arbusto (fora de cidade, estrada, vilas e água).</summary>

@@ -127,8 +127,6 @@ namespace Heroi
             DarioIA(dt);
             Bolsa(dt);
             AtualizarHud();
-            var tec = UnityEngine.InputSystem.Keyboard.current;
-            if (tec != null && tec.f6Key.wasPressedThisFrame) NovoDia();   // tecla de teste até existir a pousada
         }
 
         // ============================================================ Lira

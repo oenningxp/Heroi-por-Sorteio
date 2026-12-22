@@ -1,3 +1,4 @@
+using System.IO;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
@@ -47,7 +48,7 @@ namespace Heroi.Editor
                 m.SetFloat("_Emissao", 1f); m.SetColor("_EmissaoCor", cor * 0.22f);
                 m.SetFloat("_RimForca", 0.45f);
                 m.enableInstancing = true;
-                Salvar(m, MATS + "/Planta_" + item + ".mat");
+                m = Salvar(m, MATS + "/Planta_" + item + ".mat");
                 foreach (var r in rs) { var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) ms[i] = m; r.sharedMaterials = ms; }
             }
             foreach (var r in rs) { r.shadowCastingMode = ShadowCastingMode.Off; r.sharedMaterial.enableInstancing = true; }
@@ -93,13 +94,17 @@ namespace Heroi.Editor
         /// prefab em Resources/Cenarios (os capítulos carregam por nome). Mantém a origem do Blender (chão ou convés).
         /// </summary>
         [MenuItem("Heroi/Preparar cenários do Blender")]
-        public static void PrepararCenarios()
+        public static void PrepararCenarios() => PrepararPasta(BLENDER + "/Cenarios", "Assets/_Heroi/Resources", "Cenarios");
+
+        /// <summary>Móveis e enfeites das salas (Arte/Blender/Interiores): prefabs em Gerado/Interiores, usados só pelo montador.</summary>
+        [MenuItem("Heroi/Preparar interiores do Blender")]
+        public static void PrepararInteriores() => PrepararPasta(BLENDER + "/Interiores", GERADO, "Interiores");
+
+        static void PrepararPasta(string raizC, string destino, string sub)
         {
-            string raizC = BLENDER + "/Cenarios";
             if (!AssetDatabase.IsValidFolder(raizC)) return;
-            string res = "Assets/_Heroi/Resources";
-            if (!AssetDatabase.IsValidFolder(res)) AssetDatabase.CreateFolder("Assets/_Heroi", "Resources");
-            if (!AssetDatabase.IsValidFolder(res + "/Cenarios")) AssetDatabase.CreateFolder(res, "Cenarios");
+            if (!AssetDatabase.IsValidFolder(destino)) AssetDatabase.CreateFolder(Path.GetDirectoryName(destino).Replace('\\', '/'), Path.GetFileName(destino));
+            if (!AssetDatabase.IsValidFolder(destino + "/" + sub)) AssetDatabase.CreateFolder(destino, sub);
             foreach (var pasta in AssetDatabase.GetSubFolders(raizC))
             {
                 string nome = System.IO.Path.GetFileName(pasta);
@@ -118,7 +123,7 @@ namespace Heroi.Editor
                 mod.transform.SetParent(raiz.transform, false);
                 foreach (var r in mod.GetComponentsInChildren<Renderer>()) { var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) ms[i] = mat; r.sharedMaterials = ms; }
                 foreach (var c in raiz.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
-                PrefabUtility.SaveAsPrefabAsset(raiz, $"{res}/Cenarios/{nome}.prefab");
+                PrefabUtility.SaveAsPrefabAsset(raiz, $"{destino}/{sub}/{nome}.prefab");
                 Object.DestroyImmediate(raiz);
                 Debug.Log("[Heroi] Cenário do Blender: " + nome);
             }

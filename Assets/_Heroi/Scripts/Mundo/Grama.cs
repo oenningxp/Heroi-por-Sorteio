@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -21,10 +23,9 @@ namespace Heroi
         public List<Vector4> zonasSemGrama = new();  // x,z = centro, w = raio (praça, estrada…)
 
         Mesh _lamina;
-        readonly List<Bloco> _blocos = new();
         RenderParams _rp;
 
-        class Bloco { public Vector3 centro; public Matrix4x4[] matrizes; }
+        class Bloco { public Vector2Int k; public Vector3 centro; public float alto; public Matrix4x4[] matrizes; }
 
         void Start()
         {
@@ -52,65 +53,147 @@ namespace Heroi
             return m;
         }
 
-        // blocos gerados sob demanda perto da câmera (o mundo é grande demais para espalhar tudo no começo)
+        // ------------------------------------------------------------ blocos em segundo plano
+        // O mundo é grande demais para espalhar tudo no começo: cada bloco de 16 m nasce quando a câmera chega perto.
+        // A conta (altura do chão, estrada, bioma) roda em tarefas fora do quadro principal: feita aqui ela custava
+        // de 50 a 170 ms por bloco e derrubava o FPS por alguns segundos sempre que o herói mudava de lugar.
         readonly Dictionary<Vector2Int, Bloco> _mapa = new();
-        readonly Queue<Vector2Int> _fila = new();
-        readonly HashSet<Vector2Int> _naFila = new();
+        readonly List<Vector2Int> _fila = new();
+        readonly HashSet<Vector2Int> _pedidos = new();
+        readonly ConcurrentQueue<Bloco> _prontos = new();
+        readonly Plane[] _planos = new Plane[6];
+        int _rodando, _maxTarefas;
+        Vector2Int _celulaAtual = new(1 << 20, 0);   // longe de tudo: o primeiro quadro conta como viagem
+        float _distPedida;
 
-        void Espalhar() { }
+        public static Grama Atual { get; private set; }
 
+        /// <summary>A grama em volta da câmera já nasceu? (as viagens esperam isto com a tela escura)</summary>
+        public bool Pronta => _fila.Count == 0 && _rodando == 0 && _prontos.IsEmpty;
+
+        void Espalhar()
+        {
+            Atual = this;
+            _maxTarefas = Mathf.Clamp(SystemInfo.processorCount - 2, 1, 4);
+            Terreno.Altura(0f, 0f); Terreno.Relevo(0f, 0f);   // cria as tabelas do terreno antes das tarefas
+        }
+
+        /// <summary>Espalha as lâminas de um bloco. Roda fora do quadro principal: só contas, nada de objetos da Unity.</summary>
         Bloco Gerar(Vector2Int k)
         {
             var rng = new System.Random(k.x * 73856093 ^ k.y * 19349663);
-            int porBloco = Mathf.RoundToInt(tamBloco * tamBloco * densidade);
+            int porBloco = (int)(tamBloco * tamBloco * densidade + 0.5f);
+            float bx = k.x * tamBloco, bz = k.y * tamBloco;
+
+            // alturas na mesma grade da malha do chão: a lâmina nasce exatamente no chão que se vê
+            float passo = Terreno.PassoChao(bx + tamBloco * 0.5f, bz + tamBloco * 0.5f);
+            int gx0 = Mathf.FloorToInt((bx - Terreno.X0) / passo), gz0 = Mathf.FloorToInt((bz - Terreno.Z0) / passo);
+            int n = Mathf.CeilToInt(tamBloco / passo) + 2;
+            var alt = new float[n * n]; var livre = new float[n * n];
+            float hMin = float.MaxValue, hMax = float.MinValue;
+            for (int iz = 0; iz < n; iz++)
+                for (int ix = 0; ix < n; ix++)
+                {
+                    float x = Terreno.X0 + (gx0 + ix) * passo, z = Terreno.Z0 + (gz0 + iz) * passo;
+                    float h = Terreno.Altura(x, z);
+                    alt[iz * n + ix] = h;
+                    livre[iz * n + ix] = Terreno.BiomaSemGrama(x, z) ? 0f : 1f;
+                    if (h < hMin) hMin = h; if (h > hMax) hMax = h;
+                }
+
             var lista = new List<Matrix4x4>(porBloco);
-            Vector3 b0 = new(k.x * tamBloco, 0, k.y * tamBloco);
+            float meio = tamBloco * 0.5f, diag = tamBloco * 0.7072f;
+            bool pertoEstrada = Terreno.DistEstrada(bx + meio, bz + meio) < 3.2f + diag;
             for (int i = 0; i < porBloco; i++)
             {
-                float x = b0.x + (float)rng.NextDouble() * tamBloco;
-                float z = b0.z + (float)rng.NextDouble() * tamBloco;
-                if (Bloqueado(x, z) || Terreno.SemGrama(x, z)) continue;
-                // altura e inclinação direto da forma do mundo (o chão agora é feito de vários pedaços)
-                float h = Terreno.Altura(x, z);
-                float hx = Terreno.Altura(x + 0.8f, z) - h, hz = Terreno.Altura(x, z + 0.8f) - h;
-                if (hx * hx + hz * hz > 0.8f * 0.8f * 0.78f) continue;   // ~ normal.y < 0.75
-                var hit = new { point = new Vector3(x, h, z) };
-                float alt = 0.28f + (float)rng.NextDouble() * 0.32f;
-                float larg = 0.8f + (float)rng.NextDouble() * 0.6f;
-                var rot = Quaternion.Euler((float)rng.NextDouble() * 16f - 8f, (float)rng.NextDouble() * 360f, (float)rng.NextDouble() * 16f - 8f);
-                lista.Add(Matrix4x4.TRS(hit.point - Vector3.up * 0.03f, rot, new Vector3(larg, alt, larg)));
+                float x = bx + (float)rng.NextDouble() * tamBloco, z = bz + (float)rng.NextDouble() * tamBloco;
+                double sorteio = rng.NextDouble();
+                float altura = 0.28f + (float)rng.NextDouble() * 0.32f, larg = 0.8f + (float)rng.NextDouble() * 0.6f;
+                float ax = ((float)rng.NextDouble() * 16f - 8f) * Mathf.Deg2Rad, ay = (float)rng.NextDouble() * Mathf.PI * 2f, az = ((float)rng.NextDouble() * 16f - 8f) * Mathf.Deg2Rad;
+
+                // célula da grade e triângulo (a malha do chão divide cada quadrado pela diagonal b–d)
+                float fx = (x - Terreno.X0) / passo - gx0, fz = (z - Terreno.Z0) / passo - gz0;
+                int cx = Mathf.Clamp((int)fx, 0, n - 2), cz = Mathf.Clamp((int)fz, 0, n - 2);
+                fx -= cx; fz -= cz;
+                int a = cz * n + cx, b = a + 1, d = a + n, e = d + 1;
+                // transição de bioma: a grama rareia aos poucos em vez de acabar numa linha
+                float vaga = Mathf.Lerp(Mathf.Lerp(livre[a], livre[b], fx), Mathf.Lerp(livre[d], livre[e], fx), fz);
+                if (sorteio >= vaga) continue;
+                float h, dx, dz;
+                if (fx + fz <= 1f) { dx = alt[b] - alt[a]; dz = alt[d] - alt[a]; h = alt[a] + dx * fx + dz * fz; }
+                else { dx = alt[e] - alt[d]; dz = alt[e] - alt[b]; h = alt[e] - dx * (1f - fx) - dz * (1f - fz); }
+                if (h < 0.1f || h > 40f) continue;
+                dx /= passo; dz /= passo;
+                if (dx * dx + dz * dz > 0.78f) continue;                          // barranco (~ normal.y < 0,75)
+                if (Terreno.LugarSemGrama(x, z) || Bloqueado(x, z)) continue;
+                if (pertoEstrada && Terreno.DistEstrada(x, z) < 3.2f) continue;
+                lista.Add(Matriz(x, h - 0.03f, z, ax, ay, az, larg, altura));
             }
-            return new Bloco { centro = b0 + new Vector3(tamBloco, 0, tamBloco) * 0.5f, matrizes = lista.ToArray() };
+            return new Bloco { k = k, centro = new Vector3(bx + meio, (hMin + hMax) * 0.5f, bz + meio), alto = (hMax - hMin) * 0.5f + 1f, matrizes = lista.ToArray() };
+        }
+
+        /// <summary>Posição, giro (Z, X, Y) e escala numa matriz, sem chamar a Unity.</summary>
+        static Matrix4x4 Matriz(float x, float y, float z, float ax, float ay, float az, float larg, float alto)
+        {
+            float sx = Mathf.Sin(ax), cx = Mathf.Cos(ax), sy = Mathf.Sin(ay), cy = Mathf.Cos(ay), sz = Mathf.Sin(az), cz = Mathf.Cos(az);
+            var m = new Matrix4x4();
+            m.m00 = (cy * cz + sy * sx * sz) * larg; m.m01 = (-cy * sz + sy * sx * cz) * alto; m.m02 = sy * cx * larg; m.m03 = x;
+            m.m10 = cx * sz * larg; m.m11 = cx * cz * alto; m.m12 = -sx * larg; m.m13 = y;
+            m.m20 = (-sy * cz + cy * sx * sz) * larg; m.m21 = (sy * sz + cy * sx * cz) * alto; m.m22 = cy * cx * larg; m.m23 = z;
+            m.m33 = 1f;
+            return m;
         }
 
         void Pedir(Vector3 c)
         {
-            int r = Mathf.CeilToInt(distancia / tamBloco);
-            int cx = Mathf.FloorToInt(c.x / tamBloco), cz = Mathf.FloorToInt(c.z / tamBloco);
-            for (int dx = -r; dx <= r; dx++)
-                for (int dz = -r; dz <= r; dz++)
+            var celula = new Vector2Int(Mathf.FloorToInt(c.x / tamBloco), Mathf.FloorToInt(c.z / tamBloco));
+            if (celula != _celulaAtual || _distPedida != distancia)
+            {
+                bool longe = Mathf.Abs(celula.x - _celulaAtual.x) > 6 || Mathf.Abs(celula.y - _celulaAtual.y) > 6;
+                _celulaAtual = celula; _distPedida = distancia;
+                // viajou: o que ainda não começou do lugar antigo não interessa mais
+                if (longe) { foreach (var k in _fila) _pedidos.Remove(k); _fila.Clear(); }
+                int r = Mathf.CeilToInt(distancia / tamBloco);
+                float lim = (distancia + tamBloco) * (distancia + tamBloco);
+                for (int dx = -r; dx <= r; dx++)
+                    for (int dz = -r; dz <= r; dz++)
+                    {
+                        var k = new Vector2Int(celula.x + dx, celula.y + dz);
+                        if (_mapa.ContainsKey(k) || _pedidos.Contains(k)) continue;
+                        float ex = (k.x + 0.5f) * tamBloco - c.x, ez = (k.y + 0.5f) * tamBloco - c.z;
+                        if (ex * ex + ez * ez > lim) continue;
+                        _fila.Add(k); _pedidos.Add(k);
+                    }
+                // os mais próximos primeiro (tira do fim da lista)
+                _fila.Sort((p, q) => Dist2(q, celula).CompareTo(Dist2(p, celula)));
+                // esquece blocos muito longe
+                if (_mapa.Count > 500)
                 {
-                    var k = new Vector2Int(cx + dx, cz + dz);
-                    if (_mapa.ContainsKey(k) || _naFila.Contains(k)) continue;
-                    Vector3 centro = new((k.x + 0.5f) * tamBloco, 0, (k.y + 0.5f) * tamBloco);
-                    if ((centro - new Vector3(c.x, 0, c.z)).sqrMagnitude > (distancia + tamBloco) * (distancia + tamBloco)) continue;
-                    _fila.Enqueue(k); _naFila.Add(k);
+                    var fora = new List<Vector2Int>();
+                    foreach (var kv in _mapa)
+                    {
+                        float ex = kv.Value.centro.x - c.x, ez = kv.Value.centro.z - c.z;
+                        if (ex * ex + ez * ez > 6f * distancia * distancia) fora.Add(kv.Key);
+                    }
+                    foreach (var k in fora) { _mapa.Remove(k); _pedidos.Remove(k); }
                 }
-            // gera poucos blocos por quadro para não travar
-            int orcamento = _mapa.Count < 8 ? 64 : 3;
-            while (_fila.Count > 0 && orcamento-- > 0)
-            {
-                var k = _fila.Dequeue(); _naFila.Remove(k);
-                _mapa[k] = Gerar(k);
             }
-            // esquece blocos muito longe
-            if (_mapa.Count > 900)
+            while (_prontos.TryDequeue(out var b)) { _rodando--; _mapa[b.k] = b; }
+            while (_rodando < _maxTarefas && _fila.Count > 0)
             {
-                var longe = new List<Vector2Int>();
-                foreach (var kv in _mapa) if ((kv.Value.centro - c).sqrMagnitude > 4f * distancia * distancia) longe.Add(kv.Key);
-                foreach (var k in longe) _mapa.Remove(k);
+                var k = _fila[_fila.Count - 1]; _fila.RemoveAt(_fila.Count - 1);
+                _rodando++;
+                Task.Run(() =>
+                {
+                    Bloco b;
+                    try { b = Gerar(k); }
+                    catch (System.Exception e) { Debug.LogWarning("[Heroi] Grama: " + e.Message); b = new Bloco { k = k, matrizes = System.Array.Empty<Matrix4x4>() }; }
+                    _prontos.Enqueue(b);
+                });
             }
         }
+
+        static int Dist2(Vector2Int a, Vector2Int b) { int dx = a.x - b.x, dz = a.y - b.y; return dx * dx + dz * dz; }
 
         // clareiras pequenas em volta de plantas colhíveis e baús (grade de 0,5 m), para a grama não esconder
         static readonly HashSet<long> _clareiras = new();
@@ -118,12 +201,13 @@ namespace Heroi
         public static void Clareira(Vector3 p, float raio)
         {
             int r = Mathf.CeilToInt(raio * 2f), cx = Mathf.FloorToInt(p.x * 2f), cz = Mathf.FloorToInt(p.z * 2f);
-            for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) if (i * i + j * j <= r * r) _clareiras.Add(Celula(cx + i, cz + j));
+            lock (_clareiras)   // as tarefas da grama leem esta lista
+                for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) if (i * i + j * j <= r * r) _clareiras.Add(Celula(cx + i, cz + j));
         }
 
         bool Bloqueado(float x, float z)
         {
-            if (_clareiras.Count > 0 && _clareiras.Contains(Celula(Mathf.FloorToInt(x * 2f), Mathf.FloorToInt(z * 2f)))) return true;
+            lock (_clareiras) if (_clareiras.Count > 0 && _clareiras.Contains(Celula(Mathf.FloorToInt(x * 2f), Mathf.FloorToInt(z * 2f)))) return true;
             foreach (var zz in zonasSemGrama)
             {
                 float dx = x - zz.x, dz = z - zz.z;
@@ -142,13 +226,18 @@ namespace Heroi
             var cam = Camera.main;
             if (cam == null || material == null) return;
             Vector3 c = cam.transform.position;
+            if (Terreno.EhInterior(c)) return;   // dentro de casa não há grama (antes gerava blocos à toa)
             Pedir(c);
             float d2 = distancia * distancia;
+            GeometryUtility.CalculateFrustumPlanes(cam, _planos);
             foreach (var b in _mapa.Values)
             {
+                if (b.matrizes.Length == 0) continue;
                 float dx = b.centro.x - c.x, dz = b.centro.z - c.z;
                 float dd = dx * dx + dz * dz;
                 if (dd > d2) continue;
+                // atrás da câmera: não desenha
+                if (dd > 400f && !GeometryUtility.TestPlanesAABB(_planos, new Bounds(b.centro, new Vector3(tamBloco + 1f, b.alto * 2f, tamBloco + 1f)))) continue;
                 // de longe desenha só parte das lâminas
                 float k = Mathf.Clamp01(1.25f - Mathf.Sqrt(dd) / distancia) * qualidade;
                 int n = Mathf.Clamp(Mathf.RoundToInt(b.matrizes.Length * k), 0, b.matrizes.Length);

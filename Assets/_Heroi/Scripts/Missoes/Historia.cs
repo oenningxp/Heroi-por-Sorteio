@@ -39,8 +39,10 @@ namespace Heroi
             StartCoroutine(Comecar());
         }
 
+#if UNITY_EDITOR
         void Update()
         {
+            // só no Editor: F8 chama o próximo monstro do bestiário (para conferir os modelos)
             var tec = UnityEngine.InputSystem.Keyboard.current;
             if (tec != null && tec.f8Key.wasPressedThisFrame && bestiario != null && bestiario.Length > 0 && D)
             {
@@ -50,6 +52,7 @@ namespace Heroi
                 Jogo.Aviso(go.GetComponent<Inimigo>()?.nomeExibido);
             }
         }
+#endif
 
         // ================================================================== estado inicial / continuar
 
@@ -68,7 +71,7 @@ namespace Heroi
             G?.Membro("Celestina", e >= 4, false);
             G?.Membro("Lira", e >= 7, false);
             G?.Membro("Hilda", e >= 9, false);
-            if (G && Progresso.Flags.Contains("_magia_usada")) { G.magia = Grupo.Magia.Usada; }
+            if (G && Progresso.Flags.Contains("_magia_usada")) { G.magia = Grupo.Magia.Usada; Progresso.Flags.Remove("_magia_usada"); }
             if (colina) colina.SetActive(e < 7);
             if (barreiraPonte) barreiraPonte.SetActive(e < 20);
             if (fogueira) fogueira.SetActive(false);
@@ -87,10 +90,21 @@ namespace Heroi
             if (guarda) guarda.falas = new List<Fala> { L("Guarda", e < 2 ? "O palácio só abre ao meio-dia, pro sorteio." : "Boa sorte, Herói. Sinceramente. De verdade.") };
             if (arauto) arauto.falas = new List<Fala> { L("Arauto", "Todo aventureiro registrado concorre! Que o destino escolha o mais... disponível!") };
             if (rei) rei.falas = new List<Fala> { L("Rei Aldemar III", "Boa sorte, Herói. Sinceramente.") };
+            AtualizarTrono();
             if (escriva) escriva.falas = new List<Fala> { L("Escrivã", "Próximo!") };
             if (multidao != null) foreach (var m in multidao) if (m) m.SetActive(e <= 2);
             D?.DefinirPontoSeguro(Terreno.INICIO + Vector3.up * 0.2f);
         }
+
+        /// <summary>Põe ou tira o Rei do trono (para não haver dois ao mesmo tempo quando ele aparece em outro lugar).</summary>
+        public static void ReiNoTrono(bool sentado)
+        {
+            var h = FindAnyObjectByType<Historia>();
+            if (h && h.rei) h.rei.gameObject.SetActive(sentado);
+        }
+
+        /// <summary>Depois do final, o trono fica vazio se o Rei abdicou ou foi preso.</summary>
+        public static void AtualizarTrono() => ReiNoTrono(!Progresso.Flags.Contains("epilogo_perdoar") && !Progresso.Flags.Contains("epilogo_prender"));
 
         IEnumerator Continuar(int e)
         {

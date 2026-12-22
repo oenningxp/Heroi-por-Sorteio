@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Heroi
 {
-    /// <summary>Porta que leva para outro lugar (interiores): perto dela aperte E. A história pode trancar e reagir.</summary>
+    /// <summary>Porta que leva para outro lugar (interiores): perto dela aperte F. A história pode trancar e reagir.</summary>
     public class Portal : MonoBehaviour
     {
         public string id = "";
@@ -70,12 +70,27 @@ namespace Heroi
     /// <summary>Leva o Dario (e o grupo) para outro ponto.</summary>
     public static class Viajar
     {
+        /// <summary>A tela está escura esperando o lugar novo ficar pronto.</summary>
+        public static bool Carregando { get; private set; }
+        /// <summary>O herói acabou de ser levado para outro lugar (as vilas conferem já se precisam acordar).</summary>
+        public static event System.Action Chegou;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Zerar() { Chegou = null; Recomecar(); }
+
+        /// <summary>A cena começou de novo (novo jogo): nenhuma viagem está no meio.</summary>
+        public static void Recomecar() { Carregando = false; Viajou = false; }
+
+        /// <summary>Alguém foi levado para outro lugar e a tela ainda não clareou.</summary>
+        public static bool Viajou { get; private set; }
+
         /// <summary>
-        /// Com a tela ainda escura: espera o lugar novo terminar de "acordar" (primeiros quadros pesados de shader,
-        /// texturas e física) antes de clarear, para o tranco não aparecer no jogo. No máximo 3 segundos.
+        /// Com a tela ainda escura: espera a grama e os moradores do lugar novo nascerem e os primeiros quadros
+        /// (texturas, shaders) passarem antes de clarear. No máximo 3 segundos.
         /// </summary>
         public static IEnumerator EsperarEstabilizar(float maximo = 3f)
         {
+            Carregando = true;
             float t = 0f; int bons = 0, quadros = 0;
             while (t < maximo)
             {
@@ -83,8 +98,12 @@ namespace Heroi
                 float dt = Time.unscaledDeltaTime;
                 t += dt; quadros++;
                 bons = dt < 1f / 28f ? bons + 1 : 0;
-                if (quadros >= 4 && bons >= 6) break;
+                var d = Dario.Atual;
+                bool dentro = d && Terreno.EhInterior(d.transform.position);
+                bool grama = dentro || !Grama.Atual || !Grama.Atual.isActiveAndEnabled || Grama.Atual.Pronta;
+                if (quadros >= 4 && bons >= 4 && grama && AosPoucos.Pendentes == 0) break;
             }
+            Carregando = false; Viajou = false;
         }
 
         public static void Levar(Vector3 pos, float yaw)
@@ -92,6 +111,8 @@ namespace Heroi
             var d = Dario.Atual;
             if (d == null) return;
             d.Teleportar(pos, yaw);
+            Viajou = true;
+            Chegou?.Invoke();
             var g = Grupo.Atual;
             if (g == null) return;
             int i = 0;

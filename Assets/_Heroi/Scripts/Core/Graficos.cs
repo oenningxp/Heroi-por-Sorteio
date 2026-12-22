@@ -18,7 +18,35 @@ namespace Heroi
         public static float FatorParticulas => Nivel == 0 ? 0.35f : Nivel == 1 ? 0.7f : 1f;
 
         void Awake() { Atual = this; }
-        void Start() { Aplicar(PlayerPrefs.GetInt("Heroi.Graficos", 1)); }
+        void Start() { Aplicar(PlayerPrefs.GetInt("Heroi.Graficos", 1)); AplicarLimite(); }
+
+        // ------------------------------------------------------------ tela e limite de quadros
+
+        public static readonly string[] LIMITES = { "FPS: até 60", "FPS: igual à tela", "FPS: sem limite" };
+
+        /// <summary>Quantos quadros por segundo o jogo pode desenhar. Por padrão acompanha a tela (sem cortes na imagem e o PC esquenta menos).</summary>
+        public static int Limite
+        {
+            get => Mathf.Clamp(PlayerPrefs.GetInt("Heroi.LimiteFps", 1), 0, 2);
+            set { PlayerPrefs.SetInt("Heroi.LimiteFps", Mathf.Clamp(value, 0, 2)); AplicarLimite(); }
+        }
+
+        public static void AplicarLimite()
+        {
+            QualitySettings.vSyncCount = Limite == 1 ? 1 : 0;
+            Application.targetFrameRate = Limite == 0 ? 60 : -1;
+        }
+
+        public static bool TelaCheia
+        {
+            get => Screen.fullScreen;
+            set
+            {
+                var t = Screen.currentResolution;
+                if (value) Screen.SetResolution(t.width, t.height, FullScreenMode.FullScreenWindow);
+                else Screen.SetResolution(Mathf.RoundToInt(t.width * 0.75f), Mathf.RoundToInt(t.height * 0.75f), FullScreenMode.Windowed);
+            }
+        }
 
         public void Aplicar(int n)
         {

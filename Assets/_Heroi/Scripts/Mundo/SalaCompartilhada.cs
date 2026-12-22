@@ -4,16 +4,16 @@ using UnityEngine;
 namespace Heroi
 {
     /// <summary>
-    /// Sala compartilhada (casa por dentro): toda porta de casa leva para cá. Ao entrar, aparece um morador diferente
-    /// (modelo, cor e fala sorteados pela porta) — parece que cada casa tem sua família.
+    /// Sala compartilhada (casa por dentro): há vários tipos de casa e cada porta do mundo leva sempre para o mesmo tipo.
+    /// Ao entrar, aparecem os moradores daquela porta (modelo, cor e fala sorteados por ela), então cada casa tem sua família.
     /// </summary>
     public class SalaCompartilhada : MonoBehaviour
     {
         public string tipo = "casa";
-        public Vector3 lugarMorador;
-        public float yawMorador;
+        [Tooltip("Onde ficam os moradores: x, y, z e giro (graus).")]
+        public List<Vector4> lugares = new();
         public List<Fala> falas = new();
-        GameObject _morador;
+        readonly List<GameObject> _moradores = new();
 
         void OnEnable() => Portal.AoEntrarEmCasa += Entrou;
         void OnDisable() => Portal.AoEntrarEmCasa -= Entrou;
@@ -21,15 +21,23 @@ namespace Heroi
         void Entrou(Portal p)
         {
             if (p.tipoInterior != tipo) return;
-            if (_morador) Destroy(_morador);
-            int semente = Mathf.RoundToInt(p.transform.position.x * 13f + p.transform.position.z * 7f);
-            _morador = Povo.Avulso(lugarMorador, yawMorador, semente, "", transform);
-            if (_morador == null) return;
-            var conv = _morador.GetComponent<Conversavel>();
-            if (conv && falas.Count > 0)
+            foreach (var m in _moradores) if (m) Destroy(m);
+            _moradores.Clear();
+            int semente = Mathf.Abs(Mathf.RoundToInt(p.transform.position.x * 13f + p.transform.position.z * 7f));
+            // às vezes só um está em casa
+            int quantos = lugares.Count < 2 || semente % 3 == 0 ? Mathf.Min(1, lugares.Count) : lugares.Count;
+            for (int i = 0; i < quantos; i++)
             {
-                var f = falas[Mathf.Abs(semente) % falas.Count];
-                conv.nome = f.quem; conv.falas = new List<Fala> { f };
+                var l = lugares[(i + semente) % lugares.Count];
+                var go = Povo.Avulso(new Vector3(l.x, l.y, l.z), l.w, semente + i * 101, "", transform);
+                if (go == null) continue;
+                _moradores.Add(go);
+                var conv = go.GetComponent<Conversavel>();
+                if (conv && falas.Count > 0)
+                {
+                    var f = falas[(semente + i) % falas.Count];
+                    conv.nome = f.quem; conv.falas = new List<Fala> { f };
+                }
             }
         }
     }

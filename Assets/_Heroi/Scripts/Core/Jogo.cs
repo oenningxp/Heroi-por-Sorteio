@@ -27,7 +27,7 @@ namespace Heroi
         {
             Atual = this;
             EmDialogo = false; Pausado = false; EmCena = false; Moedas = 20; Xp = 0; Nivel = 4;
-            Application.targetFrameRate = -1;
+            Viajar.Recomecar();
             Controles.Garantir();
         }
 

@@ -191,7 +191,7 @@ namespace Heroi
             acoes.Add(ataque);
 
             // barra de vida
-            var barra = Caixa(_raiz, 660, null, null, 39, 780, -1);
+            var barra = Caixa(_raiz, 585, null, null, 39, 750, -1);   // centro da tela; acaba antes dos botões de ação
             Linha(barra, 15);
             _nivelT = Rotulo(barra, "Nv 4", 21, Color.white, nunito, true); Sombra(_nivelT);
             var trilho = new VisualElement();
@@ -208,6 +208,7 @@ namespace Heroi
             _vidaT.style.unityTextAlign = TextAnchor.MiddleCenter;
             barra.Add(trilho);
             _pocoesT = Rotulo(barra, "R  ·  0 poções", 19, new Color(0.75f, 1f, 0.75f), nunito, true); Sombra(_pocoesT);
+            _pocoesT.style.minWidth = 112; _pocoesT.style.unityTextAlign = TextAnchor.MiddleLeft;
 
             // alvo travado / inimigo com vida
             _alvoBox = Caixa(_raiz, 0, 0, null, null, 190, -1);
@@ -604,6 +605,15 @@ namespace Heroi
             void MarcarG() { for (int i = 0; i < botoesG.Count; i++) botoesG[i].style.backgroundColor = i == Graficos.Nivel ? Ouro : new Color(Creme.r, Creme.g, Creme.b, 0.6f); }
             MarcarG();
             c.Add(linhaG);
+            // tela cheia / janela e limite de quadros
+            var linhaT = new VisualElement(); linhaT.style.flexDirection = FlexDirection.Row; linhaT.style.alignItems = Align.Center; linhaT.style.marginTop = 18;
+            var bt = BotaoTexto(Graficos.TelaCheia ? "Tela cheia" : "Janela", Creme, null);
+            ((Button)bt).clicked += () => { bool cheia = !Graficos.TelaCheia; Graficos.TelaCheia = cheia; ((Button)bt).text = cheia ? "Tela cheia" : "Janela"; };
+            bt.style.height = 48; linhaT.Add(bt);
+            var bf = BotaoTexto(Graficos.LIMITES[Graficos.Limite], Creme, null);
+            ((Button)bf).clicked += () => { Graficos.Limite = (Graficos.Limite + 1) % Graficos.LIMITES.Length; ((Button)bf).text = Graficos.LIMITES[Graficos.Limite]; };
+            bf.style.height = 48; linhaT.Add(bf);
+            c.Add(linhaT);
             var dica = Rotulo(c, "Dica: segure Alt durante o jogo para soltar o mouse e clicar nos ícones da tela. R bebe uma poção, M abre o mapa e F3 mostra o FPS. Com controle: ↑ poção, Y/△ interagir, LB/L1 troca de herói.", 20, OuroClaro, nunito, false);
             dica.style.marginTop = 18; dica.style.whiteSpace = WhiteSpace.Normal;
             var linha = new VisualElement(); linha.style.flexDirection = FlexDirection.Row; linha.style.marginTop = 36;
@@ -727,6 +737,8 @@ namespace Heroi
         /// <summary>Escurece (1) ou clareia (0) a tela em "dur" segundos.</summary>
         public System.Collections.IEnumerator Escurecer(float alvo, float dur)
         {
+            // clareando depois de uma viagem (porta, estátua ou cena): espera o lugar novo ficar pronto
+            if (alvo <= 0f && Viajar.Viajou) yield return Viajar.EsperarEstabilizar();
             float ini = _preto.resolvedStyle.opacity;
             for (float t = 0; t < dur; t += Time.unscaledDeltaTime) { _preto.style.opacity = Mathf.Lerp(ini, alvo, t / dur); yield return null; }
             _preto.style.opacity = alvo;
@@ -1227,7 +1239,7 @@ namespace Heroi
             bool tec = Controles.Atual == Controles.Dispositivo.Teclado;
             if (_legendaEsquiva != null) _legendaEsquiva.text = tec ? "Botão direito" : Controles.Rotulo("Esquivar") + ": esquivar";
             if (_legendaAtaque != null) _legendaAtaque.text = tec ? "Segurar: carregar" : "Segurar " + Controles.Rotulo("Atacar") + ": carregar";
-            if (_pocoesT != null) _pocoesT.text = $"{Controles.Rotulo("Pocao")} · {Progresso.Pocoes} poções";
+            if (_pocoesT != null) _pocoesT.text = $"{Controles.Rotulo("Pocao")} · {Progresso.Pocoes} " + (Progresso.Pocoes == 1 ? "poção" : "poções");
         }
 
         public void Interacao(string texto)
@@ -1309,7 +1321,7 @@ namespace Heroi
             _clarao.style.opacity = _durClarao > 0 ? Mathf.Clamp01(_tClarao / _durClarao) * 0.85f : 0f;
             _tTitulo -= dt;
             _tituloT.style.opacity = _durTitulo > 0 ? Mathf.Clamp01(Mathf.Min(_tTitulo * 2f, (_durTitulo - _tTitulo) * 3f)) : 0f;
-            if (_pocoesT != null) _pocoesT.text = $"{Controles.Rotulo("Pocao")} · {Progresso.Pocoes} poções";
+            if (_pocoesT != null) _pocoesT.text = $"{Controles.Rotulo("Pocao")} · {Progresso.Pocoes} " + (Progresso.Pocoes == 1 ? "poção" : "poções");
             if (_nivelT != null) _nivelT.text = "Nv " + Jogo.Nivel;
             AtualizarEstrela(d);
             _tAviso -= dt;

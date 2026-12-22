@@ -338,7 +338,13 @@ namespace Heroi
                     var r = Peca(PrimitiveType.Cylinder, n, new Vector3(x * (tam.x / 2f + 0.05f), 0.35f, z * tam.z * 0.32f), new Vector3(0.7f, 0.075f, 0.7f), new Color(0.35f, 0.25f, 0.15f));
                     r.transform.localRotation = Quaternion.Euler(0, 0, 90f);
                 }
-            // modelo do Blender (carroça), se existir: as caixas ficam só para a colisão
+            // corpo sólido: o herói não atravessa a carroça, e o grupo desvia dela
+            var caixa = n.gameObject.AddComponent<BoxCollider>();
+            caixa.size = new Vector3(tam.x + 0.2f, tam.y + 0.7f, tam.z); caixa.center = new Vector3(0, (tam.y + 0.7f) / 2f + 0.15f, 0);
+            var rb = n.gameObject.AddComponent<Rigidbody>(); rb.isKinematic = true;
+            var obst = n.gameObject.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+            obst.shape = UnityEngine.AI.NavMeshObstacleShape.Box; obst.size = caixa.size; obst.center = caixa.center; obst.carving = false;
+            // modelo do Blender (carroça), se existir, no lugar das caixas simples
             var pf = Resources.Load<GameObject>("Cenarios/Carroca");
             if (pf)
             {
@@ -358,22 +364,59 @@ namespace Heroi
         {
             foreach (var g in gCaminho)
             {
-                var p = G(g);
-                while (alvo && Plano(alvo.position - p).magnitude > 0.6f)
+                // caminho de verdade até o próximo ponto: contorna casas, muros e pedras em vez de ir em linha reta
+                var rota = Rota(alvo.position, G(g));
+                for (int i = 0; i < rota.Count; i++)
                 {
-                    var d = Plano(p - alvo.position);
-                    bool junto = D && Vector3.Distance(D.transform.position, alvo.position) < perto;
-                    if (junto)
+                    var p = rota[i];
+                    float chegou = i == rota.Count - 1 ? 0.6f : 1.4f;
+                    float melhor = float.MaxValue, preso = 0f;
+                    while (alvo && Plano(alvo.position - p).magnitude > chegou)
                     {
-                        var dir = Desviar(alvo, d.normalized, 1.5f);
-                        alvo.position += dir * Mathf.Min(vel * Time.deltaTime, d.magnitude);
-                        alvo.position = new Vector3(alvo.position.x, Terreno.Altura(alvo.position.x, alvo.position.z), alvo.position.z);
-                        if (dir.sqrMagnitude > 0.01f) alvo.rotation = Quaternion.Slerp(alvo.rotation, Quaternion.LookRotation(dir), 1f - Mathf.Exp(-6f * Time.deltaTime));
+                        var d = Plano(p - alvo.position);
+                        bool junto = D && Vector3.Distance(D.transform.position, alvo.position) < perto;
+                        if (junto)
+                        {
+                            // rede de segurança: se não chega mais perto por 5 s (alguém no caminho), segue reto até o ponto
+                            if (d.magnitude < melhor - 0.05f) { melhor = d.magnitude; preso = 0f; } else preso += Time.deltaTime;
+                            var dir = preso > 5f ? d.normalized : Desviar(alvo, d.normalized, 1.5f);
+                            var novo = alvo.position + dir * Mathf.Min(vel * Time.deltaTime, d.magnitude);
+                            novo.y = Terreno.Altura(novo.x, novo.z);
+                            alvo.position = novo;
+                            if (dir.sqrMagnitude > 0.01f) alvo.rotation = Quaternion.Slerp(alvo.rotation, Quaternion.LookRotation(dir), 1f - Mathf.Exp(-4f * Time.deltaTime));
+                        }
+                        ObjetivoMundo(junto ? "Escolte até o destino (fique perto)" : "Fique perto para ele andar!", alvo.position);
+                        yield return null;
                     }
-                    ObjetivoMundo(junto ? "Escolte até o destino (fique perto)" : "Fique perto para ele andar!", alvo.position);
-                    yield return null;
                 }
             }
+        }
+
+        /// <summary>Pontos do caminho pelo NavMesh, com folga das paredes para uma carroça passar. Sem caminho: linha reta.</summary>
+        static List<Vector3> Rota(Vector3 de, Vector3 ate)
+        {
+            const float FOLGA = 2.2f;
+            var l = new List<Vector3>();
+            var todas = UnityEngine.AI.NavMesh.AllAreas;
+            if (UnityEngine.AI.NavMesh.SamplePosition(de, out var a, 8f, todas) && UnityEngine.AI.NavMesh.SamplePosition(ate, out var b, 8f, todas))
+            {
+                var caminho = new UnityEngine.AI.NavMeshPath();
+                if (UnityEngine.AI.NavMesh.CalculatePath(a.position, b.position, todas, caminho) && caminho.status == UnityEngine.AI.NavMeshPathStatus.PathComplete)
+                    for (int i = 1; i < caminho.corners.Length - 1; i++)
+                    {
+                        // a quina do obstáculo fica do lado de dentro da curva: o ponto vai para fora dela
+                        var c = caminho.corners[i];
+                        var dentro = Plano(caminho.corners[i - 1] - c).normalized + Plano(caminho.corners[i + 1] - c).normalized;
+                        if (dentro.sqrMagnitude > 0.0004f)
+                        {
+                            var fora = c - dentro.normalized * FOLGA;
+                            c = UnityEngine.AI.NavMesh.Raycast(c, fora, out var bate, todas) ? Vector3.Lerp(c, bate.position, 0.5f) : fora;
+                        }
+                        l.Add(c);
+                    }
+            }
+            l.Add(ate);
+            return l;
         }
 
         /// <summary>
@@ -394,7 +437,7 @@ namespace Heroi
                     if (h.normal.y > 0.6f) continue;                              // chão e rampas
                     if (h.collider is CharacterController || h.collider is TerrainCollider) continue;
                     if (h.collider.GetComponentInParent<Inimigo>() || h.collider.GetComponentInParent<Companheira>() || h.collider.GetComponentInParent<Dario>()) continue;
-                    if (h.collider.name == "Chao") continue;
+                    if (h.collider.name.StartsWith("Chao")) continue;
                     livre = false; break;
                 }
                 if (livre) return v;

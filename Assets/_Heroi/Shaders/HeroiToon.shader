@@ -22,6 +22,7 @@ Shader "Heroi/Toon"
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
         [Toggle] _Emissao ("Brilha (emissão)", Float) = 0
         _EmissaoCor ("Cor da emissão", Color) = (0,0,0,1)
+        _EmissaoTex ("Emissão com a cor da textura", Range(0,1)) = 0
     }
 
     SubShader
@@ -44,6 +45,7 @@ Shader "Heroi/Toon"
             half _OutlineWidth;
             half _Emissao;
             half4 _EmissaoCor;
+            half _EmissaoTex;
             half _NormalFofa;
             half _Cull;
             half4 _TingirCor;
@@ -135,7 +137,7 @@ Shader "Heroi/Toon"
                 half3 v = normalize(GetWorldSpaceViewDir(i.positionWS));
                 half rim = pow(saturate(1.0 - dot(n, v)), 4.0) * saturate(ndl * 0.5 + 0.5);
                 cor += _RimColor.rgb * rim * _RimForca;
-                cor += _EmissaoCor.rgb * _Emissao;
+                cor += _EmissaoCor.rgb * _Emissao * lerp(half3(1,1,1), albedo, _EmissaoTex);
 
                 cor = MixFog(cor, i.fog);
                 return half4(cor, 1);

@@ -46,7 +46,32 @@ namespace Heroi
         public static string ObjetivoTexto = "";
         public static Vector3? ObjetivoPos;
 
-        static string Caminho => Path.Combine(Application.persistentDataPath, "save0.json");
+        static string Caminho => Path.Combine(Application.persistentDataPath, NomeDoSave);
+
+        /// <summary>
+        /// Nome do arquivo do save. Os testes usam outro arquivo (no Editor: SessionState "Heroi.SaveTeste";
+        /// no jogo pronto: linha de comando -save nome) para nunca mexer no save de quem joga.
+        /// </summary>
+        public static string NomeDoSave
+        {
+            get
+            {
+#if UNITY_EDITOR
+                string t = UnityEditor.SessionState.GetString("Heroi.SaveTeste", "");
+                if (!string.IsNullOrEmpty(t)) return t;
+#endif
+                string a = Argumento("-save");
+                return string.IsNullOrEmpty(a) ? "save0.json" : "save_" + a + ".json";
+            }
+        }
+
+        /// <summary>Valor de um argumento da linha de comando (null se não veio).</summary>
+        public static string Argumento(string nome)
+        {
+            var a = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < a.Length; i++) if (a[i] == nome) return i + 1 < a.Length ? a[i + 1] : "";
+            return null;
+        }
         float _tSalvar = 60f;
         bool _carregou;
         Vector3? _posCarregada;
@@ -74,8 +99,10 @@ namespace Heroi
                 Etapa = d.etapa; Pocoes = d.pocoes;
                 Jogo.Moedas = d.moedas; Jogo.Xp = d.xp; Jogo.Nivel = Mathf.Max(1, d.nivel);
                 foreach (var f in d.flags) Flags.Add(f);
+                Flags.Remove("_magia_usada");   // saves antigos guardavam isto para sempre: a Lira ficava sem a suprema mesmo depois de descansar
                 foreach (var e in d.estatuas) Estatuas.Add(e);
                 Missoes.AddRange(d.missoes);
+                foreach (var m in Missoes) if (m.texto != null) m.texto = m.texto.Replace("aperte E nelas", "aperte F nelas");   // textos de saves antigos
                 if (d.temPos) _posCarregada = d.pos;
                 _vidaCarregada = d.vida;
                 if (d.magiaUsada) Flags.Add("_magia_usada");
@@ -137,7 +164,7 @@ namespace Heroi
             Mudou?.Invoke();
         }
 
-        public static void DarPocoes(int q) { Pocoes += q; Jogo.Aviso($"+{q} poção" + (q > 1 ? "ões" : "")); Mudou?.Invoke(); }
+        public static void DarPocoes(int q) { Pocoes += q; Jogo.Aviso($"+{q} " + (q > 1 ? "poções" : "poção")); Mudou?.Invoke(); }
 
         public static void BeberPocao()
         {
@@ -191,7 +218,7 @@ namespace Heroi
             var d = new Dados
             {
                 etapa = Etapa, moedas = Jogo.Moedas, xp = Jogo.Xp, nivel = Jogo.Nivel, pocoes = Pocoes,
-                flags = new List<string>(Flags), estatuas = new List<string>(Estatuas), missoes = new List<Missao>(Missoes),
+                flags = SemTemporarias(), estatuas = new List<string>(Estatuas), missoes = new List<Missao>(Missoes),
                 magiaUsada = Grupo.Atual && Grupo.Atual.magia == Grupo.Magia.Usada,
                 mochila = Mochila.Serializar(),
                 explorado = Exploracao.Serializar(),
@@ -199,9 +226,18 @@ namespace Heroi
             };
             var dario = Dario.Atual;
             if (dario && !Terreno.EhInterior(dario.transform.position)) { d.pos = dario.transform.position + Vector3.up * 0.2f; d.temPos = true; d.vida = Troca.VidaDoDario(); }
-            try { File.WriteAllText(Caminho, JsonUtility.ToJson(d)); }
+            try
+            {
+                // grava num arquivo ao lado e só então troca: se o PC desligar no meio, o save anterior continua inteiro
+                string tmp = Caminho + ".tmp";
+                File.WriteAllText(tmp, JsonUtility.ToJson(d));
+                if (File.Exists(Caminho)) File.Replace(tmp, Caminho, Caminho + ".bak"); else File.Move(tmp, Caminho);
+            }
             catch (System.Exception e) { Debug.LogWarning("[Heroi] Não deu para salvar: " + e.Message); }
         }
+
+        /// <summary>As marcas que vão para o arquivo (as que começam com "_" só valem na sessão).</summary>
+        static List<string> SemTemporarias() { var l = new List<string>(); foreach (var f in Flags) if (!f.StartsWith("_")) l.Add(f); return l; }
 
         public static void ApagarSave()
         {

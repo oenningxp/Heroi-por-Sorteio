@@ -69,6 +69,7 @@ namespace Heroi
             if (g) Object.Destroy(g.gameObject);
             yield return Falar(L("Guarda", "Herói! O Rei sumiu! Ninguém viu ele durante o ataque inteiro!", "GUA_C6_001"));
             var rei = Rei(Palacio + new Vector3(16f, 0, 8f), -90f);
+            Heroi.Historia.ReiNoTrono(false);   // ele está aqui fora: o trono fica vazio enquanto isso
             yield return FalarCom(rei, "Procure o Rei (ao lado do palácio)");
             yield return Falar(
                 L("Rei Aldemar III", "(ofegante) Herói! Que... que bom ver você. Eu estava... no porão. Escondido. Corajosamente.", "REI_C6_001"),
@@ -81,7 +82,8 @@ namespace Heroi
             yield return Escurecer(0.5f);
             var sala = new Vector3(Terreno.INTERIOR_X, 0, 600);
             LevarMundo(sala + new Vector3(0, 0.1f, -6f), 180f);
-            if (rei) { rei.transform.position = sala + new Vector3(0, 0.05f, -9.5f); rei.transform.rotation = Quaternion.identity; }
+            if (rei) Object.Destroy(rei.gameObject);   // a audiência é com ele sentado no trono (antes apareciam dois Reis)
+            Heroi.Historia.ReiNoTrono(true);
             yield return Clarear(0.5f);
             Jogo.EmCena = false;
             yield return Falar(
@@ -90,7 +92,6 @@ namespace Heroi
                 L("Dario", "Majestade, o senhor dorme quando? Essas olheiras...", "DAR_C6_005"),
                 L("Rei Aldemar III", "Dormir? Ah, sim. Dormir. Um dia eu experimento.", "REI_C6_006"),
                 L("Rei Aldemar III", "Boa sorte, Herói. Sinceramente. De verdade. Mesmo.", "REI_C6_007"));
-            if (rei) Object.Destroy(rei.gameObject);
             yield return Falar(
                 L("Dario", "Tem alguma coisa errada com esse rei. O carimbo, as moedas, o papel timbrado, a cópia, o enxofre...", "DAR_C6_006"),
                 L("Celestina", "Ele só é velho e cansado. Rei é tudo assim. E paga em dia. Gosto dele.", "CEL_C6_003"),
@@ -213,6 +214,7 @@ namespace Heroi
             Jogo.GanharMoedas(1);
             Hud.Atual?.Titulo("FIM", new Color(1f, 0.86f, 0.45f), 110, 4f);
             yield return Espera(4.5f);
+            Heroi.Historia.AtualizarTrono();
             if (Hud.Atual) yield return Hud.Atual.RolarCreditos();
             if (rei) Object.Destroy(rei.gameObject);
         }

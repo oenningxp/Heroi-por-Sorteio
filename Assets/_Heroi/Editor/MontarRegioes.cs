@@ -22,7 +22,7 @@ namespace Heroi.Editor
 
         static MeshCollider ChaoMundo()
         {
-            const float PASSO = 4f, PEDACO = 200f;
+            const float PASSO = 4f, PEDACO = Terreno.PEDACO_CHAO;
             var raiz = new GameObject("Chao");
             var mat = NovoToon("Chao", Color.white, null);
             mat.SetFloat("_UsarVertCor", 1f);
@@ -31,12 +31,11 @@ namespace Heroi.Editor
             mat.SetFloat("_RimForca", 0f);
             mat.SetFloat("_Faixa", -0.05f);
             mat.mainTexture = TexturaRuido();
-            Salvar(mat, MATS + "/Chao.mat");
+            mat = Salvar(mat, MATS + "/Chao.mat");
             string pasta = GERADO + "/Chao";
             if (AssetDatabase.IsValidFolder(pasta)) AssetDatabase.DeleteAsset(pasta);
             AssetDatabase.CreateFolder(GERADO, "Chao");
             MeshCollider meio = null;
-            int n = Mathf.RoundToInt(PEDACO / PASSO) + 1;
             AssetDatabase.StartAssetEditing();
             try
             {
@@ -45,12 +44,18 @@ namespace Heroi.Editor
                     {
                         // mar aberto a leste: só água (sem chão) depois da borda
                         if (px > Terreno.X1) continue;
+                        // pedaços com rio, lago ou praia usam vértices a cada 2 m: com 4 m a margem furava a água em pontas
+                        float passo = Terreno.PassoChao(px + PEDACO * 0.5f, pz + PEDACO * 0.5f);
+                        int n = Mathf.RoundToInt(PEDACO / passo) + 1, fino = Mathf.RoundToInt(PASSO / passo);
                         var v = new Vector3[n * n]; var c = new Color[n * n]; var uv = new Vector2[n * n];
                         for (int iz = 0; iz < n; iz++)
                             for (int ix = 0; ix < n; ix++)
                             {
-                                float x = px + ix * PASSO, z = pz + iz * PASSO;
+                                float x = px + ix * passo, z = pz + iz * passo;
                                 float h = Terreno.Altura(x, z);
+                                // na borda, segue a grade de 4 m para encaixar sem fresta no pedaço vizinho
+                                if ((ix == 0 || ix == n - 1) && iz % fino != 0) h = (Terreno.Altura(x, z - passo) + Terreno.Altura(x, z + passo)) * 0.5f;
+                                else if ((iz == 0 || iz == n - 1) && ix % fino != 0) h = (Terreno.Altura(x - passo, z) + Terreno.Altura(x + passo, z)) * 0.5f;
                                 int i = iz * n + ix;
                                 v[i] = new Vector3(x - px, h, z - pz);
                                 uv[i] = new Vector2(x, z) * 0.25f;
@@ -115,7 +120,6 @@ namespace Heroi.Editor
         // ================================================================== figurantes
 
         static List<Povo.Base> _basesPovo;
-        static List<Fala> _falasCasa;
 
         static AnimatorController ControladorFigurante()
         {
@@ -199,100 +203,6 @@ namespace Heroi.Editor
             var cap = raiz.AddComponent<CapsuleCollider>(); cap.height = 1.7f; cap.radius = 0.3f; cap.center = new Vector3(0, 0.85f, 0);
             var conv = raiz.AddComponent<Conversavel>(); conv.nome = nome; conv.raio = 2.6f; conv.anim = a;
             return conv;
-        }
-
-        // ================================================================== casas por dentro (salas compartilhadas)
-
-        class SalaInfo { public Vector3 entrada; public float yaw; }
-        static readonly Dictionary<string, SalaInfo> _salas = new();
-        static readonly List<(Vector3 porta, float yaw, string tipo)> _portasPedraluz = new();
-
-        static void SalasCompartilhadas(Transform mundo)
-        {
-            var raiz = new GameObject("Salas").transform; raiz.SetParent(mundo);
-            _salas.Clear();
-            _falasCasa = new List<Fala>
-            {
-                new("Morador", "Visita! Tira o sapato. Não, pode deixar, o chão já é de terra mesmo."),
-                new("Moradora", "Se veio cobrar o imposto do Rei, ele já levou até a panela."),
-                new("Morador", "Você é o herói do sorteio? Meu primo também concorreu. Ele torceu pra perder."),
-                new("Moradora", "Fica pra janta? Hoje é sopa de nabo. Ontem também. Amanhã também."),
-                new("Morador", "Psiu... ouvi dizer que o Rei dorme de dia e some de noite. Esquisito, né?"),
-                new("Moradora", "A Celestina passou aqui ontem e cobrou 10 moedas pra benzer a cabra."),
-                new("Morador", "Pode olhar à vontade. Só não abre o baú. Nem eu sei o que tem lá."),
-                new("Moradora", "Herói, se achar uma meia azul por aí, é minha. Some uma por semana."),
-            };
-            // casa: quarto e cozinha
-            {
-                var c = new Vector3(Terreno.INTERIOR_X, 0, 0);
-                Sala(raiz, c, 12f, 10f, 4.2f, new Color(0.86f, 0.76f, 0.6f), new Color(0.56f, 0.4f, 0.28f));
-                foreach (var (n, p, y) in new[] { ("Bed_Twin1", new Vector3(-4.3f, 0, -3.2f), 90f), ("Table_Large", new Vector3(1.5f, 0, -1f), 0f), ("Chair_1", new Vector3(0.3f, 0, -1f), 90f), ("Chair_1", new Vector3(2.7f, 0, -1f), -90f),
-                    ("Cabinet", new Vector3(5.3f, 0, -3.8f), -90f), ("Shelf_Simple", new Vector3(-1.5f, 1.6f, -4.8f), 0f), ("Chest_Wood", new Vector3(-5.2f, 0, 1.5f), 90f), ("Barrel", new Vector3(5.2f, 0, 2.8f), 0f),
-                    ("Pot_1_Lid", new Vector3(1.6f, 0.95f, -1.1f), 0f), ("Mug", new Vector3(1.1f, 0.95f, -0.8f), 0f), ("CandleStick", new Vector3(2.2f, 0.95f, -0.9f), 0f), ("Nightstand_Shelf", new Vector3(-5.2f, 0, -1.1f), 90f) })
-                { var g = Kit("Props", n, raiz, c + p, y, 1f, "prop"); if (g && p.y < 0.1f) ColisorPelosLimites(g); }
-                Lareira(raiz, c + new Vector3(4.3f, 0, -4.6f));
-                var sala = raiz.gameObject.AddComponent<SalaCompartilhada>(); sala.tipo = "casa"; sala.lugarMorador = c + new Vector3(-1f, 0, 0.8f); sala.yawMorador = 180f; sala.falas = _falasCasa;
-                var saida = Porta(raiz, "saida_casa", c + new Vector3(0, 0, 4.4f), Vector3.zero, 0f, "Sair"); saida.voltaDinamica = true;
-                _salas["casa"] = new SalaInfo { entrada = c + new Vector3(0, 0.1f, 3.3f), yaw = 180f };
-            }
-            // loja
-            {
-                var c = new Vector3(Terreno.INTERIOR_X, 0, 100);
-                Sala(raiz, c, 12f, 10f, 4.5f, new Color(0.8f, 0.86f, 0.74f), new Color(0.5f, 0.36f, 0.26f));
-                var mesa = NovoToon("Balcao", new Color(0.5f, 0.33f, 0.22f), null);
-                var balcao = Primitiva(PrimitiveType.Cube, raiz, c + new Vector3(0, 0.5f, -1.8f), new Vector3(7f, 1f, 1f), mesa); balcao.AddComponent<BoxCollider>();
-                foreach (var (n, p, y) in new[] { ("Shelf_Small_Bottles", new Vector3(-3.5f, 0, -4.7f), 0f), ("Shelf_Arch", new Vector3(0f, 0, -4.7f), 0f), ("Shelf_Small_Bottles", new Vector3(3.5f, 0, -4.7f), 0f),
-                    ("Potion_1", new Vector3(-1.5f, 1f, -1.8f), 0f), ("Potion_2", new Vector3(-1f, 1f, -1.7f), 0f), ("Potion_4", new Vector3(1.3f, 1f, -1.9f), 0f), ("Coin_Pile", new Vector3(2.4f, 1f, -1.8f), 0f),
-                    ("Barrel_Apples", new Vector3(-5f, 0, 2.5f), 0f), ("Crate_Wooden", new Vector3(5f, 0, 2.5f), 20f), ("Crate_Wooden", new Vector3(5.1f, 0, 3.6f), -10f), ("Bag", new Vector3(4.2f, 0, 3.2f), 0f) })
-                { var g = Kit("Props", n, raiz, c + p, y, 1f, "prop"); if (g && p.y < 0.1f) ColisorPelosLimites(g); }
-                var lojista = MoradorBase("NpcFeirante", 3, c + new Vector3(0, 0, -3f), 0f, "Lojista", raiz);
-                lojista.gameObject.AddComponent<Loja>();
-                var saida = Porta(raiz, "saida_loja", c + new Vector3(0, 0, 4.4f), Vector3.zero, 0f, "Sair"); saida.voltaDinamica = true;
-                _salas["loja"] = new SalaInfo { entrada = c + new Vector3(0, 0.1f, 3.3f), yaw = 180f };
-            }
-            // pousada / taverna
-            {
-                var c = new Vector3(Terreno.INTERIOR_X, 0, 200);
-                Sala(raiz, c, 16f, 12f, 4.8f, new Color(0.78f, 0.6f, 0.44f), new Color(0.46f, 0.32f, 0.22f));
-                var mesa = NovoToon("Balcao", new Color(0.5f, 0.33f, 0.22f), null);
-                var bar = Primitiva(PrimitiveType.Cube, raiz, c + new Vector3(-4f, 0.55f, -3.5f), new Vector3(6f, 1.1f, 1f), mesa); bar.AddComponent<BoxCollider>();
-                foreach (var (x, z) in new[] { (2f, -2f), (5f, 1f), (1f, 2.5f) })
-                {
-                    var g = Kit("Props", "Table_Large", raiz, c + new Vector3(x, 0, z), 0f, 1f, "prop"); if (g) ColisorPelosLimites(g);
-                    Kit("Props", "Stool", raiz, c + new Vector3(x - 1.1f, 0, z), 0f, 1f, "prop"); Kit("Props", "Stool", raiz, c + new Vector3(x + 1.1f, 0, z), 0f, 1f, "prop");
-                    Kit("Props", "Mug", raiz, c + new Vector3(x, 0.95f, z), 0f, 1f, "prop");
-                }
-                foreach (var (n, p, y) in new[] { ("Barrel", new Vector3(-7f, 0, -5f), 0f), ("Barrel", new Vector3(-6f, 0, -5.2f), 0f), ("Shelf_Small_Bottles", new Vector3(-4f, 0, -5.7f), 0f), ("Bed_Twin2", new Vector3(6.5f, 0, -4.2f), 0f), ("Bed_Twin2", new Vector3(4.3f, 0, -4.2f), 0f) })
-                { var g = Kit("Props", n, raiz, c + p, y, 1f, "prop"); if (g) ColisorPelosLimites(g); }
-                Lareira(raiz, c + new Vector3(7.5f, 0, 2f));
-                var dono = MoradorBase("NpcLavrador", 5, c + new Vector3(-4f, 0, -4.4f), 0f, "Estalajadeiro", raiz);
-                dono.gameObject.AddComponent<Pousada>();
-                var sala = raiz.gameObject.AddComponent<SalaCompartilhada>(); sala.tipo = "pousada"; sala.lugarMorador = c + new Vector3(5f, 0, 2.2f); sala.yawMorador = -90f;
-                sala.falas = new List<Fala> { new("Viajante", "Dizem que o Rei Demônio odeia segunda-feira. Faz sentido."), new("Bardo", "Estou compondo a balada do herói sorteado. Rima com... azarado?"), new("Mercenária", "Trabalho por moedas. A Celestina trabalha por moedas e por juros.") };
-                var saida = Porta(raiz, "saida_pousada", c + new Vector3(0, 0, 5.4f), Vector3.zero, 0f, "Sair"); saida.voltaDinamica = true;
-                _salas["pousada"] = new SalaInfo { entrada = c + new Vector3(0, 0.1f, 4.2f), yaw = 180f };
-            }
-        }
-
-        static void Lareira(Transform pai, Vector3 p)
-        {
-            var pedra = AssetDatabase.LoadAssetAtPath<Material>(MATS + "/Casa_Base.mat") ?? NovoToon("Lareira", new Color(0.6f, 0.58f, 0.55f), null);
-            var l = Primitiva(PrimitiveType.Cube, pai, p + new Vector3(0, 0.9f, 0), new Vector3(2f, 1.8f, 0.8f), pedra); l.AddComponent<BoxCollider>();
-            var chama = AssetDatabase.LoadAssetAtPath<Material>(MATS + "/Chama.mat");
-            if (chama) Primitiva(PrimitiveType.Sphere, pai, p + new Vector3(0, 0.45f, 0.35f), new Vector3(0.6f, 0.5f, 0.3f), chama);
-            var luz = new GameObject("Fogo").AddComponent<Light>(); luz.transform.SetParent(pai); luz.transform.position = p + new Vector3(0, 0.7f, 0.9f);
-            luz.type = LightType.Point; luz.range = 6f; luz.intensity = 2.2f; luz.color = new Color(1f, 0.6f, 0.3f); luz.shadows = LightShadows.None;
-        }
-
-        /// <summary>Porta de casa do mundo: leva para a sala compartilhada do tipo e guarda onde voltar.</summary>
-        static void PortaDeCasa(Transform pai, Vector3 porta, float yawPorta, string tipo)
-        {
-            if (!_salas.TryGetValue(tipo, out var s)) return;
-            var fora = porta; fora.y = Altura(porta.x, porta.z) + 0.15f;
-            var p = Porta(pai, "casa_" + tipo, fora, s.entrada, s.yaw, tipo == "loja" ? "Entrar na loja" : tipo == "pousada" ? "Entrar na pousada" : "Entrar");
-            p.marcaRetorno = true; p.tipoInterior = tipo;
-            p.retorno = fora + Quaternion.Euler(0, yawPorta, 0) * Vector3.forward * 1.2f; p.yawRetorno = yawPorta;
-            p.raio = 2.2f;
         }
 
         // ================================================================== os reinos
@@ -569,7 +479,7 @@ namespace Heroi.Editor
             Vector3 P(float rr, float aa) => new(Mathf.Cos(aa) * rr, 0, Mathf.Sin(aa) * rr);
             var m = new Mesh { name = "Praca_" + id };
             m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds();
-            Salvar(m, $"{GERADO}/Praca_{id}.asset");
+            m = Salvar(m, $"{GERADO}/Praca_{id}.asset");
             var go = new GameObject("Praca"); go.transform.SetParent(pai); go.transform.position = c;
             go.AddComponent<MeshFilter>().sharedMesh = m;
             var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(MATS + "/Calcamento.mat"); mr.shadowCastingMode = ShadowCastingMode.Off;
@@ -716,7 +626,7 @@ namespace Heroi.Editor
                 }
                 case Terreno.Bioma.Deserto:
                 {
-                    var areia = NovoToon("Piramide", new Color(0.92f, 0.78f, 0.52f), null); Salvar(areia, MATS + "/Piramide.mat");
+                    var areia = NovoToon("Piramide", new Color(0.92f, 0.78f, 0.52f), null); areia = Salvar(areia, MATS + "/Piramide.mat");
                     foreach (var (ang, dist, tam) in new[] { (60f, 150f, 34f), (85f, 190f, 22f), (40f, 200f, 18f) })
                     {
                         var p = AreaLivre(r.centro, ang, dist);
@@ -740,7 +650,7 @@ namespace Heroi.Editor
                     var cor = neve ? new Color(0.7f, 0.9f, 1f) : new Color(0.75f, 0.5f, 1f);
                     var m = NovoToon(neve ? "Cristal_Gelo" : "Cristal_Crepusculo", cor, null);
                     m.SetFloat("_Emissao", 1f); m.SetColor("_EmissaoCor", cor * 0.35f); m.SetFloat("_RimForca", 0.6f);
-                    Salvar(m, MATS + (neve ? "/Cristal_Gelo.mat" : "/Cristal_Crepusculo.mat"));
+                    m = Salvar(m, MATS + (neve ? "/Cristal_Gelo.mat" : "/Cristal_Crepusculo.mat"));
                     for (int i = 0; i < 9; i++)
                     {
                         var p = AreaLivre(r.centro, i * 40f + 15f, 80f + (float)rng.NextDouble() * 70f);
@@ -756,7 +666,7 @@ namespace Heroi.Editor
                 {
                     var v = Terreno.VULCAO; v.y = Altura(v.x, v.z);
                     var lava = NovoToon("Lava", new Color(1f, 0.45f, 0.15f), null); lava.SetFloat("_Emissao", 1f); lava.SetColor("_EmissaoCor", new Color(2.4f, 0.8f, 0.2f)); lava.SetFloat("_OutlineWidth", 0f);
-                    Salvar(lava, MATS + "/Lava.mat");
+                    lava = Salvar(lava, MATS + "/Lava.mat");
                     Primitiva(PrimitiveType.Cylinder, raiz, v + Vector3.up * 1.5f, new Vector3(34f, 0.3f, 34f), lava);
                     var l = new GameObject("Luz da Lava").AddComponent<Light>(); l.transform.SetParent(raiz); l.transform.position = v + Vector3.up * 14f;
                     l.type = LightType.Point; l.range = 70f; l.intensity = 5f; l.color = new Color(1f, 0.45f, 0.2f); l.shadows = LightShadows.None;
@@ -792,7 +702,7 @@ namespace Heroi.Editor
             var go = new GameObject("Pirâmide"); go.transform.SetParent(pai); go.transform.position = c - Vector3.up * 1f;
             go.AddComponent<MeshFilter>().sharedMesh = m; go.AddComponent<MeshRenderer>().sharedMaterial = mat;
             var mc = go.AddComponent<MeshCollider>(); mc.sharedMesh = m;
-            Salvar(m, $"{GERADO}/Piramide_{(int)c.x}_{(int)c.z}.asset");
+            m = Salvar(m, $"{GERADO}/Piramide_{(int)c.x}_{(int)c.z}.asset");
             Estatico(go);
         }
 

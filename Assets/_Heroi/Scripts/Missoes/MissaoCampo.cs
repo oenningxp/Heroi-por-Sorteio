@@ -28,8 +28,10 @@ namespace Heroi
 
         void Update()
         {
+#if UNITY_EDITOR
             var tec = UnityEngine.InputSystem.Keyboard.current;
             if (tec != null && tec.f8Key.wasPressedThisFrame) Bestiario();
+#endif
             if (_vivos.Count == 0)
             {
                 _tProxima -= Time.deltaTime;
