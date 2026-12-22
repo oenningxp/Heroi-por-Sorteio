@@ -663,7 +663,7 @@ namespace Heroi
                 {
                     // a estrela aponta para o carimbo mais perto
                     Vector3? perto = null; float md = 1e9f;
-                    foreach (var pg in FindObjectsByType<Pegavel>(FindObjectsSortMode.None))
+                    foreach (var pg in FindObjectsByType<Pegavel>())
                         if (pg.nome == "carimbo") { float dd = Vector3.Distance(pg.transform.position, D.transform.position); if (dd < md) { md = dd; perto = pg.transform.position; } }
                     Progresso.Objetivo("Capítulo 1: A ponte dos formulários", $"Consiga os carimbos espalhados pelo vale ({pontos.Length - faltam}/{pontos.Length})", perto);
                     yield return new WaitForSeconds(0.25f);

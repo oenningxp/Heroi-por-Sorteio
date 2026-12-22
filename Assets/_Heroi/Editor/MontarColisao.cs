@@ -176,7 +176,7 @@ namespace Heroi.Editor
                 faltam++;
                 if (faltam <= 25) Debug.LogWarning("[Heroi] Sem material: " + onde);
             }
-            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Ver(r, Caminho(r.transform));
+            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include)) Ver(r, Caminho(r.transform));
             foreach (var g in AssetDatabase.FindAssets("t:Prefab", new[] { ARTE + "/Prefabs" }))
             {
                 string p = AssetDatabase.GUIDToAssetPath(g); var o = AssetDatabase.LoadAssetAtPath<GameObject>(p);

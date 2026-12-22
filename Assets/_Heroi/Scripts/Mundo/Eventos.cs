@@ -16,7 +16,7 @@ namespace Heroi
         Ninho[] _ninhos;
         bool _comprouPedra;
 
-        void Start() { _ninhos = FindObjectsByType<Ninho>(FindObjectsSortMode.None); }
+        void Start() { _ninhos = FindObjectsByType<Ninho>(); }
 
         static bool PertoDeVila(Vector3 p)
         {

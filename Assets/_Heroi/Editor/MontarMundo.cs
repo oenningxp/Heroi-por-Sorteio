@@ -368,7 +368,7 @@ namespace Heroi.Editor
             var fog = new GameObject("Fogueira"); fog.transform.SetParent(raiz); fog.transform.position = NoChao(cl.x, cl.z, 0.4f);
             var luz = new GameObject("Luz").AddComponent<Light>(); luz.transform.SetParent(fog.transform, false); luz.transform.localPosition = Vector3.up * 0.8f;
             luz.type = LightType.Point; luz.range = 12f; luz.intensity = 4f; luz.color = new Color(1f, 0.6f, 0.25f); luz.shadows = LightShadows.Soft;
-            luz.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>().additionalLightsShadowResolutionTier = 1;
+            SombraMedia(luz);
             var chama = NovoToon("Chama", new Color(1f, 0.6f, 0.2f), null); chama.SetFloat("_Emissao", 1f); chama.SetColor("_EmissaoCor", new Color(1.6f, 0.7f, 0.2f)); chama.SetFloat("_OutlineWidth", 0f);
             chama = Salvar(chama, MATS + "/Chama.mat");
             for (int k = 0; k < 3; k++)

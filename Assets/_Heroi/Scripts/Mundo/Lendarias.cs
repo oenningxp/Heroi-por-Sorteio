@@ -41,7 +41,7 @@ namespace Heroi
 
         void Start()
         {
-            var ninhos = FindObjectsByType<Ninho>(FindObjectsSortMode.None);
+            var ninhos = FindObjectsByType<Ninho>();
             var rng = new System.Random(20261218);
             float R() => (float)rng.NextDouble();
             foreach (var r in Terreno.REGIOES)

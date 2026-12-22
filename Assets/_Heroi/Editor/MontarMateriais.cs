@@ -95,6 +95,14 @@ namespace Heroi.Editor
             Debug.Log($"[Heroi] Alturas conferidas: {n} fora do lugar.");
         }
 
+        /// <summary>Sombra de lâmpada na resolução média: as 6 faces cabem no atlas (na alta a Unity reclamava e reduzia tudo).</summary>
+        static void SombraMedia(Light l)
+        {
+            var ad = l.gameObject.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>(); if (!ad) ad = l.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>();
+            var so = new SerializedObject(ad); var p = so.FindProperty("m_AdditionalLightsShadowResolutionTier");
+            if (p != null) { p.intValue = 1; so.ApplyModifiedPropertiesWithoutUndo(); }
+        }
+
         /// <summary>
         /// Onde pode nascer grama aparada dentro das vilas: fora do calçamento, das casas e dos objetos.
         /// Roda com os colisores já no lugar e antes de juntar as malhas.
@@ -104,7 +112,7 @@ namespace Heroi.Editor
             const float P = Grama.PASSO_GRAMADO; const int CAM = 31;
             Physics.SyncTransforms();
             var tmp = new List<GameObject>();
-            foreach (var mr in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            foreach (var mr in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude))
                 if (mr.sharedMaterial && mr.sharedMaterial.name == "Calcamento")
                 {
                     var c = new GameObject("tmp") { layer = CAM }; c.transform.SetPositionAndRotation(mr.transform.position, mr.transform.rotation); c.transform.localScale = mr.transform.lossyScale;

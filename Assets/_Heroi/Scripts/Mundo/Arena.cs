@@ -28,7 +28,7 @@ namespace Heroi
             _centro = new Vector3(Terreno.ARENA.x, Terreno.Altura(Terreno.ARENA.x, Terreno.ARENA.z), Terreno.ARENA.z);
             // monstros de todos os ninhos
             var lista = new List<GameObject>();
-            foreach (var n in FindObjectsByType<Ninho>(FindObjectsSortMode.None))
+            foreach (var n in FindObjectsByType<Ninho>())
                 if (n && n.tipos != null) foreach (var t in n.tipos) if (t && !lista.Contains(t) && t.GetComponent<Inimigo>()) lista.Add(t);
             _tipos = lista.ToArray();
             Montar();

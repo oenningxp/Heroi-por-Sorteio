@@ -75,12 +75,12 @@ namespace Heroi
                 yield return Passo(r.nome, () => est.ViajarAqui(), true);
                 // entra numa casa e sai
                 Portal casa = null; md = 1e9f;
-                foreach (var p in FindObjectsByType<Portal>(FindObjectsSortMode.None))
+                foreach (var p in FindObjectsByType<Portal>())
                     if (p.marcaRetorno) { float d = Vector3.Distance(p.transform.position, r.centro); if (d < md) { md = d; casa = p; } }
                 if (casa == null) continue;
                 yield return Passo("  casa (" + casa.tipoInterior + ")", () => casa.Usar(), false);
                 Portal saida = null; md = 1e9f;
-                foreach (var p in FindObjectsByType<Portal>(FindObjectsSortMode.None))
+                foreach (var p in FindObjectsByType<Portal>())
                     if (p.voltaDinamica) { float d = Vector3.Distance(p.transform.position, Dario.Atual.transform.position); if (d < md) { md = d; saida = p; } }
                 if (saida != null) yield return Passo("  de volta à rua", () => saida.Usar(), true);
             }

@@ -14,7 +14,7 @@ namespace Heroi
         readonly List<PoeiraEstelar> _poeira = new();
         float _t = 5f; int _tick; bool _avisou;
 
-        void Start() { _ninhos = FindObjectsByType<Ninho>(FindObjectsSortMode.None); }
+        void Start() { _ninhos = FindObjectsByType<Ninho>(); }
 
         static bool PertoDeVila(Vector3 p)
         {
