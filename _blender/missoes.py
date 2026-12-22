@@ -667,6 +667,56 @@ def placa_greve():
     return entregar(obs, "PlacaGreve", res=512)
 
 
+def tenda():
+    """Tenda do quartel (3,6 x 4,4 m, 2,7 m de altura): lona clara com barrado azul, fundo fechado e entrada com as abas presas."""
+    H.limpar(); obs = []
+    lona = H.material("TQ_Lona", [(0, "#a8946a"), (0.25, "#d8c79c"), (1, "#f4ead0")], 0.2, escala=5); azul = H.material("TQ_Azul", [(0, "#20386e"), (1, "#3f66ae")], 0.12, escala=5); dentro = H.material("TQ_Dentro", [(0, "#4a3d30"), (1, "#7d6a50")], 0.15, escala=4)
+    mad = H.material("TQ_Madeira", MADEIRA, 0.2, escala=10); cord = H.material("TQ_Corda", [(0, "#8a6a3e"), (1, "#c8a468")], 0.2, escala=20); ouro = H.material("TQ_Ouro", OURO, 0.06); palha = H.material("TQ_Palha", [(0, "#7a5a34"), (1, "#c49a5c")], 0.2, escala=10); verm = H.material("TQ_Verm", VERMELHO, 0.1)
+    P0, P1, ALT = -2.1, 2.1, 2.55                      # frente (-Y), fundo (+Y) e cumeeira
+    perfil = [(0.0, ALT), (0.42, 1.92), (0.86, 1.36), (1.3, 0.86), (1.62, 0.5), (1.72, 0.02)]        # da cumeeira ao chão
+    def lado(s, folga, mat, y0, y1, corte=0, n=10, esp=0.045):
+        lin = []
+        for i, (x, z) in enumerate(perfil[corte:]):
+            u = (i + corte) / (len(perfil) - 1); fila = []
+            for j in range(n + 1):
+                v = j / n; barriga = 0.06 * math.sin(math.pi * v) * math.sin(math.pi * min(1, u * 1.1)) - 0.018 * math.cos(v * math.pi * 6) * u
+                fila.append((s * (x - barriga + folga), y0 + (y1 - y0) * v, z - 0.05 * math.sin(math.pi * v) * (1 - u) + folga * 0.7))
+            lin.append(fila)
+        o = C._grade("pano", lin[::-1], mat); md = o.modifiers.new("e", "SOLIDIFY"); md.thickness = esp; md.offset = 0; H.aplicar_mods(o); obs.append(o); return lin
+    for s in (-1, 1):
+        lado(s, 0.0, lona, P0, P1); lado(s, 0.03, azul, P0 - 0.02, P1 + 0.02, corte=4, esp=0.03)              # barrado azul embaixo
+        for y in (P0 + 0.05, P1 - 0.05): tb(obs, [(s * x, y, z + 0.015) for x, z in perfil], 0.035, azul, lados=6)       # viés nas pontas
+        lado(s, -0.05, dentro, P0 + 0.12, P1 - 0.05, esp=0.02)
+    # fundo fechado e abas da frente presas com cordão (sobra um vão escuro no meio)
+    def frente(y, mat, meio, giro=0):
+        for s in (-1, 1):
+            pts = [(0.0, ALT - 0.02)] + [(s * (x - 0.02), z) for x, z in perfil[1:]]
+            pts += [(s * meio, 0.02), (s * meio * 0.55, 1.15)] if meio else [(0.0, 0.02)]
+            plano(obs, pts, mat, y=y, esp=0.035)
+    frente(P1 - 0.06, lona, 0); frente(P1 - 0.1, dentro, 0); frente(P0 + 0.08, lona, 0.78)
+    for s in (-1, 1):
+        tb(obs, [(s * 0.02, P0 + 0.03, ALT - 0.25), (s * 0.4, P0 - 0.02, 1.25), (s * 0.62, P0 - 0.03, 0.9), (s * 0.78, P0 - 0.02, 0.06)], [0.03, 0.075, 0.06, 0.1], lona, lados=8)      # aba enrolada
+        tb(obs, [(s * 0.7, P0 - 0.08, 0.86), (s * 0.6, P0 - 0.12, 0.84), (s * 0.5, P0 - 0.07, 0.9)], 0.022, azul, lados=6); bl(obs, 0.035, ouro, (s * 0.6, P0 - 0.13, 0.84))
+    # mastros, cumeeira, cordas e estacas
+    for y in (P0 - 0.05, P1 + 0.03):
+        tb(obs, [(0, y, 0), (0, y, ALT + 0.3)], 0.055, mad, lados=8); bl(obs, 0.085, ouro, (0, y, ALT + 0.36))
+    tb(obs, [(0, P0 - 0.2, ALT + 0.03), (0, P1 + 0.16, ALT + 0.03)], 0.05, mad, lados=8)
+    for s in (-1, 1):
+        for y in (-1.5, 0.0, 1.5): corda(obs, (s * 1.45, y, 0.74), (s * 2.35, y, 0.06), cord, barriga=0.03, r=0.016, n=4); tb(obs, [(s * 2.3, y, 0.0), (s * 2.42, y, 0.22)], [0.03, 0.04], mad, lados=6)
+    for y, d in ((P0, -1), (P1, 1)):
+        corda(obs, (0, y, ALT + 0.15), (0.0 if d > 0 else -1.1, y + d * 1.05, 0.06), cord, barriga=0.04, r=0.016, n=5); tb(obs, [(0.0 if d > 0 else -1.1, y + d * 1.0, 0.0), (0.0 if d > 0 else -1.12, y + d * 1.12, 0.22)], [0.03, 0.04], mad, lados=6)
+    # flâmula com a estrela da sorte
+    plano(obs, [(0.05, ALT + 0.28), (0.05, ALT - 0.12), (0.42, ALT - 0.02), (0.78, ALT + 0.02), (0.44, ALT + 0.14)], azul, y=P0 - 0.05, esp=0.02)
+    est = []
+    for k in range(10): a = math.pi / 2 + math.pi * k / 5; r = 0.095 if k % 2 == 0 else 0.042; est.append((0.2 + math.cos(a) * r, ALT + 0.08 + math.sin(a) * r))
+    plano(obs, est, ouro, y=P0 - 0.075, esp=0.012); plano(obs, est, ouro, y=P0 - 0.03, esp=0.012)
+    # cama de campanha, travesseiro e baú
+    cx(obs, (0.78, 1.9, 0.2), palha, (-0.75, 0.85, 0.2), chanfro=0.07); cx(obs, (0.82, 1.35, 0.1), verm, (-0.75, 1.0, 0.31), chanfro=0.045); cx(obs, (0.6, 0.32, 0.14), lona, (-0.75, 0.12, 0.35), chanfro=0.06)
+    cx(obs, (0.72, 0.46, 0.4), mad, (0.8, 1.45, 0.21), chanfro=0.04); cx(obs, (0.76, 0.5, 0.12), palha, (0.8, 1.45, 0.45), chanfro=0.04); bl(obs, 0.04, ouro, (0.8, 1.19, 0.36))
+    cx(obs, (3.2, 4.0, 0.03), dentro, (0, 0, 0.02), chanfro=0)
+    return entregar(obs, "TendaQuartel", res=1024)
+
+
 I.TODOS.update({
     "QuadroEdital": quadro_edital, "Palanque": palanque, "PalcoFestival": palco_festival, "PlacaFila": placa_fila, "TorreVigia": torre_vigia,
     "RochedoA": rochedo_a, "RochedoB": rochedo_b, "SuporteCajados": suporte_cajados, "ForjaPedra": forja_pedra, "MonteOuro": monte_ouro,
@@ -674,8 +724,8 @@ I.TODOS.update({
     "FontePraca": fonte_praca, "EspelhoMagico": espelho, "CristalGrande": cristais,
     "PorcoCorpo": porco_corpo, "PorcoCabeca": porco_cabeca, "PorcoPata": porco_pata,
     "JanelaLarga": janela_larga, "Floreira": floreira, "MastroEstandarte": mastro, "EstandarteParede": estandarte_parede, "Barricada": barricada, "BarreiraVistoria": cavalete,
-    "Coruja": coruja, "CorujaAsa": coruja_asa, "MochilaMercador": mochila, "PlacaGreve": placa_greve,
+    "Coruja": coruja, "CorujaAsa": coruja_asa, "MochilaMercador": mochila, "PlacaGreve": placa_greve, "TendaQuartel": tenda,
 })
 NOVOS = ["QuadroEdital", "Palanque", "PalcoFestival", "PlacaFila", "TorreVigia", "RochedoA", "RochedoB", "SuporteCajados", "ForjaPedra", "MonteOuro",
          "PosteLanterna", "FarolGelo", "MostradorRelogio", "CarrinhoMina", "FogueiraBase", "FontePraca", "EspelhoMagico", "CristalGrande", "JanelaLarga", "Floreira",
-         "MastroEstandarte", "EstandarteParede", "Barricada", "BarreiraVistoria", "Coruja", "CorujaAsa", "MochilaMercador", "PlacaGreve", "PorcoCorpo", "PorcoCabeca", "PorcoPata"]
+         "MastroEstandarte", "EstandarteParede", "Barricada", "BarreiraVistoria", "Coruja", "CorujaAsa", "MochilaMercador", "PlacaGreve", "PorcoCorpo", "PorcoCabeca", "PorcoPata", "TendaQuartel"]

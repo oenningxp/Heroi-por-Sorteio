@@ -102,8 +102,8 @@ namespace Heroi
                         string mid = "lenda_" + f.id;
                         if (!Progresso.Missoes.Exists(m => m.id == mid))
                         {
-                            Progresso.NovaMissao(mid, $"Fera lendária: {f.nome}", $"Dizem que algo enorme ronda {f.r.nome}. \"{f.apelido}.\" Vá preparado.", false, f.lugar);
-                            Jogo.Aviso($"Uma fera lendária ronda {f.r.nome}!");
+                            Progresso.NovaMissao(mid, $"Fera lendária: {f.nome}", $"Dizem que algo enorme ronda {f.r.O}. \"{f.apelido}.\" Vá preparado.", false, f.lugar);
+                            Jogo.Aviso($"Uma fera lendária ronda {f.r.O}!");
                         }
                     }
                     if (!f.viva && dist < 140f && Progresso.Fase >= 20) Surgir(f);

@@ -570,7 +570,7 @@ namespace Heroi
                         Proteger(dur, 0.35f - 0.1f * (nv - 1));
                         Efeitos.Ondas(corpo.position);
                         Hud.Atual?.Numero(corpo.position + Vector3.up * 2.2f, "RRROOONC!", new Color(1f, 0.94f, 0.78f), true);
-                        Voz.Tocar("HIL_P_005");
+                        Voz.Tocar("HIL_P_020");
                         Falar(q, "Zzz... eu luto melhor dormindo... zzz...");
                         for (float t = 0; t < dur; t += 0.7f)
                         {

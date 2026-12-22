@@ -158,7 +158,7 @@ namespace Heroi
                 L("Dançarina Brisa", "E o vencedor do concurso de dança é...", "BRI_C5_002"),
                 L("Dançarina Brisa", "...a moça das mímicas! Ela não disse uma palavra e contou uma história inteira!", "BRI_C5_003"),
                 L("Lira", "(só sons, fazendo reverência) Hm-hm!", "LIR_C5_002"),
-                L("Dario", Ganhou ? "E eu? Eu acertei todos os passos!" : "Pelo menos eu não caí.", "DAR_C5_004"),
+                L("Dario", Ganhou ? "E eu? Eu acertei todos os passos!" : "Pelo menos eu não caí.", Ganhou ? "DAR_C5_004" : "DAR_C5_005"),
                 L("Dançarina Brisa", "Você dançou como um javali de pedra. Com carinho.", "BRI_C5_004"));
             DarItem("Trevo da Sorte", "trevo");
             ConcluirSecundaria("danca", 80, 30);

@@ -76,6 +76,9 @@ namespace Heroi
         public Vector3 DireitaChao => Quaternion.Euler(0, Yaw, 0) * Vector3.right;
 
         /// <summary>Gira a câmera para trás do herói olhando na direção yaw.</summary>
+        /// <summary>Áreas de onde a câmera não sai enquanto o herói estiver dentro (convés dos navios).</summary>
+        public static readonly System.Collections.Generic.List<Bounds> Cercas = new();
+
         public void Olhar(float yaw)
         {
             Yaw = yaw;
@@ -121,6 +124,15 @@ namespace Heroi
             float livre = desejada;
             if (Physics.SphereCast(_pivoSuave, 0.25f, atras, out var hit, desejada, colisao, QueryTriggerInteraction.Ignore))
                 livre = Mathf.Max(0.6f, hit.distance - 0.1f);
+            // no convés a câmera fica do lado de dentro da amurada (de fora, o casco tapava um terço da tela)
+            foreach (var cerca in Cercas)
+                if (cerca.Contains(_pivoSuave))
+                {
+                    float sai = livre;
+                    if (Mathf.Abs(atras.x) > 1e-4f) sai = Mathf.Min(sai, ((atras.x > 0 ? cerca.max.x : cerca.min.x) - _pivoSuave.x) / atras.x);
+                    if (Mathf.Abs(atras.z) > 1e-4f) sai = Mathf.Min(sai, ((atras.z > 0 ? cerca.max.z : cerca.min.z) - _pivoSuave.z) / atras.z);
+                    livre = Mathf.Max(1.6f, sai);
+                }
             // encolhe na hora (não atravessa parede), volta devagar
             _dist = livre < _dist ? livre : Mathf.Lerp(_dist, livre, 1f - Mathf.Exp(-5f * dt));
 

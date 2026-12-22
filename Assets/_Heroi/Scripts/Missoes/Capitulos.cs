@@ -132,7 +132,7 @@ namespace Heroi
             else if (abertos.Count == 1)
             {
                 var c = abertos[0];
-                texto = $"Capítulo {c.cap}: vá até {c.Regiao.nome} ({c.titulo})";
+                texto = $"Capítulo {c.cap}: vá até {c.Regiao.O} ({c.titulo})";
                 alvo = c.Regiao.centro;
             }
             else

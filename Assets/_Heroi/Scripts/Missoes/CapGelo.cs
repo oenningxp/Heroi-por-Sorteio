@@ -33,9 +33,9 @@ namespace Heroi
                 L("Guia Nevasca", "Corrida de trenó! Passa por todas as bandeiras antes do sino.", "NEV_C8_001"),
                 L("Hilda", "Trenó é cama com patins. Já gostei.", "HIL_C8_001"),
             }, Treno);
-            Secundaria(_tropeiro, "caravana", "A caravana congelada", "Resgate os 3 viajantes presos no gelo (leste)", new[]
+            Secundaria(_tropeiro, "caravana", "A caravana congelada", "Resgate os 3 viajantes presos no gelo (oeste)", new[]
             {
-                L("Tropeiro Floco", "Minha caravana ficou presa no gelo a leste. Três viajantes lá fora, e bonecos de neve atacando!", "FLO_C8_001"),
+                L("Tropeiro Floco", "Minha caravana ficou presa no gelo a oeste. Três viajantes lá fora, e bonecos de neve atacando!", "FLO_C8_001"),
                 L("Celestina", "Resgate na neve: taxa de frio. Dez moedas.", "CEL_C8_001"),
             }, Caravana);
         }

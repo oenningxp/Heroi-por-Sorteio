@@ -83,10 +83,10 @@ namespace Heroi
                     L("Capitã Bigorna", "Os ataques sempre vêm da Mina do Rochedo. Investigue lá.", "BIG_C2_003"));
                 Marcar("vila");
             }
-            _capita.falas = new List<Fala> { L("Capitã Bigorna", "A Mina do Rochedo fica a leste. Cuidado com os morcegos.") };
+            _capita.falas = new List<Fala> { L("Capitã Bigorna", "A Mina do Rochedo fica a oeste. Cuidado com os morcegos.") };
             if (Falta("mina"))
             {
-                yield return IrAte(MINA + V(0, 4), "Investigue a Mina do Rochedo (leste)", 5f);
+                yield return IrAte(MINA + V(0, 4), "Investigue a Mina do Rochedo (oeste)", 5f);
                 var morcegos = Bando(new[] { "morcego", "golem" }, 4, MINA + V(0, -8), 4f);
                 yield return Coletar(new[] { MINA + V(0, -6), MINA + V(-1.5f, -11), MINA + V(1.5f, -14) }, "lasca de cajado", "Procure pistas dentro da mina", new Color(0.85f, 0.6f, 0.35f));
                 yield return Derrotar(morcegos, "Derrote os bichos da mina");
@@ -99,7 +99,7 @@ namespace Heroi
             }
             if (Falta("pedras"))
             {
-                yield return IrAte(FORJA + V(0, 20), "Siga o rastro de lascas até a forja secreta (noroeste)", 6f);
+                yield return IrAte(FORJA + V(0, 20), "Siga o rastro de lascas até a forja secreta (nordeste)", 6f);
                 yield return Falar(
                     L("Hilda", "Pedra no caminho. Deixa comigo.", "HIL_C2_002"),
                     L("", "A Hilda se deita contra as pedras... e o ronco faz tudo rolar ladeira abaixo."));

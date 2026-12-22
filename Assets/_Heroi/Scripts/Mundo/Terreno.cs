@@ -44,14 +44,20 @@ namespace Heroi
         public static readonly Vector3 PANTANO = new(-55, 0, 480);
         public static readonly Vector3 COLINAS_LESTE = new(190, 0, 150);
         public static readonly Vector3 VULCAO = new(-1110, 0, 1330);
-        public const float MAR_X = 1230f;   // a leste disto é mar (Reino dos Mares)
+        public const float MAR_X = 1230f;   // daqui para fora é mar (Marés de Coral)
+
+        // Bússola do jogo: o mapa tem o norte (-Z) para cima, então OESTE é +X e LESTE é -X. Os textos das missões seguem o mapa.
 
         // ------------------------------------------------------------ reinos
         public enum Bioma { Campo, Vento, Costa, Deserto, Floresta, Montanha, Neve, Vulcao, Crepusculo }
 
         public class Regiao
         {
-            public string id, nome, capitulo;
+            public string id, nome, capitulo, artigo = "";
+            /// <summary>"de Pedraluz", "do Vale Rubro", "das Marés de Coral".</summary>
+            public string De => artigo == "" ? "de " + nome : "d" + artigo + " " + nome;
+            /// <summary>"Pedraluz", "o Vale Rubro", "as Marés de Coral".</summary>
+            public string O => artigo == "" ? nome : artigo + " " + nome;
             public Vector3 centro;
             public float raio;          // raio da vila (chão plano)
             public Bioma bioma;
@@ -63,13 +69,13 @@ namespace Heroi
             new() { id = "pedraluz",   nome = "Pedraluz",              capitulo = "Prólogo",    centro = new(0, 0, 0),        raio = 64, bioma = Bioma.Campo,     corChao = new(0.47f, 0.70f, 0.33f) },
             new() { id = "brumavale",  nome = "Brumavale",             capitulo = "Capítulo 1", centro = new(0, 0, 470),      raio = 42, bioma = Bioma.Campo,     corChao = new(0.36f, 0.50f, 0.36f) },
             new() { id = "ferrovento", nome = "Ferrovento",            capitulo = "Capítulo 2", centro = new(720, 0, -760),   raio = 58, bioma = Bioma.Vento,     corChao = new(0.62f, 0.72f, 0.38f) },
-            new() { id = "mares",      nome = "Porto dos Mares",       capitulo = "Capítulo 3", centro = new(1050, 0, 260),   raio = 58, bioma = Bioma.Costa,     corChao = new(0.52f, 0.74f, 0.40f) },
+            new() { id = "mares",      nome = "Marés de Coral",  artigo = "as", capitulo = "Capítulo 3", centro = new(1050, 0, 260),   raio = 58, bioma = Bioma.Costa,     corChao = new(0.52f, 0.74f, 0.40f) },
             new() { id = "solcaldo",   nome = "Solcaldo",              capitulo = "Capítulo 4", centro = new(820, 0, 1120),   raio = 58, bioma = Bioma.Deserto,   corChao = new(0.90f, 0.78f, 0.52f) },
-            new() { id = "bosque",     nome = "Reino do Bosque",       capitulo = "Capítulo 5", centro = new(-900, 0, 160),   raio = 58, bioma = Bioma.Floresta,  corChao = new(0.28f, 0.50f, 0.27f) },
-            new() { id = "picos",      nome = "Picos Altos",           capitulo = "Capítulo 9", centro = new(-60, 0, -1080),  raio = 56, bioma = Bioma.Montanha,  corChao = new(0.56f, 0.62f, 0.50f) },
-            new() { id = "gelo",       nome = "Reino do Gelo",         capitulo = "Capítulo 8", centro = new(-880, 0, -820),  raio = 56, bioma = Bioma.Neve,      corChao = new(0.92f, 0.95f, 1.0f) },
-            new() { id = "rubro",      nome = "Reino Rubro",           capitulo = "Capítulo 7", centro = new(-880, 0, 1120),  raio = 56, bioma = Bioma.Vulcao,    corChao = new(0.42f, 0.30f, 0.27f) },
-            new() { id = "crepusculo", nome = "Terras do Crepúsculo",  capitulo = "Capítulo 10", centro = new(0, 0, 1560),    raio = 60, bioma = Bioma.Crepusculo, corChao = new(0.50f, 0.42f, 0.66f) },
+            new() { id = "bosque",     nome = "Bosque Sussurrante", artigo = "o", capitulo = "Capítulo 5", centro = new(-900, 0, 160),   raio = 58, bioma = Bioma.Floresta,  corChao = new(0.28f, 0.50f, 0.27f) },
+            new() { id = "picos",      nome = "Vale Rubro", artigo = "o",      capitulo = "Capítulo 9", centro = new(-60, 0, -1080),  raio = 56, bioma = Bioma.Montanha,  corChao = new(0.56f, 0.62f, 0.50f) },
+            new() { id = "gelo",       nome = "Gelo-Eterno", artigo = "o",     capitulo = "Capítulo 8", centro = new(-880, 0, -820),  raio = 56, bioma = Bioma.Neve,      corChao = new(0.92f, 0.95f, 1.0f) },
+            new() { id = "rubro",      nome = "Picos de Cinza", artigo = "os", capitulo = "Capítulo 7", centro = new(-880, 0, 1120),  raio = 56, bioma = Bioma.Vulcao,    corChao = new(0.42f, 0.30f, 0.27f) },
+            new() { id = "crepusculo", nome = "Terras do Crepúsculo", artigo = "as", capitulo = "Capítulo 10", centro = new(0, 0, 1560),    raio = 60, bioma = Bioma.Crepusculo, corChao = new(0.50f, 0.42f, 0.66f) },
         };
 
         public static Regiao RegiaoPorId(string id) { foreach (var r in REGIOES) if (r.id == id) return r; return null; }
@@ -136,7 +142,7 @@ namespace Heroi
             new Vector2[] { new(-56, 0), new(-100, 10), new(-150, 30) },      // portão oeste → lago
             new Vector2[] { new(-120, 18), new(-150, 120), new(-170, 200), new(-120, 260), new(-8, 250) }, // bosque velho, volta pra estrada
             new Vector2[] { new(10, 360), new(80, 300), new(160, 170) },      // colinas do leste
-            // oeste: lago → Reino do Bosque
+            // lago → Bosque Sussurrante
             new Vector2[] { new(-150, 30), new(-300, 0), new(-460, 60), new(-620, 120), new(-780, 140), new(-900, 160) },
             // Bosque → Gelo → Picos → Ferrovento (o arco do norte)
             new Vector2[] { new(-900, 160), new(-940, -100), new(-910, -380), new(-930, -600), new(-880, -820) },
@@ -261,13 +267,13 @@ namespace Heroi
             float baseH = campo * w[0] + vento * w[1] + costa * w[2] + duna * w[3] + floresta * w[4] + montanha * w[5] + neve * w[6] + vulcao * w[7] + crep * w[8];
             float plano = AlturaVila(x, z);
             float h = Mathf.Lerp(plano, Mathf.Max(baseH, 0.35f), Relevo(x, z));
-            // vulcão do Reino Rubro (cone com cratera)
+            // vulcão dos Picos de Cinza (cone com cratera)
             float dv = new Vector2(x - VULCAO.x, z - VULCAO.z).magnitude;
             if (dv < 200f) h = Mathf.Max(h, Mathf.Lerp(78f, h, Suave(0f, 200f, dv)) - Mathf.Max(0f, 24f - dv) * 1.6f);
             // pântano: lama baixa
             float dPan = new Vector2(x - PANTANO.x, z - PANTANO.z).magnitude;
             if (dPan < 30f) h = Mathf.Lerp(-0.25f, h, Suave(18f, 26f, dPan));
-            // mar a leste (Porto dos Mares): praia descendo
+            // mar (Marés de Coral): praia descendo
             if (x > MAR_X - 80f) h = Mathf.Lerp(h, -7f, Suave(MAR_X - 30f, MAR_X + 70f, x + n2 * 20f));
             // montanhas nas bordas (fecham o mundo)
             float borda = Mathf.Max(-x + X0 + 110f, 0f) + Mathf.Max(-z + Z0 + 110f, 0f) + Mathf.Max(z - Z1 + 110f, 0f);
@@ -332,7 +338,7 @@ namespace Heroi
         public static Color Cor(float x, float z, float h)
         {
             Color grama = new(0.47f, 0.70f, 0.33f), gramaEsc = new(0.33f, 0.56f, 0.27f), gramaClara = new(0.62f, 0.78f, 0.36f);
-            Color terra = new(0.72f, 0.60f, 0.44f), trigo = new(0.84f, 0.74f, 0.42f), pedra = new(0.58f, 0.6f, 0.56f);
+            Color terra = new(0.72f, 0.60f, 0.44f), trigo = new(0.62f, 0.47f, 0.30f), pedra = new(0.58f, 0.6f, 0.56f);   // terra lavrada debaixo do trigo
             Color areia = new(0.86f, 0.80f, 0.62f), lama = new(0.36f, 0.36f, 0.25f), bosque = new(0.25f, 0.46f, 0.25f), cidade = new(0.66f, 0.6f, 0.5f);
             float n = Mathf.PerlinNoise(x * 0.08f + 50f, z * 0.08f);
             float n2 = Mathf.PerlinNoise(x * 0.02f + 20f, z * 0.02f + 40f);

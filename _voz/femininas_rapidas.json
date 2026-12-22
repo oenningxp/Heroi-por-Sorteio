@@ -1,0 +1,34 @@
+{
+ "LIR_P_005": {
+  "quem": "Lira",
+  "texto": "Ó forças primordiais, rasguem o céu e ouçam o meu chamado!"
+ },
+ "LIR_P_006": {
+  "quem": "Lira",
+  "texto": "Ainda não tá pronta! Para de olhar pra mim!"
+ },
+ "LIR_P_007": {
+  "quem": "Lira",
+  "texto": "Pronta! Saiam da frente!"
+ },
+ "LIR_P_008": {
+  "quem": "Lira",
+  "texto": "Cataclisma Estelar!"
+ },
+ "HIL_P_005": {
+  "quem": "Hilda",
+  "texto": "Deixa comigo..."
+ },
+ "HIL_P_006": {
+  "quem": "Hilda",
+  "texto": "Mais cinco minutinhos, mãe..."
+ },
+ "HIL_P_020": {
+  "quem": "Hilda",
+  "texto": "Eu luto melhor dormindo..."
+ },
+ "CEL_P_007": {
+  "quem": "Celestina",
+  "texto": "Luz sagrada, cure este pobre coitado! São duas moedas."
+ }
+}

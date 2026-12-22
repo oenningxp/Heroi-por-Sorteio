@@ -82,7 +82,7 @@ namespace Heroi
         public static Vector3? PontoDeVolta;
         /// <summary>Motivo para a viagem rápida esperar ("" = pode viajar).</summary>
         public static string SemViagem = "";
-        static Vector3? _ultimaRua;   // última posição fora das casas: é a que vai para o save de quem fecha o jogo lá dentro
+        static Vector3? _ultimaRua;   // último lugar seco fora das casas: é o que vai para o save de quem fecha o jogo lá dentro, nadando ou no ar
 
         float _tSalvar = 60f;
         bool _carregou;
@@ -168,12 +168,15 @@ namespace Heroi
         void Update()
         {
             var her = Dario.Atual;
-            if (her && !Terreno.EhInterior(her.transform.position)) _ultimaRua = her.transform.position;
+            if (her && her.NoSeco && !Terreno.EhInterior(her.transform.position)) _ultimaRua = her.transform.position;
             _tSalvar -= Time.unscaledDeltaTime;
             if (_tSalvar <= 0f) { _tSalvar = 60f; if (!Jogo.EmDialogo && !Jogo.EmCena && Etapa > 0) Salvar(); }
             Controles.Garantir();
             if (Controles.Pocao.WasPressedThisFrame() && !Jogo.EmDialogo && !Jogo.Pausado) BeberPocao();
         }
+
+        /// <summary>Chegada por estátua, porta ou missão: o lugar novo já vale para o save (sem esperar o herói pisar).</summary>
+        public static void GuardarLugar(Vector3 p) { if (!Terreno.EhInterior(p)) _ultimaRua = p; }
 
         public static float VidaDoNivel(int n) => 140f + 15f * n;
         public static int XpParaSubir(int n) => 60 + 30 * n;
@@ -187,8 +190,7 @@ namespace Heroi
                 Jogo.Nivel++;
                 var d = Dario.Atual;
                 if (d) { d.nivel = Jogo.Nivel; if (Troca.Atual) Troca.SubiuNivel(); else { d.vidaMax = VidaDoNivel(Jogo.Nivel); d.Curar(9999f); } }
-                Jogo.Aviso("+2 pontos de habilidade (menu Habilidades)");
-                Hud.Atual?.Titulo($"Nível {Jogo.Nivel}!", new Color(1f, 0.86f, 0.45f), 60, 1.6f);
+                Jogo.Aviso($"Nível {Jogo.Nivel}! +2 pontos de habilidade");
                 Som.Tocar("nivel", 0.9f);
             }
             Mudou?.Invoke();
@@ -283,8 +285,8 @@ namespace Heroi
             var dario = Dario.Atual;
             if (dario)
             {
-                // dentro de casa vale a rua em frente; no meio do mar, o cais
-                Vector3? p = PontoDeVolta ?? (Terreno.EhInterior(dario.transform.position) ? _ultimaRua : dario.transform.position);
+                // dentro de casa vale a rua em frente; nadando, a margem de onde saiu; no meio do mar, o cais
+                Vector3? p = PontoDeVolta ?? _ultimaRua ?? (Terreno.EhInterior(dario.transform.position) ? (Vector3?)null : dario.transform.position);
                 if (p.HasValue) { d.pos = p.Value + Vector3.up * 0.2f; d.temPos = true; }
                 d.vida = Troca.VidaDoDario();
             }

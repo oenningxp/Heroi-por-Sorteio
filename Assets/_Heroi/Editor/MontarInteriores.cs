@@ -450,7 +450,7 @@ namespace Heroi.Editor
             var s = NovaSala(raiz, "pousada", c, 18f, 14f, 6.2f, e, "-J------E", "-J-J---", "-----J-", "J-J---J-J");
             // bar
             foreach (float x in new[] { -5.5f, -2.35f }) Movel(s, "BalcaoLiso", new Vector3(x, 0, -4.1f), 0f, 1.05f);
-            foreach (float x in new[] { -5.2f, -2.6f }) { Movel(s, "Shelf_Small_Bottles", new Vector3(x, 1.55f, -6.76f), 0f, 1.4f, false); Movel(s, "Shelf_Small_Bottles", new Vector3(x, 2.5f, -6.76f), 0f, 1.4f, false); }
+            foreach (float x in new[] { -4.4f, -2.6f }) { Movel(s, "Shelf_Small_Bottles", new Vector3(x, 1.55f, -6.76f), 0f, 1.25f, false); Movel(s, "Shelf_Small_Bottles", new Vector3(x, 2.5f, -6.76f), 0f, 1.25f, false); }
             Moveis(s, ("Barrel_Holder", -3.9f, 0, -6.4f, 0, 1), ("Barrel", -8.2f, 0, -6.2f, 0, 1.1f), ("Barrel", -7.2f, 0, -6.4f, 40, 1), ("Mug", -5.9f, 1.13f, -3.5f, 0, 1), ("Mug", -5.4f, 1.13f, -3.6f, 90, 1), ("Mug", -2.0f, 1.13f, -3.5f, 30, 1), ("Bottle_1", -3.0f, 1.13f, -3.7f, 0, 1), ("CandleStick_Triple", -4.2f, 1.13f, -3.75f, 0, 1),
                 ("Stool", -6.2f, 0, -2.4f, 0, 1), ("Stool", -4.9f, 0, -2.4f, 0, 1), ("Stool", -3.6f, 0, -2.4f, 0, 1), ("Stool", -2.3f, 0, -2.4f, 0, 1));
             // salão: mesas, tapete, lustres, escada para os quartos

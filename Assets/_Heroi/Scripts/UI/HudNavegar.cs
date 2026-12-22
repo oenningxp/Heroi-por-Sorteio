@@ -38,8 +38,8 @@ namespace Heroi
         }
 
         static string DicaMapa() => Controles.Atual == Controles.Dispositivo.Teclado
-            ? "Roda do mouse: zoom  ·  arraste para mover  ·  M abre e fecha"
-            : "Direcional: escolher a estátua  ·  analógico direito: mover  ·  gatilhos: zoom";
+            ? "Roda do mouse: zoom\nArraste para mover\nM abre e fecha"
+            : "Direcional: escolher a estátua\nAnalógico direito: mover\nGatilhos: zoom";
 
         /// <summary>Marca um elemento (null apaga o realce).</summary>
         void Marcar(VisualElement e)

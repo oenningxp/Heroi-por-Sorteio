@@ -28,6 +28,7 @@ Shader "Heroi/Agua"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
@@ -36,6 +37,8 @@ Shader "Heroi/Agua"
                 half4 _Rasa, _Funda, _Espuma, _Ceu;
                 float _Profundidade, _EspumaLargura, _Ondas, _Velocidade, _Brilho, _Linhas, _Mundo, _Aneis;
             CBUFFER_END
+
+            half _HeroiNoite;   // 0 = dia, 1 = noite (Clima.cs)
 
             struct A { float4 pos : POSITION; float3 normal : NORMAL; };
             struct V { float4 pos : SV_POSITION; float3 mundo : TEXCOORD0; float4 tela : TEXCOORD1; };
@@ -96,6 +99,8 @@ Shader "Heroi/Agua"
 
             half4 frag(V v) : SV_Target
             {
+                // câmera do minimapa (de cima, sem perspectiva): lá não há profundidade para medir, e o rio saía todo branco de espuma
+                if (unity_OrthoParams.w > 0.5) return half4(lerp(_Rasa.rgb, _Funda.rgb, 0.45) * lerp(half3(1, 1, 1), half3(0.45, 0.52, 0.8), _HeroiNoite), 1);
                 float t = _Time.y * _Velocidade;
                 float2 w = v.mundo.xz;
                 float rio, mar;
@@ -171,6 +176,8 @@ Shader "Heroi/Agua"
                 esp = step(0.45, esp * (0.6 + 0.6 * ruido(w * _Ondas * 3 + t * 1.5)));
                 cor = lerp(cor, _Espuma, esp * _Espuma.a);
                 cor.rgb *= 0.75 + 0.35 * saturate(sol.direction.y + 0.3);
+                cor.rgb *= lerp(half3(1, 1, 1), half3(0.22, 0.3, 0.55), _HeroiNoite);   // à noite a água escurece junto com o resto (antes ela brilhava sozinha)
+                cor.rgb = MixFog(cor.rgb, ComputeFogFactorZ0ToFar(max(aqui - _ProjectionParams.y, 0)));   // e some na neblina como o chão
                 return cor;
             }
             ENDHLSL

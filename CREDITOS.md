@@ -56,7 +56,7 @@ Tudo modelado por script no Blender (pasta `_blender/`), com textura pintada por
 | Brasa-Flor, Alga Perolada, Musgo Alto, Flor do Crepúsculo e os 4 baús | `heroi_blender.py`, `baus.py` |
 | Cenários dos capítulos: castelo, torres, portões, navios, mina, ruínas, trono, ponte e carroça | `cenarios.py` |
 | Interiores: móveis, janelas, vitral, estandartes, armadura, colunas, balcões, camas e fogão | `interiores.py` |
-| Praça e missões: quadro do edital, palanque, fonte do porquinho, espelho mágico, torre de vigia, forja, palco do festival, farol de gelo, barricada, coruja-correio, mochila do mercador, janelas de vidro, floreiras e estandartes | `missoes.py` |
+| Praça e missões: quadro do edital, palanque, fonte do porquinho, espelho mágico, torre de vigia, forja, palco do festival, farol de gelo, barricada, coruja-correio, mochila do mercador, janelas de vidro, floreiras, estandartes, tendas do quartel e o porquinho animado (corpo, cabeça e patas) | `missoes.py` |
 | Ícone do jogo | `icone.py` |
 
 As texturas de tábua, bloco de pedra, papel, xadrez, chama, lava e brilho são geradas por código em `_ferramentas/texturas.py`.

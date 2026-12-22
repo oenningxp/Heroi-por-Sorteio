@@ -88,7 +88,7 @@ namespace Heroi.Editor
                 CasaU(casas, new Vector3(-Terreno.RAIO_MURALHA, 0, z), -90f, 4, 4, 3, 220 + (int)z, torre: true, porta: false);
             NomeLugar(casas, "Portão Sul", Terreno.PORTAO_SUL, 9f);
             NomeLugar(casas, "Praça de Pedraluz", Terreno.PRACA, 15f);
-            NomeLugar(casas, "Portão Oeste", Terreno.PORTAO_OESTE, 9f);
+            NomeLugar(casas, "Portão Leste", Terreno.PORTAO_OESTE, 9f);
             Ruas(casas);
             // palanque do Arauto e o quadro do edital
             var pal2 = new GameObject("Palanque"); pal2.transform.SetParent(casas); pal2.transform.position = new Vector3(-9f, 0, -7f);
@@ -231,7 +231,7 @@ namespace Heroi.Editor
             // não deixa o Dario entrar fundo no rio (parede invisível na margem, exceto nas pontes): água rasa vira obstáculo
             Ponte(raiz, Terreno.PONTE_VELHA, 26f, "Ponte Velha");
             Ponte(raiz, Terreno.PONTE_TURVA, 22f, "Ponte Turva");
-            Ponte(raiz, Terreno.PONTE_LESTE, 32f, "Ponte do Leste", Terreno.PONTE_LESTE_GIRO);
+            Ponte(raiz, Terreno.PONTE_LESTE, 32f, "Ponte do Oeste", Terreno.PONTE_LESTE_GIRO);
             NomeLugar(raiz, "Rio Claro", Terreno.PONTE_VELHA, 14f);
             NomeLugar(raiz, "Lago Espelhado", Terreno.LAGO, Terreno.RAIO_LAGO + 8f);
             // píer do lago
@@ -316,7 +316,6 @@ namespace Heroi.Editor
             // quartel (paliçada e tendas)
             var q = Terreno.QUARTEL;
             var pau = NovoToon("Palicada", new Color(0.55f, 0.38f, 0.24f), null); pau = Salvar(pau, MATS + "/Palicada.mat");
-            var lona = NovoToon("Lona", new Color(0.86f, 0.82f, 0.7f), null); lona = Salvar(lona, MATS + "/Lona.mat");
             var quartel = new GameObject("Quartel"); quartel.transform.SetParent(raiz);
             void Muro(Vector3 a, Vector3 b)
             {
@@ -339,13 +338,9 @@ namespace Heroi.Editor
             foreach (var tp in new[] { new Vector3(8, 0, -6), new Vector3(8, 0, 6), new Vector3(0, 0, -7), new Vector3(0, 0, 7) })
             {
                 var c = q + tp;
-                var tenda = new GameObject("Tenda"); tenda.transform.SetParent(quartel.transform); tenda.transform.position = NoChao(c.x, c.z);
-                foreach (float lado in new[] { -1f, 1f })
-                {
-                    var pano = Primitiva(PrimitiveType.Cube, tenda.transform, new Vector3(lado * 0.95f, 1.2f, 0), new Vector3(0.08f, 2.9f, 4f), lona);
-                    pano.transform.localRotation = Quaternion.Euler(0, 0, lado * 38f);
-                }
-                Caixa(tenda, new Vector3(3.4f, 2.4f, 4f), new Vector3(0, 1.2f, 0));
+                // a entrada olha para o meio do pátio
+                var tenda = Cenario("TendaQuartel", quartel.transform, NoChao(c.x, c.z), tp.x > 4f ? -90f : tp.z < 0f ? 0f : 180f);
+                if (tenda) Caixa(tenda, new Vector3(3.4f, 2.4f, 4.3f), new Vector3(0, 1.2f, 0));
             }
             foreach (var p in new[] { new Vector3(10, 0, -9), new Vector3(10.9f, 0, -8.4f), new Vector3(-11, 0, 9) })
             { var b = Kit("Props", "Barrel", quartel.transform, NoChao(q.x + p.x, q.z + p.z), (float)_rng.NextDouble() * 360f, 1f, "prop"); if (b) ColisorPelosLimites(b); }
@@ -401,7 +396,7 @@ namespace Heroi.Editor
             Edital(raiz, new Vector3(pt.x + 4.4f, 0, pt.z - 13.2f), 180f);
             var bc = bar.AddComponent<BoxCollider>(); bc.size = new Vector3(7f, 4f, 0.6f); bc.center = new Vector3(0, Altura(pt.x, pt.z - 12f) + 1.5f, 0);
             r.barreira = bar;
-            NomeLugar(raiz, "Colinas do Leste", Terreno.COLINAS_LESTE, 40f);
+            NomeLugar(raiz, "Colinas do Oeste", Terreno.COLINAS_LESTE, 40f);
             NomeLugar(raiz, "Bosque Velho", Terreno.BOSQUE, 50f);
             NomeLugar(raiz, "Campos de Trigo", Terreno.CAMPO, 22f);
             return r;
@@ -587,7 +582,7 @@ namespace Heroi.Editor
             var ferreiro = MoradorEm("npc_h2", new Vector3(-12f, 0, -1f), 90f, "Idle_FoldArms_Loop", "Ferreiro", raiz);
             ferreiro.falas = new List<Fala> { F("Ferreiro", "Loteria do Herói... No meu tempo, herói se candidatava. Hoje é no sorteio.") };
             var portao = MoradorEm("npc_h1", Terreno.PORTAO_SUL + new Vector3(4.5f, 0, -3f), 180f, "Idle_FoldArms_Loop", "Guarda do Portão", raiz);
-            portao.falas = new List<Fala> { F("Guarda do Portão", "Lá fora é campo, taverna e quartel. Mais pro sul, a estrada desce até Brumavale."), F("Guarda do Portão", "A oeste tem o Bosque Velho e o Lago Espelhado. Cuidado com os lobos.") };
+            portao.falas = new List<Fala> { F("Guarda do Portão", "Lá fora é campo, taverna e quartel. Mais pro sul, a estrada desce até Brumavale."), F("Guarda do Portão", "A leste tem o Bosque Velho e o Lago Espelhado. Cuidado com os lobos.") };
             var taverneiro = MoradorEm("npc_h2", Terreno.TAVERNA + new Vector3(7f, 0, 3f), 90f, "Idle_Loop", "Taverneiro", raiz);
             taverneiro.falas = new List<Fala> { F("Taverneiro", "Bem-vindo ao Javali Bêbado! O javali não bebe. A gente que bebe pra esquecer o javali.") };
             var v = Terreno.BRUMAVALE;
@@ -611,11 +606,33 @@ namespace Heroi.Editor
             var raiz = new GameObject("Estatuas").transform; raiz.SetParent(mundo);
             _pedraEstatua = NovoToon("Estatua_Pedra", new Color(0.8f, 0.78f, 0.74f), null); _pedraEstatua = Salvar(_pedraEstatua, MATS + "/Estatua_Pedra.mat");
             // uma por reino: Pedraluz e Brumavale aqui; as dos outros reinos nascem com as vilas (MontarRegioes)
-            EstatuaEm(raiz, "praca", "Pedraluz", new Vector3(6f, 0, -11f), 180f);
-            EstatuaEm(raiz, "brumavale", "Brumavale", Terreno.BRUMAVALE + new Vector3(6f, 0, -30f), 0f);
+            EstatuaEm(raiz, "praca", "Pedraluz", "de Pedraluz", new Vector3(6f, 0, -11f), 180f);
+            EstatuaEm(raiz, "brumavale", "Brumavale", "de Brumavale", Terreno.BRUMAVALE + new Vector3(6f, 0, -30f), 0f);
         }
 
-        static void EstatuaEm(Transform pai, string id, string nome, Vector3 p, float yaw)
+        /// <summary>Cristal lapidado: seis lados, ponta em cima e embaixo, cada face com a sua luz (era um cubo cru girando).</summary>
+        static Mesh MalhaCristal()
+        {
+            string p = ARTE + "/Gerado/Cristal.asset"; var feita = AssetDatabase.LoadAssetAtPath<Mesh>(p); if (feita) return feita;
+            var v = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
+            Vector3 Anel(int i, float raio, float y) { float a = (i % 6) * Mathf.PI / 3f; return new Vector3(Mathf.Cos(a) * raio, y, Mathf.Sin(a) * raio); }
+            void Face(Color cor, params Vector3[] q)
+            {
+                int b = v.Count; v.AddRange(q); foreach (var _ in q) c.Add(cor);
+                for (int k = 2; k < q.Length; k++) { t.Add(b); t.Add(b + k); t.Add(b + k - 1); }
+            }
+            for (int i = 0; i < 6; i++)
+            {
+                float tom = 0.72f + 0.28f * ((i * 5) % 6) / 5f; var cor = new Color(tom, tom, 1f);
+                Face(cor, new Vector3(0, 0.62f, 0), Anel(i, 0.30f, 0.16f), Anel(i + 1, 0.30f, 0.16f));                                     // ponta de cima
+                Face(cor * 0.92f, Anel(i, 0.30f, 0.16f), Anel(i, 0.22f, -0.12f), Anel(i + 1, 0.22f, -0.12f), Anel(i + 1, 0.30f, 0.16f));   // cintura
+                Face(cor * 0.8f, new Vector3(0, -0.5f, 0), Anel(i + 1, 0.22f, -0.12f), Anel(i, 0.22f, -0.12f));                            // ponta de baixo
+            }
+            var m = new Mesh { name = "Cristal" }; m.SetVertices(v); m.SetColors(c); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds();
+            return Salvar(m, p);
+        }
+
+        static void EstatuaEm(Transform pai, string id, string nome, string de, Vector3 p, float yaw)
         {
             if (_pedraEstatua == null) _pedraEstatua = AssetDatabase.LoadAssetAtPath<Material>(MATS + "/Estatua_Pedra.mat");
             var pedra = _pedraEstatua;
@@ -627,15 +644,15 @@ namespace Heroi.Editor
                 Primitiva(PrimitiveType.Cylinder, go.transform, new Vector3(0, 0.3f, 0), new Vector3(1.8f, 0.3f, 1.8f), pedra);
                 Primitiva(PrimitiveType.Cylinder, go.transform, new Vector3(0, 1.3f, 0), new Vector3(0.6f, 0.8f, 0.6f), pedra);
             }
-            var cr = NovoToon("Estatua_Cristal_" + id, new Color(0.6f, 0.85f, 1f), null); cr.SetFloat("_Emissao", 1f); cr.SetColor("_EmissaoCor", new Color(0.05f, 0.05f, 0.08f));
+            var cr = NovoToon("Estatua_Cristal_" + id, new Color(0.6f, 0.85f, 1f), null); cr.SetFloat("_Emissao", 1f); cr.SetColor("_EmissaoCor", new Color(0.05f, 0.05f, 0.08f)); cr.SetFloat("_UsarVertCor", 1f); cr.SetFloat("_OutlineWidth", 0f);
             cr = Salvar(cr, MATS + "/Toon/Estatua_" + id + ".mat");
-            var cristal = Primitiva(PrimitiveType.Cube, go.transform, new Vector3(0, tripo ? 4.9f : 2.75f, 0), new Vector3(0.6f, 0.9f, 0.6f), cr);
-            cristal.transform.localRotation = Quaternion.Euler(45, 0, 45);
+            var cristal = Primitiva(PrimitiveType.Cube, go.transform, new Vector3(0, tripo ? 5f : 2.85f, 0), new Vector3(0.95f, 1.5f, 0.95f), cr);
+            cristal.name = "Cristal"; cristal.GetComponent<MeshFilter>().sharedMesh = MalhaCristal();
             var luz = new GameObject("Luz").AddComponent<Light>(); luz.transform.SetParent(go.transform, false); luz.transform.localPosition = Vector3.up * (tripo ? 5f : 2.8f);
             luz.type = LightType.Point; luz.range = 7f; luz.shadows = LightShadows.None;
             Caixa(go, new Vector3(1.8f, 2.4f, 1.8f), new Vector3(0, 1.2f, 0));
             var e = go.AddComponent<Estatua>(); e.id = id; e.nome = nome; e.luz = luz; e.cristal = cristal.GetComponent<Renderer>();
-            NomeLugar(go.transform, "Estátua de " + nome, go.transform.position, 6f);
+            NomeLugar(go.transform, "Estátua " + de, go.transform.position, 6f);
         }
 
         static void Ninhos(Transform mundo, Dictionary<string, GameObject> pf)
@@ -745,6 +762,42 @@ namespace Heroi.Editor
             UnityEditor.AssetDatabase.SaveAssets();
         }
 
+        static readonly System.Collections.Generic.Dictionary<UnityEngine.Mesh, UnityEngine.Mesh> _fofas = new();
+        static readonly System.Collections.Generic.Dictionary<UnityEngine.Material, UnityEngine.Material> _fofos = new();
+
+        /// <summary>
+        /// Folhagem é iluminada como uma bola em volta do pé da planta. Junta numa malha só, o "pé" virava o centro do mundo e a plantação inteira
+        /// ficava toda no claro ou toda na sombra. Aqui essa normal já vai gravada em cada planta (e o trigo ganha o pé mais escuro que a espiga).
+        /// </summary>
+        static UnityEngine.Mesh Fofa(UnityEngine.Mesh m, bool trigo)
+        {
+            if (_fofas.TryGetValue(m, out var pronta) && pronta) return pronta;
+            using var dados = UnityEditor.MeshUtility.AcquireReadOnlyMeshData(m); var d = dados[0]; int n = d.vertexCount; var A = Unity.Collections.Allocator.Temp;
+            var v = new Unity.Collections.NativeArray<UnityEngine.Vector3>(n, A); d.GetVertices(v);
+            var nor = new UnityEngine.Vector3[n]; if (d.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Normal)) { var t = new Unity.Collections.NativeArray<UnityEngine.Vector3>(n, A); d.GetNormals(t); t.CopyTo(nor); t.Dispose(); }
+            float y0 = float.MaxValue, y1 = float.MinValue; for (int i = 0; i < n; i++) { y0 = UnityEngine.Mathf.Min(y0, v[i].y); y1 = UnityEngine.Mathf.Max(y1, v[i].y); }
+            var cor = new UnityEngine.Color[n]; bool temCor = d.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color);
+            if (temCor) { var t = new Unity.Collections.NativeArray<UnityEngine.Color>(n, A); d.GetColors(t); t.CopyTo(cor); t.Dispose(); }
+            for (int i = 0; i < n; i++)
+            {
+                nor[i] = UnityEngine.Vector3.Lerp(nor[i], (v[i] + new UnityEngine.Vector3(0, 0.001f, 0)).normalized, 0.85f).normalized;
+                if (trigo) { float k = UnityEngine.Mathf.Lerp(0.5f, 1f, UnityEngine.Mathf.Pow(UnityEngine.Mathf.InverseLerp(y0, y1, v[i].y), 0.8f)); cor[i] = new UnityEngine.Color(k, k, k, 1f); }
+            }
+            var r = new UnityEngine.Mesh { name = m.name + "_Fofa", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; r.SetVertices(v); r.SetNormals(nor); if (temCor || trigo) r.SetColors(cor);
+            if (d.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0)) { var t = new Unity.Collections.NativeArray<UnityEngine.Vector2>(n, A); d.GetUVs(0, t); r.SetUVs(0, t); t.Dispose(); }
+            r.subMeshCount = d.subMeshCount;
+            for (int s = 0; s < d.subMeshCount; s++) { var t = new Unity.Collections.NativeArray<int>(d.GetSubMesh(s).indexCount, A); d.GetIndices(t, s); r.SetIndices(t, d.GetSubMesh(s).topology, s, false); t.Dispose(); }
+            v.Dispose(); r.RecalculateBounds(); return _fofas[m] = r;
+        }
+
+        static UnityEngine.Material FofoJunto(UnityEngine.Material m, bool trigo)
+        {
+            if (_fofos.TryGetValue(m, out var pronto) && pronto) return pronto;
+            string arq = System.IO.Path.GetFileNameWithoutExtension(UnityEditor.AssetDatabase.GetAssetPath(m)); if (arq == "") arq = m.name;
+            var c = new UnityEngine.Material(m) { name = arq + "_Junto" }; c.SetFloat("_FofaPronta", 1f); if (trigo) c.SetFloat("_UsarVertCor", 1f);
+            return _fofos[m] = Salvar(c, $"{MATS}/Toon/{Limpo(c.name)}.mat");
+        }
+
         /// <summary>
         /// Junta as malhas estáticas por material em blocos de "celula" metros (uma casa do kit tem ~80 peças; cada árvore é um objeto).
         /// Mantém colisores, luzes e scripts; só os MeshRenderer/MeshFilter viram malhas combinadas.
@@ -780,9 +833,11 @@ namespace Heroi.Editor
                         mat = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.Material>(MATS + "/Casa_Base.mat");
                         if (mat == null) continue;
                     }
+                    var peca = mesh;
+                    if (mat.HasProperty("_NormalFofa") && mat.GetFloat("_NormalFofa") > 0.5f) { bool trigo = mat.name.Contains("trigo"); peca = Fofa(mesh, trigo); mat = FofoJunto(mat, trigo); }
                     var k = (mat, mr.gameObject.layer, mr.shadowCastingMode, cel);
                     if (!grupos.TryGetValue(k, out var l)) { l = new System.Collections.Generic.List<UnityEngine.CombineInstance>(); grupos[k] = l; contagem[k] = 0; }
-                    l.Add(new UnityEngine.CombineInstance { mesh = mesh, subMeshIndex = s, transform = volta * mr.localToWorldMatrix });
+                    l.Add(new UnityEngine.CombineInstance { mesh = peca, subMeshIndex = s, transform = volta * mr.localToWorldMatrix });
                 }
                 remover.Add(mr);
             }

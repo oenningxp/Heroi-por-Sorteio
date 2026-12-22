@@ -93,7 +93,7 @@ namespace Heroi
             if (!_comprouPedra) Oferta("Pedra de Ascensão", 1500, () => { _comprouPedra = true; Mochila.Dar("pedra_ascensao", 1, Dario.Atual.transform.position); });
             Oferta("Cristal Estelar", 260, () => Mochila.Dar("cristal_estelar", 1, Dario.Atual.transform.position));
             Oferta("3 Fragmentos Estelares", 150, () => Mochila.Dar("fragmento_estelar", 3, Dario.Atual.transform.position));
-            Oferta($"3 {Mochila.Nome(planta)}", 90, () => Mochila.Dar(planta, 3, Dario.Atual.transform.position));
+            Oferta($"3× {Mochila.Nome(planta)}", 90, () => Mochila.Dar(planta, 3, Dario.Atual.transform.position));
             ops.Add("Só olhando");
             Dialogo.Atual?.Abrir(new[] { new Fala(nome, $"Olá, herói! Mercadoria de todos os reinos, preço de nenhum. Você tem {Jogo.Moedas} moedas.") }, ops.ToArray(), i =>
             {

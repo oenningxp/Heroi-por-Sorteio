@@ -116,15 +116,15 @@ namespace Heroi
         {
             _telaIniLado.Clear();
             var t = Rotulo(_telaIniLado, "Capítulos", 40, Color.white, cinzel, true); Sombra(t);
-            var dica = Rotulo(_telaIniLado, "Capítulos concluídos podem ser visitados de novo pela estátua de viagem do reino.", 20, OuroClaro, nunito, false);
-            dica.style.whiteSpace = WhiteSpace.Normal; dica.style.marginTop = 6; dica.style.marginBottom = 16;
-            var lista = new ScrollView(); lista.style.maxHeight = 720;
+            var dica = Rotulo(_telaIniLado, "Para voltar a um reino, use o botão Ir. Ele aparece depois que você ativa a estátua de viagem de lá.", 20, OuroClaro, nunito, false);
+            dica.style.whiteSpace = WhiteSpace.Normal; dica.style.marginTop = 6; dica.style.marginBottom = 16; Sombra(dica);
+            var lista = new ScrollView(); lista.style.maxHeight = 720; EstiloRolagem(lista);
             _telaIniLado.Add(lista);
 
             void Linha(string cap, string nome, string regiaoId, int estado)   // 0 bloqueado, 1 atual, 2 feito
             {
                 var l = new VisualElement(); l.style.flexDirection = FlexDirection.Row; l.style.alignItems = Align.Center;
-                l.style.height = 62; l.style.marginBottom = 8; l.style.paddingLeft = 18; l.style.paddingRight = 18;
+                l.style.height = 52; l.style.marginBottom = 6; l.style.paddingLeft = 18; l.style.paddingRight = 18;
                 Redondo(l, 14); l.style.backgroundColor = new Color(0.08f, 0.1f, 0.16f, estado == 0 ? 0.35f : 0.7f);
                 Borda(l, 2, estado == 1 ? new Color(1f, 0.86f, 0.45f) : new Color(Ouro.r, Ouro.g, Ouro.b, 0.35f));
                 var c = Rotulo(l, cap, 18, OuroClaro, nunito, true); c.style.width = 130;

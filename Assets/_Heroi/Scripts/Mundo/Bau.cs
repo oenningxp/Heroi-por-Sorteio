@@ -115,7 +115,7 @@ namespace Heroi
             int total = 0, abertos = 0;
             foreach (var b in Todos) if (b.regiao == regiao) { total++; if (b._aberto) abertos++; }
             var r = Terreno.RegiaoPorId(regiao);
-            Jogo.Aviso($"Baús de {(r != null ? r.nome : regiao)}: {abertos}/{total}");
+            Jogo.Aviso($"Baús {(r != null ? r.De : "de " + regiao)}: {abertos}/{total}");
             Progresso.Salvar();
         }
 

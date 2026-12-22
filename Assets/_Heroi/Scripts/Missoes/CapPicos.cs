@@ -60,7 +60,7 @@ namespace Heroi
             yield return TituloCapitulo();
             if (Falta("vila"))
             {
-                Principal("Chegue à vila de Picos de Cinza", VILA);
+                Principal("Chegue à vila dos Picos de Cinza", VILA);
                 yield return Falar(
                     L("Dario", "Picos de Cinza. Deveria estar fervendo. Tá... frio?", "DAR_C7_001"),
                     L("Celestina", "Cobertor abençoado: seis moedas.", "CEL_C7_001"),

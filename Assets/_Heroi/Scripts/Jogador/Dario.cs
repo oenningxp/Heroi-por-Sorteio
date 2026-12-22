@@ -55,8 +55,10 @@ namespace Heroi
 
         /// <summary>Em água funda: boia e nada (sem golpe, pulo, rolamento nem habilidade).</summary>
         public bool Nadando { get; private set; }
+        /// <summary>Com os pés no chão e fora da água: lugar bom para o jogo guardar e voltar.</summary>
+        public bool NoSeco => _noChao && !Nadando;
         const float NADAR = 3.4f, NADAR_RAPIDO = 5f;
-        string _animNado = ""; float _tMarola;
+        string _animNado = ""; float _tMarola, _alturaNado, _tMargem, _ladeira;
 
         enum Estado { Livre, Golpe, Recuperar, Carregar, Rolar, Dano, Morto, Habilidade }
         Estado _estado = Estado.Livre;
@@ -185,6 +187,16 @@ namespace Heroi
                 if (espada) espada.gameObject.SetActive(!agora);   // a espada vai nas costas (e não na mão que dá a braçada)
                 if (agora) { if (_vy < -3f) { Efeitos.Respingo(transform.position); Som.Tocar("pocao", 0.7f); } SoltarTrava(); _segurando = false; }
             }
+            // na beira d'água o barranco às vezes é íngreme demais para andar: ali o herói sobe escalando (senão ficava preso no rio)
+            _tMargem -= dt;
+            if (_tMargem <= 0f)
+            {
+                _tMargem = 0.2f; if (_ladeira <= 0f) _ladeira = _cc.slopeLimit;
+                var p = transform.position; _cc.slopeLimit = !Terreno.EhInterior(p) && p.y < Terreno.AGUA + 5f && Terreno.DistAgua(p.x, p.z) < 9f ? 80f : _ladeira;
+            }
+            // o clipe de nado tem o corpo deitado na altura do chão: o modelo sobe até a superfície (o corpo da física fica onde está)
+            float altura = agora && _estado == Estado.Livre ? Terreno.BOIA + 0.08f : 0f;
+            if (modelo && (_alturaNado != altura || altura > 0f)) { _alturaNado = Mathf.MoveTowards(_alturaNado, altura, 5f * dt); modelo.localPosition = new Vector3(0, _alturaNado, 0); }
             if (!agora) return;
             _noChao = false; _coyote = 0f;
             float balanco = Mathf.Sin(Time.time * 2.1f) * 0.05f;
@@ -521,6 +533,7 @@ namespace Heroi
             transform.position = pos;
             _cc.enabled = true;
             _vel = Vector3.zero; _vy = 0f;
+            Progresso.GuardarLugar(pos);
         }
 
         /// <summary>Levanta o Dario (a Celestina reviveu). voltarInicio: sem curandeira, volta ao ponto seguro.</summary>

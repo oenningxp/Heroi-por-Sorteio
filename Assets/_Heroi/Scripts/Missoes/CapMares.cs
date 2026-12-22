@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Heroi
 {
     /// <summary>
-    /// Capítulo 3 — Mar de enjoo (Porto dos Mares). Porte do mares.gd.
+    /// Capítulo 3 — Mar de enjoo (Marés de Coral). Porte do mares.gd.
     /// Na Unity o mar fica a leste do reino (Terreno.MAR_X): o cais sai da praia e os navios ficam na água.
     /// </summary>
     public class CapMares : Capitulo
@@ -33,7 +33,10 @@ namespace Heroi
             {
                 var g = Peca(PrimitiveType.Cube, cais, new Vector3(0, 0.5f, lado * 2.35f), new Vector3(34f, 0.9f, 0.2f), new Color(0.45f, 0.32f, 0.2f), true);
             }
-            for (int i = 0; i < 8; i++) Peca(PrimitiveType.Cylinder, cais, new Vector3(-15f + i * 4.3f, -1.6f, 2.1f), new Vector3(0.35f, 1.6f, 0.35f), new Color(0.4f, 0.3f, 0.2f));
+            foreach (float lado in new[] { -2.1f, 2.1f }) for (int i = 0; i < 8; i++) Peca(PrimitiveType.Cylinder, cais, new Vector3(-15f + i * 4.3f, -1.6f, lado), new Vector3(0.35f, 1.6f, 0.35f), new Color(0.4f, 0.3f, 0.2f));
+            var tabuas = Texturado(new Color(0.72f, 0.55f, 0.37f), "tabuas", 2.2f); foreach (var r in cais.GetComponentsInChildren<Renderer>()) r.sharedMaterial = tabuas;
+            for (float x = -18f; x <= 6f; x += 1.2f) Grama.Clareira(cais.position + new Vector3(x, 0, 0), 3f);   // a grama da praia atravessava o piso
+            CameraHeroi.Cercas.Clear();
             Navegavel(cais);
             var lugarCais = new GameObject("Lugar Cais").AddComponent<Lugar>(); lugarCais.transform.SetParent(raiz); lugarCais.transform.position = _cais; lugarCais.nome = "Cais do Porto"; lugarCais.raio = 12f;
             Navio(_navioGrupo, new Color(0.55f, 0.4f, 0.25f), "Lambari");
@@ -51,9 +54,9 @@ namespace Heroi
                 L("Pescadora Maré", "Torneio de pesca do porto! Quem pescar três peixes antes de eu terminar a cantiga, ganha.", "MAR_C3_001"),
                 L("Hilda", "Pescar é dormir com uma vara na mão. Sou ótima nisso.", "HIL_C3_001"),
             }, Pesca);
-            Secundaria(_capitao, "marinheiros", "Marinheiros na ilhota", "Resgate os 3 marinheiros na praia a oeste", new[]
+            Secundaria(_capitao, "marinheiros", "Marinheiros na ilhota", "Resgate os 3 marinheiros na praia a leste", new[]
             {
-                L("Capitão do Porto", "Três marinheiros meus estão presos na ilhota oeste, cercados de caranguejos gigantes.", "CAP_C3_001"),
+                L("Capitão do Porto", "Três marinheiros meus estão presos na ilhota leste, cercados de caranguejos gigantes.", "CAP_C3_001"),
                 L("Celestina", "Resgate com seguro? Doze moedas por marinheiro.", "CEL_C3_001"),
             }, Marinheiros);
         }
@@ -69,6 +72,7 @@ namespace Heroi
             Peca(PrimitiveType.Cylinder, n, new Vector3(0, 7f, -2f), new Vector3(0.6f, 7f, 0.6f), new Color(0.45f, 0.32f, 0.2f));
             Peca(PrimitiveType.Cube, n, new Vector3(0, 9f, -2.2f), new Vector3(9f, 7f, 0.1f), new Color(0.95f, 0.93f, 0.85f));
             Navegavel(n);
+            CameraHeroi.Cercas.Add(new Bounds(centro + Vector3.up * 6f, new Vector3(12.6f, 14f, 24.4f)));
             var modelo = Modelo(nome == "Lambari" ? "NavioLambari" : "NavioAlmirante", n.position, 0f, n.gameObject);
             if (modelo) modelo.transform.SetParent(n, true);
             var l = new GameObject("Lugar " + nome).AddComponent<Lugar>(); l.transform.SetParent(n, false); l.nome = nome; l.raio = 14f;
@@ -80,7 +84,7 @@ namespace Heroi
             int perdeu = 40;
             if (Falta("barco"))
             {
-                Principal("Chegue ao porto de Marés de Coral", VILA);
+                Principal("Chegue ao porto das Marés de Coral", VILA);
                 yield return FalarCom(_capitao, "Fale com o Capitão do Porto");
                 yield return Falar(
                     L("Capitão do Porto", "Ninguém sai, ninguém entra. Os navios do Almirante Maresia cercaram a baía.", "CAP_C3_002"),
@@ -103,7 +107,7 @@ namespace Heroi
             }
             if (Falta("cais"))
             {
-                yield return IrAteMundo(_cais, "Vá até o cais (leste, na praia)", 8f);
+                yield return IrAteMundo(_cais, "Vá até o cais (oeste, na praia)", 8f);
                 var piratas = new List<Inimigo>();
                 foreach (var t in new[] { "pirata", "caranguejo", "pirata", "caranguejo" })
                 {

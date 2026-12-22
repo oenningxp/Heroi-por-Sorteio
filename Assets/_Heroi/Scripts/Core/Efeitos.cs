@@ -75,7 +75,7 @@ namespace Heroi
 
         public static void Brilho(Vector3 pos, Color cor) => Novo("Brilho", pos, cor * 2f, 20, 3f, 0.3f, 0.5f);
 
-        public static void Poeira(Vector3 pos) { if (!BibliotecaEfeitos.Tocar("poeira", pos, 0.8f, 0.2f, 2.5f)) Novo("Poeira", pos, new Color(0.85f, 0.8f, 0.7f, 0.8f), 18, 2.5f, 0.6f, 0.8f, -0.05f); }
+        public static void Poeira(Vector3 pos) { if (!BibliotecaEfeitos.Tocar("poeira", pos, 0.32f, 0.12f, 1.6f)) Novo("Poeira", pos, new Color(0.85f, 0.8f, 0.7f, 0.8f), 18, 2.5f, 0.6f, 0.8f, -0.05f); }
 
         /// <summary>Impacto no chão (carimbo do chefe, investida pesada).</summary>
         public static void Impacto(Vector3 pos, float raio)

@@ -315,7 +315,8 @@ namespace Heroi.Editor
         static Material ToonDe(Material src, string categoria)
         {
             if (src.shader == _shToon) return src;
-            if (_toon.TryGetValue(src, out var m)) return m;
+            bool trigal = categoria.StartsWith("trigo");   // o mesmo modelo em três tons: não vale o que já foi feito para o primeiro
+            if (_toon.TryGetValue(src, out var m) && !trigal) return m;
             Texture tex = src.HasProperty("baseColorTexture") ? src.GetTexture("baseColorTexture") : src.HasProperty("_BaseMap") ? src.GetTexture("_BaseMap") : src.mainTexture;
             Color cor = src.HasProperty("baseColorFactor") ? src.GetColor("baseColorFactor") : src.HasProperty("_BaseColor") ? src.GetColor("_BaseColor") : Color.white;
             string n = src.name.ToLowerInvariant();
@@ -323,7 +324,7 @@ namespace Heroi.Editor
             bool vertice = n.Contains("vertex");
             string chave = $"{(tex ? AssetDatabase.GetAssetPath(tex) + "#" + tex.name : "-")}_{ColorUtility.ToHtmlStringRGBA(cor)}_{categoria}_{n.Contains("leaf") || n.Contains("leaves")}_{vertice}";
             if (_toonChave.TryGetValue(chave, out var igual)) { _toon[src] = igual; return igual; }
-            bool folha = categoria == "folha" || categoria == "trigo" || n.Contains("leaf") || n.Contains("leaves") || n.Contains("foliage") || n.Contains("grass") || n.Contains("flower") || n.Contains("petal") || n.Contains("vine");
+            bool folha = categoria == "folha" || categoria.StartsWith("trigo") || n.Contains("leaf") || n.Contains("leaves") || n.Contains("foliage") || n.Contains("grass") || n.Contains("flower") || n.Contains("petal") || n.Contains("vine");
             m = NovoToon(src.name + "_" + categoria, cor, tex);
             if (n.Contains("windowglass")) m.SetColor("_NoiteCor", LUZ_JANELA);
             if (vertice) m.SetFloat("_UsarVertCor", 1f);   // frutas, livros, poções e moedas: a cor vem pintada na malha
@@ -338,7 +339,11 @@ namespace Heroi.Editor
                 m.SetFloat("_Faixa", -0.15f);
                 m.SetFloat("_Suave", 0.12f);
                 if (n.Contains("cherry")) { m.SetColor("_TingirCor", new Color(1f, 0.62f, 0.74f)); m.SetFloat("_Tingir", 0.75f); }
-                if (categoria == "trigo") { m.SetColor("_TingirCor", new Color(1f, 0.82f, 0.42f)); m.SetFloat("_Tingir", 0.85f); }
+                if (categoria.StartsWith("trigo"))
+                {
+                    m.SetColor("_TingirCor", categoria == "trigo2" ? new Color(0.98f, 0.68f, 0.28f) : categoria == "trigo3" ? new Color(1f, 0.92f, 0.56f) : new Color(1f, 0.82f, 0.42f)); m.SetFloat("_Tingir", 0.85f);
+                    m.SetColor("_ShadeColor", new Color(0.66f, 0.5f, 0.42f));
+                }
             }
             else if (categoria == "piso")
             {
@@ -727,16 +732,23 @@ namespace Heroi.Editor
         static Material MaterialMiolo()
         {
             if (_miolo) return _miolo;
-            string p = MATS + "/Casa_Miolo.mat";
-            _miolo = AssetDatabase.LoadAssetAtPath<Material>(p);
-            if (_miolo) return _miolo;
-            var m = NovoToon("Casa_Miolo", new Color(0.22f, 0.14f, 0.09f), null);
-            m.SetFloat("_OutlineWidth", 0f);
-            m.SetFloat("_Emissao", 1f); m.SetColor("_EmissaoCor", new Color(0.55f, 0.3f, 0.12f) * 0.55f);
+            string p = MATS + "/Casa_Dentro.mat";
+            var m = NovoToon("Casa_Dentro", new Color(0.15f, 0.105f, 0.085f), null);
+            m.SetFloat("_OutlineWidth", 0f); m.SetFloat("_Cull", 0f);
+            m.SetFloat("_Emissao", 1f); m.SetColor("_EmissaoCor", new Color(0.075f, 0.045f, 0.03f));
             m.SetFloat("_RimForca", 0f);
             m = Salvar(m, p);
             _miolo = m;
             return m;
+        }
+
+        static Material _frontao;
+        static Material MaterialFrontao()
+        {
+            if (_frontao) return _frontao;
+            var m = NaMedida(NovoToon("Casa_Frontao", new Color(0.46f, 0.34f, 0.29f), null), "tabuas", 2.2f);
+            m.SetFloat("_OutlineWidth", 0f); m.SetFloat("_RimForca", 0f); m.SetFloat("_Cull", 0f);
+            return _frontao = Salvar(m, MATS + "/Casa_Frontao.mat");
         }
 
         // ================================================================== natureza
@@ -788,12 +800,12 @@ namespace Heroi.Editor
         static void Campo(Transform mundo)
         {
             var campo = new GameObject("Campo").transform; campo.SetParent(mundo);
-            // plantação de trigo (do lado leste do campo) com cerca
+            // plantação de trigo com cerca
             Vector3 c = CAMPO;
             for (int k = 0; k < 340; k++)
             {
                 float x = c.x + (float)(_rng.NextDouble() * 24 - 12), z = c.z + (float)(_rng.NextDouble() * 26 - 13);
-                var w = Kit("Natureza", "Grass_Wheat", campo, new Vector3(x, Altura(x, z) - 0.05f, z), (float)_rng.NextDouble() * 360f, 1.1f + (float)_rng.NextDouble() * 0.5f, "trigo");
+                var w = Kit("Natureza", "Grass_Wheat", campo, new Vector3(x, Altura(x, z) - 0.05f, z), (float)_rng.NextDouble() * 360f, 1.1f + (float)_rng.NextDouble() * 0.5f, k % 3 == 0 ? "trigo2" : k % 3 == 1 ? "trigo3" : "trigo");
                 if (w) { Estatico(w); foreach (var r in w.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off; }   // meio milhão de vértices: sem redesenhar para a sombra
             }
             for (float z = c.z - 14f; z <= c.z + 14f; z += 2f)

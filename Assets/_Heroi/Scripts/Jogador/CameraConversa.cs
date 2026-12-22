@@ -27,6 +27,7 @@ namespace Heroi
             if (aberto && dl.FalaAtual != null && dl.FalaAtual != _fala) { _fala = dl.FalaAtual; Enquadrar(_fala, d, parede); }
             _k = Mathf.MoveTowards(_k, aberto && _tem ? 1f : 0f, dt * (aberto ? 2.4f : 3f));
             if (!aberto) { _fala = null; if (_k <= 0f) { _tem = false; _outro = null; } }
+            VirarQuemFala(aberto, d, dt);
             TirarDaFrente(aberto && _tem && _k > 0.35f);
             if (_k <= 0f) return;
             _t += dt;
@@ -45,6 +46,16 @@ namespace Heroi
             rot = Quaternion.Slerp(rot, Quaternion.LookRotation(_olho + _desvio - p), e);
             fov = Mathf.Lerp(fov, FOV, e);
         }
+
+        /// <summary>Morador ou chefe de pé que fala com o herói vira para ele (o Mestre Bordão discursava de costas). Quem está sentado, atrás do guichê ou caído fica como está.</summary>
+        void VirarQuemFala(bool aberto, Dario d, float dt)
+        {
+            if (!aberto || !_vira) return;
+            Vector3 v = d.transform.position - _vira.position; v.y = 0f;
+            if (v.sqrMagnitude < 0.04f || v.sqrMagnitude > 400f) return;
+            _vira.rotation = Quaternion.Slerp(_vira.rotation, Quaternion.LookRotation(v), 1f - Mathf.Exp(-7f * dt));
+        }
+        Transform _vira;
 
         /// <summary>Quem do grupo entrar entre a câmera e quem fala some da imagem até sair da frente.</summary>
         void TirarDaFrente(bool sim)
@@ -71,6 +82,8 @@ namespace Heroi
             if (!quem) return;                                  // narrador ou voz de longe: mantém o quadro
             bool ehHeroi = quem == heroi;
             if (!ehHeroi) { _outro = quem; d.OlharPara(quem.position); }
+            var ch = ehHeroi ? null : quem.GetComponentInParent<Chefe>(); var cv = ehHeroi ? null : quem.GetComponentInParent<Conversavel>();
+            _vira = ch && ch.Vivo ? ch.transform : cv && cv.girar && !quem.GetComponentInParent<Companheira>() ? cv.transform : null;
             // o grupo inteiro olha para quem fala; quem fala olha para o herói
             for (int i = 0; i < 4; i++) { var c = Troca.CorpoIA((Quem)i); if (c) c.PrestarAtencao(c.modelo == quem ? heroi : quem); }
             if (!ehHeroi) { var solto = quem.GetComponentInParent<Companheira>(); if (solto) solto.PrestarAtencao(heroi); }

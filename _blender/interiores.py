@@ -629,10 +629,18 @@ def vitral():
         a = math.pi / 2 + 2 * math.pi * k / 10; r = 0.34 if k % 2 == 0 else 0.145
         est.append((math.cos(a) * r, cz + math.sin(a) * r))
     plano(obs, est, ouro, y=-0.115, esp=0.03)
-    # bilhete da loteria embaixo
-    cx(obs, (1.1, 0.03, 0.5), ouro, (0, -0.1, 0.72), rot=(0, 8, 0), chanfro=0.03)
-    for x in (-0.55, 0.55):
-        o = H.bola("furo", 0.09, chumbo, sub=2); H.por(o, loc=(x * math.cos(math.radians(8)), -0.1, 0.72 - x * math.sin(math.radians(8))), esc=(1, 0.25, 1)); obs.append(o)
+    # bilhete da loteria embaixo: vidro âmbar rente aos outros, com o contorno de chumbo, picotes e "impressão"
+    amb = H.material("VT_Ambar", [(0, "#a8741a"), (1, "#d8a63c")], 0.12, escala=3); esc = H.material("VT_Escuro", [(0, "#6a4410"), (1, "#7d5418")], 0.04)
+    ang = math.radians(8); ca, sa = math.cos(ang), math.sin(ang)
+    def no(x, z): return (x * ca + z * sa, 0.74 - x * sa + z * ca)
+    cont = [(-0.58, -0.26), (0.58, -0.26), (0.58, -0.07)] + [(0.58 - 0.07 * math.cos(math.radians(k)), 0.07 * math.sin(math.radians(k))) for k in (-60, 0, 60)] + [(0.58, 0.07), (0.58, 0.26), (-0.58, 0.26), (-0.58, 0.07)] + [(-0.58 + 0.07 * math.cos(math.radians(k)), 0.07 * math.sin(math.radians(k))) for k in (60, 0, -60)] + [(-0.58, -0.07)]
+    plano(obs, [no(x, z) for x, z in cont], amb, y=-0.101, esp=0.012)
+    tb(obs, [(no(x, z)[0], -0.108, no(x, z)[1]) for x, z in cont + cont[:1]], 0.018, chumbo, lados=5)
+    tb(obs, [(no(0.3, z)[0], -0.11, no(0.3, z)[1]) for z in (-0.26, 0.26)], 0.01, chumbo, lados=4)
+    for z, l in ((0.12, 0.5), (0.0, 0.62), (-0.12, 0.4)): plano(obs, [no(-0.46, z - 0.022), no(-0.46 + l, z - 0.022), no(-0.46 + l, z + 0.022), no(-0.46, z + 0.022)], esc, y=-0.111, esp=0.006)
+    mini = []
+    for k in range(10): a = math.pi / 2 + 2 * math.pi * k / 10; r = 0.1 if k % 2 == 0 else 0.043; mini.append(no(0.44 + math.cos(a) * r, math.sin(a) * r))
+    plano(obs, mini, esc, y=-0.111, esp=0.006)
     return entregar(obs, "Vitral", res=1024)
 
 

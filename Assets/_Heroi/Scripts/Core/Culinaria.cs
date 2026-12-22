@@ -87,7 +87,7 @@ namespace Heroi
                 if (i < n)
                 {
                     if (!Cozinhar(PRATOS[ini + i]))
-                        Dialogo.Atual?.Abrir(new[] { new Fala(quem, "Faltam ingredientes. As plantas de cada reino estão no mapa da mochila (aba Itens).") });
+                        Dialogo.Atual?.Abrir(new[] { new Fala(quem, "Faltam ingredientes. A aba Itens do menu diz onde achar cada planta.") });
                 }
                 else if (ini + 3 < PRATOS.Length) Hud.Atual?.StartCoroutine(Depois(quem, pagina + 1));
             });

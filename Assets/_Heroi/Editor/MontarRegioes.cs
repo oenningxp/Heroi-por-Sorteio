@@ -88,11 +88,15 @@ namespace Heroi.Editor
 
         // ================================================================== peças do Tripo
 
+        /// <summary>Dois modelos têm a porta na lateral: giram para ela ficar de frente para a praça (o "Entrar" aparecia diante de uma janela).</summary>
+        static float GiroDaPorta(string nome) => nome == "CasaDeserto" ? -90f : nome == "CasaComercio" ? 90f : 0f;
+
         /// <summary>Peça de cenário do Tripo (casa, poço, barraca...) com a largura (ou altura) pedida. Colisor na caixa local.</summary>
         static GameObject Peca(string nome, Transform pai, Vector3 pos, float yaw, float largura, float altura = 0f, bool colisor = true)
         {
             var pf = TripoModelos.Cenario(nome);
             if (pf == null) return null;
+            yaw += GiroDaPorta(nome);
             var go = (GameObject)PrefabUtility.InstantiatePrefab(pf, pai);
             go.transform.position = pos; go.transform.rotation = Quaternion.identity; go.transform.localScale = Vector3.one;
             var rs = go.GetComponentsInChildren<Renderer>();
@@ -105,16 +109,274 @@ namespace Heroi.Editor
                 bc.center = go.transform.InverseTransformPoint(b.center);
                 bc.size = new Vector3(b.size.x * 0.86f, b.size.y, b.size.z * 0.86f);
             }
+            if (nome.StartsWith("Casa") && nome != "CasaBosque")
+            {
+                // por dentro: divisórias escuras (as janelas do modelo são furadas) e, na casa de neve, o frontão de trás fechado com tábuas
+                void Dentro(string rotulo, Mesh malha, Material mat)
+                {
+                    if (!malha) return;
+                    var m = new GameObject(rotulo); m.transform.SetParent(go.transform, false);
+                    m.AddComponent<MeshFilter>().sharedMesh = malha;
+                    var mr = m.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.Off;
+                }
+                Dentro("Miolo", Divisorias(nome, pf), MaterialMiolo());
+                if (nome == "CasaNeve" || nome == "CasaComercio") Dentro("Frontao", Frontao(nome, pf), MaterialFrontao());
+            }
+            if (nome == "CasaBosque" || nome == "CasaVento" || nome == "CasaComercio")
+            {
+                if (!_semGramado.TryGetValue(nome, out var g)) { var mal = SemGramado(nome, pf, out float alt); _semGramado[nome] = g = (mal, alt); }
+                var mf = go.GetComponentInChildren<MeshFilter>(); if (g.malha && mf && mf.name != "Miolo") mf.sharedMesh = g.malha;
+                if (g.altura > 0f) go.transform.position += Vector3.down * (g.altura * esc + 0.02f);
+                var bc = go.GetComponent<BoxCollider>(); if (nome == "CasaBosque" && bc) bc.size = new Vector3(b.size.x * 0.56f, b.size.y, b.size.z * 0.56f);   // o colisor fica só no tronco
+            }
             go.transform.localScale = Vector3.one * esc;
             go.transform.rotation = Quaternion.Euler(0, yaw, 0);
+            if (nome == "CasaBosque" && _semGramado.TryGetValue(nome, out var gb)) Montinho(go, pai, gb.altura);
             Estatico(go);
             return go;
+        }
+
+        // ---- medir o modelo por dentro com raios (o modelo vai para longe, ganha um colisor de malha e some no fim)
+        static readonly Vector3 LONGE = new(0, 4000f, 0);
+
+        /// <summary>Cópia que o colisor consegue ler (os modelos são importados sem cópia na memória).</summary>
+        static Mesh Legivel(Mesh m)
+        {
+            using var dados = MeshUtility.AcquireReadOnlyMeshData(m); var d = dados[0];
+            var v = new Unity.Collections.NativeArray<Vector3>(d.vertexCount, Unity.Collections.Allocator.Temp); d.GetVertices(v);
+            var t = new List<int>();
+            for (int s = 0; s < d.subMeshCount; s++) { var i = new Unity.Collections.NativeArray<int>(d.GetSubMesh(s).indexCount, Unity.Collections.Allocator.Temp); d.GetIndices(i, s); foreach (int k in i) t.Add(k); i.Dispose(); }
+            var c = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; c.SetVertices(v); c.SetTriangles(t, 0); v.Dispose(); return c;
+        }
+
+        static T ComModeloLonge<T>(GameObject pf, System.Func<Bounds, T> medir)
+        {
+            var go = (GameObject)Object.Instantiate(pf, LONGE, Quaternion.identity); go.transform.localScale = Vector3.one;
+            bool antes = Physics.queriesHitBackfaces;
+            try
+            {
+                foreach (var c in go.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
+                foreach (var mf in go.GetComponentsInChildren<MeshFilter>()) mf.gameObject.AddComponent<MeshCollider>().sharedMesh = Legivel(mf.sharedMesh);
+                Physics.queriesHitBackfaces = true; Physics.SyncTransforms();
+                var rs = go.GetComponentsInChildren<Renderer>(); var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                return medir(b);
+            }
+            finally { Physics.queriesHitBackfaces = antes; Object.DestroyImmediate(go); }
+        }
+
+        /// <summary>Anda de dentro para fora contando faces: devolve a distância até a casca, sem parar em viga ou móvel (-1: saiu por uma abertura).</summary>
+        static float AteACasca(Vector3 de, Vector3 dir, float max, float folga)
+        {
+            int dentro = 1; float d = 0f;
+            for (int i = 0; i < 40 && Physics.Raycast(de + dir * d, dir, out var hit, max - d); i++)
+            {
+                d += hit.distance; dentro += Vector3.Dot(hit.normal, dir) > 0f ? -1 : 1;
+                if (dentro <= 0) return Mathf.Max(0f, d - max * folga);
+                d += 0.003f;
+            }
+            return -1f;
+        }
+
+        /// <summary>Folha recortada pela casca: em cada linha mede quanto cabe para os dois lados. Linha fora do telhado (ao lado da chaminé) não entra.</summary>
+        static void Folha(List<Vector3> v, List<int> t, Bounds b, System.Func<float, Vector3> ponto, Vector3 dir, float meio, int n, float ini, float fim, float folga)
+        {
+            var a = new float[n]; var z = new float[n]; var fora = new bool[n];
+            for (int i = 0; i < n; i++)
+            {
+                var p = ponto(Mathf.Lerp(ini, fim, i / (n - 1f)));
+                if (!Physics.Raycast(p, Vector3.up, b.size.y * 1.2f)) { fora[i] = true; continue; }
+                a[i] = AteACasca(p, -dir, meio * 1.1f, folga); z[i] = AteACasca(p, dir, meio * 1.1f, folga);
+            }
+            // onde o raio saiu por porta, janela ou frontão vale a menor medida dos vizinhos
+            foreach (var l in new[] { a, z })
+            {
+                var copia = (float[])l.Clone();
+                for (int i = 0; i < n; i++)
+                {
+                    if (copia[i] >= 0f) continue;
+                    float m = float.MaxValue;
+                    for (int k = 1; k < n && m == float.MaxValue; k++)
+                    {
+                        if (i - k >= 0 && !fora[i - k] && copia[i - k] >= 0f) m = Mathf.Min(m, copia[i - k]);
+                        if (i + k < n && !fora[i + k] && copia[i + k] >= 0f) m = Mathf.Min(m, copia[i + k]);
+                    }
+                    l[i] = m < float.MaxValue ? m : 0f;
+                }
+            }
+            for (int i = 0; i + 1 < n; i++)
+            {
+                if (fora[i] || fora[i + 1] || a[i] + z[i] < 0.01f || a[i + 1] + z[i + 1] < 0.01f) continue;
+                Vector3 p0 = ponto(Mathf.Lerp(ini, fim, i / (n - 1f))) - LONGE, p1 = ponto(Mathf.Lerp(ini, fim, (i + 1) / (n - 1f))) - LONGE; int k = v.Count;
+                v.Add(p0 - dir * a[i]); v.Add(p0 + dir * z[i]); v.Add(p1 + dir * z[i + 1]); v.Add(p1 - dir * a[i + 1]);
+                t.AddRange(new[] { k, k + 1, k + 2, k, k + 2, k + 3 });
+            }
+        }
+
+        static Mesh MalhaDe(string nome, List<Vector3> v, List<int> t)
+        {
+            if (v.Count < 8) return null;
+            var m = new Mesh { name = nome }; m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds(); return m;
+        }
+
+        /// <summary>Divisórias internas (duas em pé, cruzadas, e um forro) recortadas pela parte de dentro da casca: quem olha pela janela vê um interior escuro, e não o outro lado da rua.</summary>
+        static Mesh Divisorias(string nome, GameObject pf)
+        {
+            string cam = ARTE + "/Gerado/Dentro_" + nome + ".asset"; var feita = AssetDatabase.LoadAssetAtPath<Mesh>(cam); if (feita) return feita;
+            var malha = ComModeloLonge(pf, b =>
+            {
+                var v = new List<Vector3>(); var t = new List<int>(); var c = b.center;
+                float y0 = b.min.y + b.size.y * 0.03f, y1 = b.min.y + b.size.y * 0.97f;
+                Folha(v, t, b, y => new Vector3(c.x, y, c.z), Vector3.right, b.extents.x, 34, y0, y1, 0.03f);
+                Folha(v, t, b, y => new Vector3(c.x, y, c.z), Vector3.forward, b.extents.z, 34, y0, y1, 0.03f);
+                Folha(v, t, b, z => new Vector3(c.x, b.min.y + b.size.y * 0.4f, z), Vector3.right, b.extents.x, 16, c.z - b.extents.z * 0.6f, c.z + b.extents.z * 0.6f, 0.03f);
+                return MalhaDe("Dentro_" + nome, v, t);
+            });
+            Debug.Log($"[Heroi] Divisórias de {nome}: {(malha ? malha.vertexCount : 0)} vértices");
+            return malha ? Salvar(malha, cam) : null;
+        }
+
+        /// <summary>Fecha os frontões que o modelo trouxe abertos: um painel de tábuas logo atrás da parede, do meio da altura até dentro da espessura do telhado.</summary>
+        static Mesh Frontao(string nome, GameObject pf)
+        {
+            string cam = ARTE + "/Gerado/Frontao_" + nome + ".asset"; var feito = AssetDatabase.LoadAssetAtPath<Mesh>(cam); if (feito) return feito;
+            var malha = ComModeloLonge(pf, b =>
+            {
+                const int N = 44; var v = new List<Vector3>(); var t = new List<int>(); var c = b.center; float y0 = b.min.y + b.size.y * 0.3f;
+                float Parede(Vector3 de, Vector3 dir, float max) => Physics.Raycast(de, dir, out var h, max) ? h.distance : -1f;
+                foreach (float lado in new[] { -1f, 1f })
+                {
+                    // onde fica a parede deste lado e quanto cabe entre as laterais
+                    float d = -1f; foreach (float k in new[] { 0.12f, -0.12f, 0.2f, -0.2f }) d = Mathf.Max(d, Parede(new Vector3(c.x + b.extents.x * k, y0, c.z), Vector3.forward * lado, b.extents.z * 1.05f));
+                    if (d <= 0f) continue;
+                    float z = c.z + lado * (d - b.size.z * 0.004f);
+                    // meia largura: de fora para dentro, a medida que mais se repete em várias alturas e nos dois lados (bandeira alonga, janela encurta)
+                    var medidas = new List<float>(); float longe = b.extents.x * 1.05f;
+                    foreach (float k in new[] { 0.16f, 0.2f, 0.24f, 0.28f, 0.32f, 0.36f }) foreach (float s in new[] { -1f, 1f }) { float m = Parede(new Vector3(c.x + s * longe, b.min.y + b.size.y * k, z), Vector3.left * s, longe); if (m > 0f) medidas.Add(longe - m - b.size.x * 0.012f); }
+                    if (medidas.Count == 0) continue;
+                    float larg = 0f; int votos = 0; foreach (float m in medidas) { int n = medidas.Count(o => Mathf.Abs(o - m) < b.size.x * 0.03f); if (n > votos || n == votos && m > larg) { votos = n; larg = m; } }
+                    float esq = larg, dir = larg; int ini = v.Count;
+                    for (int i = 0; i < N; i++)
+                    {
+                        float x = c.x + Mathf.Lerp(-esq, dir, i / (N - 1f)); float topo = y0;
+                        // (a primeira face de cima para baixo é o telhado)
+                        if (Physics.Raycast(new Vector3(x, b.max.y + 1f, z), Vector3.down, out var h, b.size.y + 1f)) topo = Mathf.Max(y0, h.point.y - b.size.y * 0.028f);
+                        v.Add(new Vector3(x, y0, z) - LONGE); v.Add(new Vector3(x, topo, z) - LONGE);
+                        if (i > 0) { int k = ini + i * 2; t.AddRange(new[] { k - 2, k - 1, k, k, k - 1, k + 1 }); }
+                    }
+                }
+                return MalhaDe("Frontao_" + nome, v, t);
+            });
+            Debug.Log($"[Heroi] Frontão de {nome}: {(malha ? malha.vertexCount : 0)} vértices");
+            return malha ? Salvar(malha, cam) : null;
+        }
+
+        /// <summary>
+        /// Três modelos vieram com um pedaço de gramado próprio embaixo, de um verde que não é o de reino nenhum. A tampa desce para baixo da terra e a casa
+        /// entra afundada na altura dela. Na árvore-casa o bloco sai inteiro (sobe até 1 m atrás do tronco): no lugar vai um Montinho com a grama do bosque.
+        /// </summary>
+        static Mesh SemGramado(string nome, GameObject pf, out float altura)
+        {
+            altura = 0f; var mf0 = pf.GetComponentInChildren<MeshFilter>(); if (!mf0) return null;
+            string cam = ARTE + "/Gerado/SemGramado_" + nome + ".asset";
+            using var dados = MeshUtility.AcquireReadOnlyMeshData(mf0.sharedMesh); var d = dados[0]; int nv = d.vertexCount;
+            var pv = new Unity.Collections.NativeArray<Vector3>(nv, Unity.Collections.Allocator.Temp); d.GetVertices(pv);
+            var pn = new Unity.Collections.NativeArray<Vector3>(nv, Unity.Collections.Allocator.Temp); d.GetNormals(pn);
+            var pu = new Unity.Collections.NativeArray<Vector2>(nv, Unity.Collections.Allocator.Temp); d.GetUVs(0, pu);
+            var ix = new Unity.Collections.NativeArray<int>(d.GetSubMesh(0).indexCount, Unity.Collections.Allocator.Temp); d.GetIndices(ix, 0);
+            var tex = new Texture2D(2, 2); string arq = $"{ARTE}/Tripo/Cenario/{nome}/{nome}_tex.jpg"; if (System.IO.File.Exists(arq)) tex.LoadImage(System.IO.File.ReadAllBytes(arq));
+            var M = mf0.transform.localToWorldMatrix; var w = new Vector3[nv]; Vector3 mn = Vector3.one * 1e9f, mx = -mn;
+            for (int i = 0; i < nv; i++) { w[i] = M.MultiplyPoint3x4(pv[i]); mn = Vector3.Min(mn, w[i]); mx = Vector3.Max(mx, w[i]); }
+            var tam = mx - mn; float H = tam.y;
+            Vector3Int Chave(Vector3 p) => Vector3Int.RoundToInt(p * 2000f);
+            var descer = new HashSet<Vector3Int>(); var alturas = new List<float>(); int achou = 0; var ficam = new List<int>(ix.Length); bool bosque = nome == "CasaBosque"; if (bosque) _tampaBosque.Clear();
+            float Matiz(int i, out float s) { var u = (pu[ix[i]] + pu[ix[i + 1]] + pu[ix[i + 2]]) / 3f; Color.RGBToHSV(tex.GetPixelBilinear(u.x, u.y), out float h, out s, out _); return h * 360f; }
+            // retângulo do bloco: sai das faces grandes de cima
+            float bx0 = 9f, bx1 = -9f, bz0 = 9f, bz1 = -9f;
+            for (int i = 0; bosque && i < ix.Length; i += 3)
+            {
+                Vector3 a = w[ix[i]], b = w[ix[i + 1]], c = w[ix[i + 2]]; if ((Mathf.Max(a.y, b.y, c.y) - mn.y) / H > 0.24f) continue;
+                var cruz = Vector3.Cross(b - a, c - a); if (cruz.magnitude < 0.008f || cruz.normalized.y < 0.85f) continue; float h = Matiz(i, out _); if (h < 48f || h > 82f) continue;
+                bx0 = Mathf.Min(bx0, a.x, b.x, c.x); bx1 = Mathf.Max(bx1, a.x, b.x, c.x); bz0 = Mathf.Min(bz0, a.z, b.z, c.z); bz1 = Mathf.Max(bz1, a.z, b.z, c.z);
+            }
+            for (int i = 0; i < ix.Length; i += 3)
+            {
+                Vector3 a = w[ix[i]], b = w[ix[i + 1]], c = w[ix[i + 2]]; float alto = (Mathf.Max(a.y, b.y, c.y) - mn.y) / H, baixo = (Mathf.Min(a.y, b.y, c.y) - mn.y) / H; ficam.Add(ix[i]); ficam.Add(ix[i + 1]); ficam.Add(ix[i + 2]); if (alto > (bosque ? 0.24f : 0.0925f)) continue;
+                var cruz = Vector3.Cross(b - a, c - a); float area = cruz.magnitude * 0.5f; float ny = area > 1e-9f ? cruz.y / (area * 2f) : 0f, h = Matiz(i, out float s); bool grama;
+                if (bosque)
+                {
+                    var g = (a + b + c) / 3f; bool tampa = ny > 0.85f && area > 0.0012f, beira = g.x > bx1 - 0.012f || g.x < bx0 + 0.012f || g.z < bz0 + 0.012f || g.z > bz1 - 0.012f;
+                    grama = h > 48f && h < 82f && (tampa || baixo < 0.02f || beira && Mathf.Abs(ny) < 0.5f && area > 0.0008f);
+                    if (grama) { ficam.RemoveRange(ficam.Count - 3, 3); if (tampa) _tampaBosque.Add((a - Vector3.up * mn.y, b - Vector3.up * mn.y, c - Vector3.up * mn.y)); }
+                }
+                else if (nome == "CasaVento") grama = ny > 0.85f && h > 66f && h < 105f && alto < 0.075f && area > tam.x * tam.z * 0.0004f;
+                else grama = h > 54f && h < 80f && s > 0.5f && alto < 0.07f;
+                if (!grama) continue;
+                achou++; if (!bosque) { descer.Add(Chave(a)); descer.Add(Chave(b)); descer.Add(Chave(c)); } if (ny > 0.995f && alto < 0.0925f && area > tam.x * tam.z * 0.001f) alturas.Add((a.y + b.y + c.y) / 3f - mn.y);
+            }
+            alturas.Sort(); altura = nome == "CasaVento" || alturas.Count == 0 ? 0f : alturas[alturas.Count / 2];
+            var inv = M.inverse; var nv2 = new Vector3[nv]; int mexidos = 0;
+            for (int i = 0; i < nv; i++)
+            {
+                var p = w[i];
+                if (descer.Contains(Chave(p))) { p.y -= 0.1f; mexidos++; }
+                nv2[i] = inv.MultiplyPoint3x4(p);
+            }
+            var m = new Mesh { name = "SemGramado_" + nome, indexFormat = IndexFormat.UInt32 }; m.vertices = nv2; m.normals = pn.ToArray(); m.uv = pu.ToArray(); m.triangles = ficam.ToArray(); m.RecalculateBounds();
+            pv.Dispose(); pn.Dispose(); pu.Dispose(); ix.Dispose(); Object.DestroyImmediate(tex);
+            Debug.Log($"[Heroi] Gramado de {nome}: {achou} faces, {mexidos} vértices para baixo, altura {altura:0.000}");
+            return Salvar(m, cam);
+        }
+        static readonly Dictionary<string, (Mesh malha, float altura)> _semGramado = new();
+        static readonly List<(Vector3 a, Vector3 b, Vector3 c)> _tampaBosque = new();   // o alto do bloco de grama original (dá a forma do montinho)
+
+        /// <summary>Montinho de terra e grama atrás da árvore-casa, com a cor do próprio chão: a forma é a do bloco original, descendo suave até o gramado.</summary>
+        static void Montinho(GameObject casa, Transform pai, float altura)
+        {
+            if (_tampaBosque.Count == 0) return;
+            float x0 = 9f, x1 = -9f, z0 = 9f, z1 = -9f; foreach (var f in _tampaBosque) foreach (var q in new[] { f.a, f.b, f.c }) { x0 = Mathf.Min(x0, q.x); x1 = Mathf.Max(x1, q.x); z0 = Mathf.Min(z0, q.z); z1 = Mathf.Max(z1, q.z); }
+            float Alto(float x, float z)
+            {
+                float m = altura;
+                foreach (var f in _tampaBosque)
+                {
+                    float det = (f.b.z - f.c.z) * (f.a.x - f.c.x) + (f.c.x - f.b.x) * (f.a.z - f.c.z); if (Mathf.Abs(det) < 1e-9f) continue;
+                    float u = ((f.b.z - f.c.z) * (x - f.c.x) + (f.c.x - f.b.x) * (z - f.c.z)) / det, w = ((f.c.z - f.a.z) * (x - f.c.x) + (f.a.x - f.c.x) * (z - f.c.z)) / det;
+                    if (u < -0.02f || w < -0.02f || u + w > 1.02f) continue;
+                    m = Mathf.Max(m, u * f.a.y + w * f.b.y + (1f - u - w) * f.c.y);
+                }
+                return m;
+            }
+            const int N = 34; const float MEIA = 0.8f, SAIA = 0.3f; float esc = casa.transform.localScale.x; var centro = casa.transform.position; var giro = casa.transform.rotation;
+            var v = new Vector3[N * N]; var cor = new Color[N * N]; var uv = new Vector2[N * N]; var alto = new float[N * N];
+            for (int iz = 0; iz < N; iz++)
+                for (int ix = 0; ix < N; ix++)
+                {
+                    float x = Mathf.Lerp(-MEIA, MEIA, ix / (N - 1f)), z = Mathf.Lerp(-MEIA, MEIA, iz / (N - 1f)); float px = Mathf.Clamp(x, x0 + 0.01f, x1 - 0.01f), pz = Mathf.Clamp(z, z0 + 0.01f, z1 - 0.01f);
+                    float k = 1f - Mathf.SmoothStep(0f, 1f, new Vector2(x - px, z - pz).magnitude / SAIA); int i = iz * N + ix;
+                    alto[i] = (Alto(px, pz) - altura) * k * esc - 0.09f;
+                    var p = centro + giro * new Vector3(x * esc, 0f, z * esc); float h = Altura(p.x, p.z) + alto[i];
+                    v[i] = new Vector3(p.x - centro.x, h, p.z - centro.z); cor[i] = Terreno.Cor(p.x, p.z, h); uv[i] = new Vector2(p.x, p.z) * 0.25f;
+                }
+            var t = new List<int>();
+            for (int iz = 0; iz + 1 < N; iz++)
+                for (int ix = 0; ix + 1 < N; ix++)
+                {
+                    int a = iz * N + ix, b = a + 1, d = a + N, e = d + 1; if (alto[a] < -0.08f && alto[b] < -0.08f && alto[d] < -0.08f && alto[e] < -0.08f) continue;
+                    t.AddRange(new[] { a, d, b, b, d, e });
+                }
+            if (t.Count == 0) return;
+            var m = new Mesh { name = "Montinho" }; m.vertices = v; m.colors = cor; m.uv = uv; m.triangles = t.ToArray(); m.RecalculateNormals(); m.RecalculateBounds();
+            var go = new GameObject("Montinho"); go.transform.SetParent(pai); go.transform.position = new Vector3(centro.x, 0f, centro.z);
+            go.AddComponent<MeshFilter>().sharedMesh = m; var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(MATS + "/Chao.mat"); mr.shadowCastingMode = ShadowCastingMode.Off;
+            go.AddComponent<MeshCollider>().sharedMesh = m; Estatico(go);
         }
 
         /// <summary>Metade da profundidade (em metros, já na escala) da peça: para achar a porta.</summary>
         static float MeiaProfundidade(GameObject go)
         {
             var bc = go.GetComponent<BoxCollider>();
+            if (go.name.StartsWith("CasaBosque")) return bc ? bc.size.z * 0.5f * go.transform.localScale.z : 3f;   // a porta fica no tronco, não na beira do gramado
+            if (bc && GiroDaPorta(go.name.Replace("(Clone)", "")) != 0f) return bc.size.x * 0.5f / 0.86f * go.transform.localScale.x;
             return bc ? bc.size.z * 0.5f / 0.86f * go.transform.localScale.z : 4f;
         }
 
@@ -281,9 +543,9 @@ namespace Heroi.Editor
                 falas = new[] { "Dizem que o herói do sorteio nem queria ser herói. Igual a todo mundo.", "Comprei um bilhete da loteria do herói. Ainda bem que não ganhei!", "O palácio tá sempre fechado de noite. O Rei deve dormir cedo.", "Fila no cartório? Minha avó entrou nela em 1990.", "Cuidado com o porco da praça. Ele tem advogado.", "Olha o herói! Dá um autógrafo? Não? Tá bom." } },
             new Reino { id = "brumavale", casas = new[] { "CasaPedraluz", "CasaComercio" }, mobs = new[] { "sapo", "espirito", "burocrata" }, nivel = 1,
                 missoes = new[] {
-                    M("lanternas", "Pescador Neblino", "NpcMarinheiro", COLETA, "lanterna perdida", 4, "Lanternas na névoa", "Ache 4 lanternas perdidas no pântano (oeste de Brumavale).", "Agora dá pra ver o próprio pé de novo. Obrigado, herói!", 200, 70,
+                    M("lanternas", "Pescador Neblino", "NpcMarinheiro", COLETA, "lanterna perdida", 4, "Lanternas na névoa", "Ache 4 lanternas perdidas no pântano (leste de Brumavale).", "Agora dá pra ver o próprio pé de novo. Obrigado, herói!", 200, 70,
                         "Perdi minhas lanternas no pântano. Sem elas, pesco de olho fechado.", "Elas brilham, dá pra achar. Se a névoa deixar.") ,
-                    M("espiritos", "Monge Orvalho", "NpcMonge", CACA, "espirito", 3, "Espíritos do brejo", "Afaste 3 espíritos travessos a leste de Brumavale.", "Paz no brejo. Ou quase. O sapo continua reclamando.", 20, 90,
+                    M("espiritos", "Monge Orvalho", "NpcMonge", CACA, "espirito", 3, "Espíritos do brejo", "Afaste 3 espíritos travessos a oeste de Brumavale.", "Paz no brejo. Ou quase. O sapo continua reclamando.", 20, 90,
                         "Espíritos travessos andam roubando as meias do varal.", "Afaste três deles, por favor. Com carinho. Ou com a espada.") } ,
                 falas = new[] { "Névoa de novo? Aqui o sol só aparece com protocolo.", "A ponte reabriu? Preciso preencher um formulário pra comemorar?", "Meu sapo de estimação tem mais documentos que eu.", "Se sentir cheiro de brejo, é só a sopa.", "O Sir Protocolo ainda manda carta reclamando de você." } },
             new Reino { id = "ferrovento", casas = new[] { "CasaVento", "CasaPedraluz" }, mobs = new[] { "golem", "copia", "lobo", "morcego" }, nivel = 2,
@@ -305,11 +567,11 @@ namespace Heroi.Editor
                         "Os caranguejos tomaram a praia e cobram pedágio em beliscões.", "Quatro deles já bastam pra assustar o resto.") ,
                     M("garrafas", "Marola do Farol", "NpcNobre", COLETA, "garrafa com mensagem", 4, "Mensagens na areia", "Junte 4 garrafas com mensagem na beira do mar.", "Uma diz 'socorro', outra 'me esqueci do que ia escrever'. Obrigada!", 60, 110,
                         "O mar trouxe garrafas com mensagens. Eu coleciono!", "Estão espalhadas pela areia. Me traz quatro?") ,
-                    M("piratas", "Guarda Maré", "NpcSoldado", CACA, "pirata", 3, "Piratas de água doce", "Derrote 3 piratas de água doce a oeste do porto.", "Eles juraram vingança. Em água doce. Vamos ficar bem.", 200, 150,
+                    M("piratas", "Guarda Maré", "NpcSoldado", CACA, "pirata", 3, "Piratas de água doce", "Derrote 3 piratas de água doce a leste do porto.", "Eles juraram vingança. Em água doce. Vamos ficar bem.", 200, 150,
                         "Piratas de água doce estão assaltando os barcos do rio.", "Nunca viram o mar. Têm medo de sal. Mas batem forte.") ,
                     M("conchas", "Marisco", "NpcCrianca", COLETA, "concha cantante", 5, "Conchas cantantes", "Junte 5 conchas cantantes na praia.", "Escuta! Cada uma canta uma música diferente. Uma só sabe o hino.", 120, 120,
                         "As conchas cantantes aparecem quando a maré baixa!", "Pega cinco pra mim? Vou montar um coral.") } ,
-                falas = new[] { "Peixe fresco! Fresco de ontem, mas fresco.", "A Almirante Maresia nunca saiu do porto. Ela enjoa.", "Cheiro de maresia é o perfume oficial do reino.", "Se um caranguejo te cumprimentar, não aperta a mão dele.", "O farol pisca em código. Diz: 'traz um lanche'." } },
+                falas = new[] { "Peixe fresco! Fresco de ontem, mas fresco.", "O Almirante Maresia enjoa até olhando copo d'água.", "Cheiro de maresia é o perfume oficial do reino.", "Se um caranguejo te cumprimentar, não aperta a mão dele.", "O farol pisca em código. Diz: 'traz um lanche'." } },
             new Reino { id = "solcaldo", casas = new[] { "CasaDeserto" }, mobs = new[] { "escorpiao", "mumia" }, nivel = 3,
                 arvores = new[] { "T:Cacto", "T:Palmeira", "DeadTree_1", "DeadTree_3" },
                 missoes = new[] {
@@ -319,21 +581,21 @@ namespace Heroi.Editor
                         "As múmias acordaram com o barulho da feira e agora andam por aí bocejando.", "Ponha três delas pra dormir. Uma cantiga não resolveu.") ,
                     M("escorpioes", "Mercador Miragem", "NpcMonge", CACA, "escorpiao", 4, "Escorpiões na estrada", "Derrote 4 escorpiões das dunas na estrada.", "A estrada está livre. Agora o perigo é só o preço das minhas especiarias.", 220, 130,
                         "Os escorpiões fecharam a estrada da caravana.", "Quatro deles e a caravana passa. Te dou desconto. Pequeno.") ,
-                    M("oasis", "Sultão Mormaço", "NpcNobre", VISITA, "oásis escondido", 1, "O oásis escondido", "Encontre o oásis escondido nas dunas ao norte de Solcaldo.", "Existe mesmo! Meu avô dizia que era miragem. Meu avô dizia muita coisa.", 30, 170,
+                    M("oasis", "Sultão Mormaço", "NpcNobre", VISITA, "oásis escondido", 1, "O oásis escondido", "Encontre o oásis escondido nas dunas a oeste de Solcaldo.", "Existe mesmo! Meu avô dizia que era miragem. Meu avô dizia muita coisa.", 30, 170,
                         "Dizem que existe um oásis escondido nas dunas. Ninguém volta pra contar.", "Porque ninguém acha o caminho de volta. Leva um mapa, herói.") } ,
-                falas = new[] { "Faz tanto calor que o ovo frita antes de sair da galinha.", "O Gorgo jura que é feito de areia. Eu acho que é preguiça.", "Água aqui vale mais que ouro. Ouro não mata a sede.", "Não olha muito pro horizonte. Tem miragem de sorveteria.", "Areia no sapato é sorte. Aqui todo mundo é sortudo." } },
+                falas = new[] { "Faz tanto calor que o ovo frita antes de sair da galinha.", "Ouvi um espirro nas dunas que derrubou três barracas. Saúde pra quem foi.", "Água aqui vale mais que ouro. Ouro não mata a sede.", "Não olha muito pro horizonte. Tem miragem de sorveteria.", "Areia no sapato é sorte. Aqui todo mundo é sortudo." } },
             new Reino { id = "bosque", casas = new[] { "CasaBosque" }, mobs = new[] { "lobo", "javali", "espirito", "morcego" }, nivel = 3,
                 arvores = new[] { "GiantPine_1", "GiantPine_2", "GiantPine_3", "TallThick_1", "TallThick_2", "Pine_1", "Pine_3" },
                 missoes = new[] {
                     M("cogumelos", "Colhedora Musgo", "NpcLavrador", COLETA, "cogumelo dourado", 6, "Cogumelos dourados", "Colha 6 cogumelos dourados no bosque.", "Seis! Vou fazer uma sopa que cura até preguiça.", 300, 110,
                         "Os cogumelos dourados só brotam uma vez por ano. Hoje é o dia!", "Colhe seis pra mim? Os lobos não me deixam ir.") ,
-                    M("lobos", "Guarda Carvalho", "NpcSoldado", CACA, "lobo", 4, "Lobos famintos", "Afugente 4 lobos famintos da trilha.", "Trilha limpa. Os lobos foram reclamar com o Ignatius.", 30, 140,
+                    M("lobos", "Guarda Carvalho", "NpcSoldado", CACA, "lobo", 4, "Lobos famintos", "Afugente 4 lobos famintos da trilha.", "Trilha limpa. Os lobos foram uivar em outra freguesia.", 30, 140,
                         "Lobos famintos estão rondando a trilha das carroças.", "Quatro deles e o bando aprende. Vai lá, herói.") ,
                     M("balao", "Broto", "NpcCrianca", VISITA, "balão da Broto", 1, "O balão preso", "Ache o balão da Broto preso numa árvore no fundo do bosque.", "Meu balão! Ele estava fugindo pra virar nuvem.", 200, 160,
                         "Meu balão subiu e enroscou numa árvore lá no fundo do bosque!", "Você é alto. Mais ou menos. Me ajuda?") ,
                     M("ninhos", "Vó Pinha", "NpcIdosa", COLETA, "ninho caído", 4, "Ninhos caídos", "Recolha 4 ninhos que o vento derrubou das árvores.", "Os passarinhos agradecem. E eu também, que não subo mais em árvore.", 90, 130,
                         "O vento derrubou os ninhos dos passarinhos.", "Recolhe quatro? Eu ponho de volta com a escada. Ou você põe.") } ,
-                falas = new[] { "Aqui as árvores são tão altas que o sol pede licença.", "O Ignatius queimou o próprio livro de feitiços. De novo.", "Se ouvir um uivo, é lobo. Se ouvir dois, é o Ignatius treinando.", "Cogumelo vermelho não se come. Aprendi do jeito difícil.", "No bosque, todo caminho leva pra outra árvore." } },
+                falas = new[] { "Aqui as árvores são tão altas que o sol pede licença.", "Vi a Mirabel três vezes hoje. Ou vi três Mirabéis. Não perguntei.", "Se ouvir um uivo, é lobo. Se ouvir dois, é eco. Se ouvir três, corre.", "Cogumelo vermelho não se come. Aprendi do jeito difícil.", "No bosque, todo caminho leva pra outra árvore." } },
             new Reino { id = "picos", casas = new[] { "CasaVento", "CasaNeve" }, mobs = new[] { "golem", "lobo_neve", "soldado" }, nivel = 5,
                 arvores = new[] { "Pine_1", "Pine_2", "Pine_4", "Pine_5", "GiantPine_4", "T:PinheiroNeve" },
                 missoes = new[] {
@@ -345,7 +607,7 @@ namespace Heroi.Editor
                         "Lobos da neve desceram até o pasto alto.", "Minhas ovelhas estão escondidas em cima das outras ovelhas.") ,
                     M("cume", "Alpinista Zênite", "NpcSoldado", VISITA, "bandeira do cume", 1, "Bandeira no cume", "Finque a bandeira no pico mais alto perto da vila.", "Você subiu! Agora todo mundo vai ver a bandeira. Ela é de cabeça pra baixo, mas tudo bem.", 330, 170,
                         "Ninguém nunca fincou bandeira no cume. Eu tentei, mas tenho medo de altura.", "Leva essa? Lá de cima dá pra ver até o Crepúsculo.") } ,
-                falas = new[] { "Aqui em cima o ar é tão puro que dá tontura.", "O Mortimer escreveu um livro de mil páginas sobre pedras.", "Não grita na montanha. A avalanche escuta.", "Subir é fácil. Descer é que é rápido demais.", "Vendo agasalho! Herói tem desconto de 0%." } },
+                falas = new[] { "Aqui em cima o ar é tão puro que dá tontura.", "A Condessa dá baile toda semana e nunca serve suco de tomate. Estranho, né?", "Não grita na montanha. A avalanche escuta.", "Subir é fácil. Descer é que é rápido demais.", "Vendo agasalho! Herói tem desconto de 0%." } },
             new Reino { id = "gelo", casas = new[] { "CasaNeve" }, mobs = new[] { "lobo_neve", "boneco_neve" }, nivel = 6,
                 arvores = new[] { "T:PinheiroNeve", "T:PinheiroNeve", "Pine_1", "DeadTree_2", "DeadTree_4" },
                 missoes = new[] {
@@ -357,7 +619,7 @@ namespace Heroi.Editor
                         "Os lobos da neve estão cada vez mais perto da vila.", "Quatro deles. Os outros vão entender o recado.") ,
                     M("pesca", "Pescador Granizo", "NpcMarinheiro", COLETA, "peixe congelado", 5, "Pesca no gelo", "Junte 5 peixes congelados pelos lagos gelados.", "Peixe-picolé! A vila janta bem hoje.", 30, 130,
                         "O frio congelou os peixes pulando. Viraram estátua!", "Pega cinco? Eles derretem bonitinho na panela.") } ,
-                falas = new[] { "Brrr! Aqui até o fogo usa casaco.", "A Condessa Valéria tem medo do escuro. Mas não conta pra ninguém.", "Escorregou? Bem-vindo ao Reino do Gelo!", "Sopa quente e cobertor. É tudo que a gente pede.", "Neve é só chuva que penteou o cabelo." } },
+                falas = new[] { "Brrr! Aqui até o fogo usa casaco.", "A Madame Ponteira prometeu acabar com o inverno em março. De que ano, ela não disse.", "Escorregou? Bem-vindo ao Gelo-Eterno!", "Sopa quente e cobertor. É tudo que a gente pede.", "Neve é só chuva que penteou o cabelo." } },
             new Reino { id = "rubro", casas = new[] { "CasaRubro" }, mobs = new[] { "salamandra", "diabrete", "morcego_rubro" }, nivel = 7,
                 arvores = new[] { "T:ArvoreRubra", "T:ArvoreRubra", "DeadTree_1", "DeadTree_5", "TwistedTree_2" },
                 missoes = new[] {
@@ -369,7 +631,7 @@ namespace Heroi.Editor
                         "Diabretes estão roubando as pimentas do meu jardim.", "Três deles. Eles riem enquanto fogem. Que falta de educação.") ,
                     M("morcegos_brasa", "Ermitão Chama", "NpcMonge", CACA, "morcego_rubro", 4, "Morcegos de brasa", "Derrote 4 morcegos de brasa perto das cavernas.", "Silêncio na caverna. Agora posso meditar sem chamuscar a barba.", 270, 130,
                         "Morcegos de brasa queimam minha barba toda noite.", "Quatro deles. Eu ofereceria ajuda, mas estou meditando.") } ,
-                falas = new[] { "Aqui o chão é quente. Ande rápido e não pare pra pensar.", "O vulcão espirra todo dia às três. Pontualíssimo.", "A Madame Ponteira afia até o próprio humor.", "Cinza no cabelo é moda no Reino Rubro.", "Quer comprar uma pedra quente? Serve de aquecedor e de arma." } },
+                falas = new[] { "Aqui o chão é quente. Ande rápido e não pare pra pensar.", "O vulcão espirra todo dia às três. Pontualíssimo.", "Vulcão gripado é assim: em vez de lava, solta lenço.", "Cinza no cabelo é moda nos Picos de Cinza.", "Quer comprar uma pedra quente? Serve de aquecedor e de arma." } },
             new Reino { id = "crepusculo", casas = new[] { "CasaCrepusculo" }, mobs = new[] { "servo", "morto_vivo", "sombra" }, nivel = 8,
                 arvores = new[] { "T:ArvoreCristal", "TwistedTree_1", "TwistedTree_3", "TwistedTree_5", "CherryBlossom_2" },
                 missoes = new[] {
@@ -448,16 +710,16 @@ namespace Heroi.Editor
                     var porta = p + Quaternion.Euler(0, yawFrente, 0) * Vector3.forward * (meia + 0.9f);
                     string tipo = nCasa == 0 ? "loja" : nCasa == 1 ? "pousada" : "casa";
                     PortaDeCasa(raiz, porta, yawFrente, tipo);
-                    if (tipo != "casa") NomeLugar(raiz, tipo == "loja" ? "Loja de " + r.nome : "Pousada de " + r.nome, porta, 5f);
+                    if (tipo != "casa") NomeLugar(raiz, (tipo == "loja" ? "Loja " : "Pousada ") + r.De, porta, 5f);
                     nCasa++;
                 }
             // estátua de viagem (uma por reino) na beira da praça
-            EstatuaEm(raiz, d.id, r.nome, c + Dir(250f) * 7.5f, YawPara(c + Dir(250f) * 7.5f, c) + 180f);
+            EstatuaEm(raiz, d.id, r.nome, r.De, c + Dir(250f) * 7.5f, YawPara(c + Dir(250f) * 7.5f, c) + 180f);
             NomeLugar(raiz, r.nome, c, r.raio);
             // quem pede missão: perto da praça
             Missoes(raiz, r, d, c);
             // gente andando
-            var falas = d.falas.Select(t => new Fala("Morador de " + r.nome, t)).ToList();
+            var falas = d.falas.Select(t => new Fala("Morador " + r.De, t)).ToList();
             { var g1 = LugarVago(c, 90f, 9f, 3.4f); _ocupados.Add(g1); var g2 = LugarVago(c, 200f, 9f, 3.4f); _ocupados.Add(g2); PovoEm(raiz, d.id, c, 33.5f, 12f, 16, falas, new List<Vector3> { g1, g2 }); }
         }
 

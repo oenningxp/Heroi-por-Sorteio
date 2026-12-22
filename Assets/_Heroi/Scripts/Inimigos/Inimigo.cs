@@ -107,6 +107,7 @@ namespace Heroi
                 _vel = Vector3.zero;
                 if (_e == E.Investida) { _e = E.Recuperar; _t = 0f; }
             }
+            if (_tranco > 0f) { _tranco -= dt; if (_e == E.Perseguir) _vel *= 0.15f; }
             if (_cc.isGrounded && _vy < 0) _vy = -2f; else _vy -= 22f * dt;
             _cc.Move(new Vector3(_vel.x, _vy, _vel.z) * dt);
 
@@ -218,7 +219,7 @@ namespace Heroi
             return melhor;
         }
 
-        float _duracaoTonto = 3.5f; bool _tapado;
+        float _duracaoTonto = 3.5f, _tranco; bool _tapado;
 
         /// <summary>Habilidades do grupo (mímica da Lira, travesseirada...): deixa o inimigo tonto por um tempo.</summary>
         public void Atordoar(float segundos)
@@ -260,7 +261,8 @@ namespace Heroi
             if (empurrao.sqrMagnitude > 0.0001f && _e != E.Atordoado)
             {
                 if (_e == E.Investida) { if (pesado) { FicarTonto(); _vel = empurrao; } }
-                else { _e = E.Recuo; _t = 0f; _tempoRecuo = pesado ? 0.45f : 0.16f; _vel = empurrao; _vy = pesado ? 3.5f : 0f; }
+                else if (pesado) { _e = E.Recuo; _t = 0f; _tempoRecuo = 0.45f; _vel = empurrao; _vy = 3.5f; }
+                else _tranco = 0.16f;   // golpe leve só segura o passo: antes cada tapinha recomeçava a contagem e quem investe nunca investia
             }
             if (_e == E.Parado) { _e = E.Perseguir; _t = 0f; }
             string texto = Mathf.RoundToInt(qtd).ToString();

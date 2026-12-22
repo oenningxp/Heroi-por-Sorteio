@@ -111,7 +111,7 @@ namespace Heroi
         /// <summary>O agente anda pelo fundo do rio; o modelo sobe até a linha d'água e nada.</summary>
         void Boiar(float dt)
         {
-            float subir = Terreno.Boia(transform.position, out float falta) ? Mathf.Max(falta, 0.01f) : 0f;
+            float subir = Terreno.Boia(transform.position, out float falta) ? falta + Terreno.BOIA + 0.08f : 0f;   // o clipe de nado tem o corpo deitado na altura do pé
             if (subir <= 0f && _boia <= 0f && _animNado == "") return;
             _boia = Mathf.MoveTowards(_boia, subir, (subir > 0f ? 5f : 8f) * dt);
             if (modelo) modelo.localPosition = new Vector3(0, _boia + (subir > 0f ? Mathf.Sin(Time.time * 2f + lado.x) * 0.05f : 0f), 0);

@@ -14,7 +14,7 @@ namespace Heroi
         public Renderer cristal;
         public static readonly List<Estatua> Todas = new();
 
-        static Estatua _perto;
+        static Estatua _perto; float _baseCristal;
         bool Ativa => Progresso.Estatuas.Contains(id);
 
         void OnEnable() => Todas.Add(this);
@@ -44,14 +44,19 @@ namespace Heroi
         {
             if (luz) luz.color = Ativa ? new Color(0.5f, 0.85f, 1f) : new Color(0.5f, 0.5f, 0.55f);
             if (luz) luz.intensity = Ativa ? 2.2f : 0.4f;
-            if (cristal) cristal.material.SetColor("_EmissaoCor", Ativa ? new Color(0.3f, 0.7f, 1f) : new Color(0.05f, 0.05f, 0.08f));
+            if (cristal) cristal.material.SetColor("_EmissaoCor", Ativa ? new Color(0.22f, 0.5f, 0.75f) : new Color(0.05f, 0.05f, 0.08f));
+            if (cristal && _baseCristal == 0f) _baseCristal = cristal.transform.localPosition.y;
         }
 
         void Update()
         {
             var d = Dario.Atual;
             if (d == null) return;
-            if (cristal) cristal.transform.Rotate(0, 50f * Time.deltaTime, 0);
+            if (cristal)
+            {
+                cristal.transform.Rotate(0, 50f * Time.deltaTime, 0, Space.World);
+                var cp = cristal.transform.localPosition; cp.y = _baseCristal + Mathf.Sin(Time.time * 1.4f) * 0.09f; cristal.transform.localPosition = cp;
+            }
             float dist = Vector3.Distance(d.transform.position, transform.position);
             if (dist < 5f && !Ativa)
             {

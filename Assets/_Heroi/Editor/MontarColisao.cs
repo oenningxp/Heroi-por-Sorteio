@@ -193,6 +193,8 @@ namespace Heroi.Editor
                 // só folhagem tem recorte: o resto é opaco de verdade e a placa descarta o que está escondido antes de pintar
                 bool recorte = m.GetFloat("_Cutoff") > 0.001f;
                 if (m.IsKeywordEnabled("_RECORTE") != recorte) { if (recorte) m.EnableKeyword("_RECORTE"); else m.DisableKeyword("_RECORTE"); EditorUtility.SetDirty(m); }
+                // as casas do Tripo são cascas com o frontão aberto: o lado de dentro também é desenhado, escuro
+                if (m.name.StartsWith("Casa") && m.name.EndsWith("_Toon") && m.GetFloat("_VersoEscuro") < 1f) { m.SetFloat("_Cull", 0f); m.SetFloat("_VersoEscuro", 1f); EditorUtility.SetDirty(m); }
             }
             Debug.Log($"[Heroi] Materiais conferidos: {faltam} faltando, {sem} sem contorno.");
         }

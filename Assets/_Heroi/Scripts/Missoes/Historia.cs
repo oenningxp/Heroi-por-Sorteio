@@ -262,7 +262,7 @@ namespace Heroi
 
         void Objetivo1()
         {
-            Progresso.Objetivo("Prólogo: o cartório", "Cancele seu registro no Cartório de Aventureiros (leste da praça)", portaCartorio ? portaCartorio.transform.position : Terreno.CARTORIO);
+            Progresso.Objetivo("Prólogo: o cartório", "Cancele seu registro no Cartório de Aventureiros (oeste da praça)", portaCartorio ? portaCartorio.transform.position : Terreno.CARTORIO);
             if (escriva) escriva.acaoCustom = () => { escriva.acaoCustom = null; StartCoroutine(CenaEscriva()); };
         }
 
@@ -376,7 +376,7 @@ namespace Heroi
         {
             D?.DefinirPontoSeguro(Terreno.PORTAO_SUL + new Vector3(0, 0.3f, 6f));
             var arena = Terreno.CAMPO + new Vector3(-22f, 0, 0);
-            yield return IrAte(arena, 12f, "Prólogo: os campos", "Atravesse os campos de trigo (a leste da estrada)");
+            yield return IrAte(arena, 12f, "Prólogo: os campos", "Atravesse os campos de trigo (a oeste da estrada)");
             Etapa(51);
             Jogo.EmCena = true;
             Titulo("TUTORIAL DE COMBATE", new Color(1f, 0.86f, 0.45f), 64, 1.6f);
@@ -408,7 +408,7 @@ namespace Heroi
         {
             var tav = Terreno.TAVERNA + new Vector3(9f, 0, -5f);
             var lira = Aparecer("Lira", tav + new Vector3(1.5f, 0, -1f), Terreno.TAVERNA + new Vector3(20, 0, 0));
-            yield return IrAte(tav, 6f, "Prólogo: a taverna", "Vá até a Taverna do Javali Bêbado (oeste da estrada)");
+            yield return IrAte(tav, 6f, "Prólogo: a taverna", "Vá até a Taverna do Javali Bêbado (leste da estrada)");
             Etapa(61);
             if (lira) lira.OlharPara(D.transform.position);
             yield return Falar(
@@ -452,7 +452,7 @@ namespace Heroi
             var q = Terreno.QUARTEL;
             var hilda = Aparecer("Hilda", q + new Vector3(0, 0, 0), q + new Vector3(-20, 0, 0));
             if (hilda) hilda.Acao("IdleToLay", 1f);
-            yield return IrAte(q + new Vector3(-4, 0, 0), 9f, "Prólogo: o quartel", "Vá ao Quartel de Pedraluz (leste da estrada, depois dos campos)");
+            yield return IrAte(q + new Vector3(-4, 0, 0), 9f, "Prólogo: o quartel", "Vá ao Quartel de Pedraluz (oeste da estrada, depois dos campos)");
             Etapa(81);
             yield return Falar(
                 L("", "Uma mulher enorme, de armadura completa, dorme no meio do pátio."),
@@ -765,7 +765,7 @@ namespace Heroi
                     Progresso.Concluir("bolsa");
                 });
             if (!Progresso.Flags.Contains("bolsa_feito"))
-                Progresso.NovaMissao("bolsa", "A bolsa no pântano", "A Celestina perdeu a bolsa em algum lugar do pântano (oeste de Brumavale).", false, Terreno.PANTANO);
+                Progresso.NovaMissao("bolsa", "A bolsa no pântano", "A Celestina perdeu a bolsa em algum lugar do pântano (leste de Brumavale).", false, Terreno.PANTANO);
         }
 
         IEnumerator Depois(float s, System.Action a) { yield return new WaitForSeconds(s); a(); }
@@ -776,7 +776,7 @@ namespace Heroi
                 L("Cozinheiro Brejo", "Sem ponte, sem comida. Mas o pântano está cheio de sapo gigante...", "BRE_C1_001"),
                 L("Cozinheiro Brejo", "Me traz três e eu faço um ensopado que a vila inteira come por uma semana!", "BRE_C1_002"),
                 L("Celestina", "Ensopado de sapo. Vou cobrar a bênção da panela à parte.", "CEL_C1_001"));
-            Progresso.NovaMissao("sapos", "Sapos para o cozinheiro", "Cace 3 sapos gigantes no pântano (oeste de Brumavale)", false, Terreno.PANTANO);
+            Progresso.NovaMissao("sapos", "Sapos para o cozinheiro", "Cace 3 sapos gigantes no pântano (leste de Brumavale)", false, Terreno.PANTANO);
             var l = new List<Inimigo>();
             for (int i = 0; i < 3; i++) l.AddRange(Bando(sapoGigante, 1, Terreno.PANTANO + new Vector3(-10 + i * 10, 0, -8 + i * 6), 0.1f, 1));
             yield return Derrotar(l);

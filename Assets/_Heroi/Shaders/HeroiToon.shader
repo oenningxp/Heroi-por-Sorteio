@@ -19,7 +19,9 @@ Shader "Heroi/Toon"
         _TingirCor ("Tingir para", Color) = (1,1,1,1)
         _Tingir ("Quanto tingir", Range(0,1)) = 0
         _NormalFofa ("Normais fofas (folhagem)", Range(0,1)) = 0
+        _FofaPronta ("Normal fofa já gravada na malha", Float) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
+        _VersoEscuro ("Verso escuro (dentro das casas)", Range(0, 1)) = 0
         [Toggle] _Emissao ("Brilha (emissão)", Float) = 0
         _EmissaoCor ("Cor da emissão", Color) = (0,0,0,1)
         _EmissaoTex ("Emissão com a cor da textura", Range(0,1)) = 0
@@ -51,8 +53,8 @@ Shader "Heroi/Toon"
             half _Emissao;
             half4 _EmissaoCor;
             half _EmissaoTex;
-            half _NormalFofa;
-            half _Cull;
+            half _NormalFofa, _FofaPronta;
+            half _Cull, _VersoEscuro;
             half4 _TingirCor;
             half _Tingir;
             half _Caixa;
@@ -107,7 +109,7 @@ Shader "Heroi/Toon"
                 float3 nWS = TransformObjectToWorldNormal(v.normalOS);
                 float3 centro = TransformObjectToWorld(float3(0, 0, 0));
                 float3 esf = normalize(p.positionWS - centro + float3(0, 0.001, 0));
-                o.normalWS = normalize(lerp(nWS, esf, _NormalFofa));
+                o.normalWS = normalize(lerp(nWS, esf, _NormalFofa * (1 - _FofaPronta)));
                 o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
                 o.color = v.color;
                 o.fog = ComputeFogFactor(p.positionCS.z);
@@ -142,13 +144,16 @@ Shader "Heroi/Toon"
                 albedo = lerp(albedo, lum * _TingirCor.rgb * 1.8, _Tingir);
                 albedo *= lerp(half3(1,1,1), half3(0.12, 0.16, 0.36), _HeroiNoite * _NoiteEscurece);
                 RECORTAR(tex.a * _BaseColor.a)
+                // casa vista por dentro (pelo frontão ou por uma fresta): madeira escura, sem sol, em vez de sumir e mostrar o outro lado
+                half dentro = frente ? 0 : _VersoEscuro * (1 - saturate((tex.g - max(tex.r, tex.b)) * 14));   // folha é folha dos dois lados
+                albedo = lerp(albedo, (lum * 0.22 + 0.05) * half3(1.0, 0.72, 0.5), dentro);
 
                 half3 n = normalize(i.normalWS) * (frente ? 1 : -1);
                 if (_NormalFofa > 0.5) n = normalize(i.normalWS);
                 float4 sc = TransformWorldToShadowCoord(i.positionWS);
                 Light luz = GetMainLight(sc);
                 half ndl = dot(n, luz.direction);
-                half luzLado = Faixa(ndl) * luz.shadowAttenuation;
+                half luzLado = Faixa(ndl) * luz.shadowAttenuation * (1 - dentro);
                 // sombra tingida + luz ambiente (o gradiente do céu dá o "rebote")
                 half3 amb = SampleSH(n);
                 half3 sombra = albedo * _ShadeColor.rgb;
@@ -170,7 +175,7 @@ Shader "Heroi/Toon"
                 // rim light do lado da luz
                 half3 v = normalize(GetWorldSpaceViewDir(i.positionWS));
                 half rim = pow(saturate(1.0 - dot(n, v)), 4.0) * saturate(ndl * 0.5 + 0.5);
-                cor += _RimColor.rgb * rim * _RimForca;
+                cor += _RimColor.rgb * rim * _RimForca * (1 - dentro);
                 cor += _EmissaoCor.rgb * _Emissao * lerp(half3(1,1,1), albedo, _EmissaoTex);
 
                 cor += _NoiteCor.rgb * albedo * albedo * _HeroiNoite;   // o vidro claro acende, o caixilho escuro não

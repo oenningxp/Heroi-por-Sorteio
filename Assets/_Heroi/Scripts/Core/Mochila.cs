@@ -23,12 +23,12 @@ namespace Heroi
             // plantas (cada reino tem as suas)
             new() { id = "erva_cura", nome = "Erva-Cura", tipo = Tipo.Planta, cor = new Color(0.45f, 0.85f, 0.45f), onde = "Campos de Pedraluz, Brumavale e Ferrovento", texto = "Folhinha que cheira a sopa de vó. Base de toda poção de cura." },
             new() { id = "flor_sol", nome = "Flor-Sol", tipo = Tipo.Planta, cor = new Color(1f, 0.8f, 0.25f), onde = "Campos e colinas de vento", texto = "Vira para o Dario mesmo quando o sol está do outro lado. Fortalece o Dario." },
-            new() { id = "cogumelo_lunar", nome = "Cogumelo Lunar", tipo = Tipo.Planta, cor = new Color(0.62f, 0.62f, 1f), onde = "Reino do Bosque", texto = "Brilha de noite e de dia, por teimosia. A Lira jura que ele fala." },
+            new() { id = "cogumelo_lunar", nome = "Cogumelo Lunar", tipo = Tipo.Planta, cor = new Color(0.62f, 0.62f, 1f), onde = "Bosque Sussurrante", texto = "Brilha de noite e de dia, por teimosia. A Lira jura que ele fala." },
             new() { id = "cacto_gota", nome = "Cacto-Gota", tipo = Tipo.Planta, cor = new Color(0.3f, 0.85f, 0.8f), onde = "Desertos de Solcaldo", texto = "Guarda uma gota de água fresca no topo. A Celestina cobra para beber." },
-            new() { id = "lirio_gelo", nome = "Lírio do Gelo", tipo = Tipo.Planta, cor = new Color(0.7f, 0.9f, 1f), onde = "Reino do Gelo", texto = "Pétalas de cristal que não derretem. A Hilda dorme melhor perto delas." },
-            new() { id = "brasa_flor", nome = "Brasa-Flor", tipo = Tipo.Planta, cor = new Color(1f, 0.38f, 0.2f), onde = "Reino Rubro, perto do vulcão", texto = "Quente demais para cheirar. Acelera tudo que toca." },
-            new() { id = "alga_perolada", nome = "Alga Perolada", tipo = Tipo.Planta, cor = new Color(0.35f, 0.75f, 0.7f), onde = "Praias do Porto dos Mares", texto = "Tem pérolas miúdas grudadas. A Celestina já vendeu três como joia." },
-            new() { id = "musgo_alto", nome = "Musgo Alto", tipo = Tipo.Planta, cor = new Color(0.55f, 0.7f, 0.4f), onde = "Picos Altos e Reino do Gelo", texto = "Só cresce onde o ar é rarefeito. Macio como travesseiro de general." },
+            new() { id = "lirio_gelo", nome = "Lírio do Gelo", tipo = Tipo.Planta, cor = new Color(0.7f, 0.9f, 1f), onde = "Gelo-Eterno", texto = "Pétalas de cristal que não derretem. A Hilda dorme melhor perto delas." },
+            new() { id = "brasa_flor", nome = "Brasa-Flor", tipo = Tipo.Planta, cor = new Color(1f, 0.38f, 0.2f), onde = "Picos de Cinza, perto do vulcão", texto = "Quente demais para cheirar. Acelera tudo que toca." },
+            new() { id = "alga_perolada", nome = "Alga Perolada", tipo = Tipo.Planta, cor = new Color(0.35f, 0.75f, 0.7f), onde = "Praias das Marés de Coral", texto = "Tem pérolas miúdas grudadas. A Celestina já vendeu três como joia." },
+            new() { id = "musgo_alto", nome = "Musgo Alto", tipo = Tipo.Planta, cor = new Color(0.55f, 0.7f, 0.4f), onde = "Vale Rubro e Gelo-Eterno", texto = "Só cresce onde o ar é rarefeito. Macio como travesseiro de general." },
             new() { id = "flor_crepusculo", nome = "Flor do Crepúsculo", tipo = Tipo.Planta, cor = new Color(0.75f, 0.5f, 1f), onde = "Terras do Crepúsculo", texto = "Abre só no fim da tarde, ou seja, sempre. Cheia de magia estelar." },
             // materiais dos baús
             new() { id = "fragmento_estelar", nome = "Fragmento Estelar", tipo = Tipo.Material, cor = new Color(0.7f, 0.85f, 1f), onde = "Baús de todo o reino", texto = "Pedacinho de estrela caída. Usado para melhorar habilidades." },
@@ -85,7 +85,7 @@ namespace Heroi
         public static string Texto((string id, int n)[] custo)
         {
             var l = new List<string>();
-            foreach (var c in custo) l.Add($"{c.n} {Nome(c.id)} ({Qtd(c.id)})");
+            foreach (var c in custo) l.Add($"{c.n}× {Nome(c.id)} (tem {Qtd(c.id)})");
             return string.Join(" · ", l);
         }
 

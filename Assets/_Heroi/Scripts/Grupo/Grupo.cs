@@ -197,7 +197,7 @@ namespace Heroi
                     {
                         _tMimica = Random.Range(45f, 80f);
                         var mm = MIMICAS[Random.Range(0, MIMICAS.Length)];
-                        Jogo.Aviso(mm[0]);
+                        Falar("Lira", mm[0]);
                         StartCoroutine(Depois(1.8f, () => Falar(mm[1], mm[2])));
                     }
                     break;
