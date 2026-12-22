@@ -161,8 +161,8 @@ namespace Heroi
             }
 
             bool comecou = Progresso.Etapa > 0;
-            Linha("Prólogo", "O Sorteio", "pedraluz", Progresso.Etapa >= 11 ? 2 : 1);
-            Linha("Capítulo 1", "A ponte dos formulários", "brumavale", Capitulos.Feito(1) ? 2 : Progresso.Etapa >= 11 ? 1 : 0);
+            Linha("Prólogo", "O Sorteio", "pedraluz", Progresso.Fase >= 11 ? 2 : 1);
+            Linha("Capítulo 1", "A ponte dos formulários", "brumavale", Capitulos.Feito(1) ? 2 : Progresso.Fase >= 11 ? 1 : 0);
             var caps = Capitulos.Atual ? Capitulos.Atual.Todos : null;
             if (caps != null)
             {

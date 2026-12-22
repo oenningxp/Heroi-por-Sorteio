@@ -60,7 +60,7 @@ namespace Heroi
         {
             yield return null;   // espera o Progresso e o Grupo acordarem
             int e = Progresso.Etapa;
-            Montar(e);
+            Montar(Progresso.Fase);
             if (e == 0) yield return Prologo();
             else yield return Continuar(e);
         }
@@ -77,12 +77,12 @@ namespace Heroi
             if (fogueira) fogueira.SetActive(false);
             if (portaCartorio)
             {
-                portaCartorio.podeEntrar = () => Progresso.Etapa >= 1;
+                portaCartorio.podeEntrar = () => Progresso.Fase >= 1;
                 portaCartorio.trancada = new List<Fala> { L("Dario", "Agora não, tenho um porco pra pegar!") };
             }
             if (portaPalacio)
             {
-                portaPalacio.podeEntrar = () => Progresso.Etapa >= 2;
+                portaPalacio.podeEntrar = () => Progresso.Fase >= 2;
                 portaPalacio.trancada = new List<Fala> { L("Guarda", "O palácio só abre ao meio-dia, pro sorteio. Volte mais tarde, aventureiro.") };
                 portaPalacio.aoPassar = () => { if (Progresso.Etapa == 2) StartCoroutine(CenaSorteio()); };
             }
@@ -176,6 +176,18 @@ namespace Heroi
         IEnumerator Derrotar(List<Inimigo> l)
         {
             while (l.Exists(e => e != null && e.Vivo)) yield return new WaitForSeconds(0.3f);
+        }
+
+        /// <summary>Espera o bando cair com a estrela apontando para o inimigo mais perto.</summary>
+        IEnumerator Derrotar(List<Inimigo> l, string titulo, string texto)
+        {
+            while (l.Exists(e => e != null && e.Vivo))
+            {
+                Vector3? perto = null; float md = 1e9f;
+                foreach (var e in l) if (e != null && e.Vivo) { float d = Vector3.Distance(e.transform.position, D.transform.position); if (d < md) { md = d; perto = e.transform.position; } }
+                Progresso.Objetivo(titulo, texto, perto);
+                yield return new WaitForSeconds(0.3f);
+            }
         }
 
         void Titulo(string t, Color c, float tam, float dur) => Hud.Atual?.Titulo(t, c, tam, dur);
@@ -282,14 +294,15 @@ namespace Heroi
             yield return Falar(
                 L("Rei Aldemar III", "Bom dia... ou boa tarde. Que horas são? Não importa. Vamos ao sorteio.", "REI_P_001"),
                 L("Rei Aldemar III", "E o Herói Oficial do reino é...", "REI_P_002"));
-            Hud.Atual?.Quadro("", "", "DARIO", "");
-            yield return Esperar(1.4f);
+            Hud.Atual?.Bilhete("DARIO");
+            yield return Esperar(2.6f);
+            Hud.Atual?.GuardarBilhete();
             yield return Falar(
                 L("Rei Aldemar III", "Dario. Sem sobrenome, sem família, sem... perfeito. Quer dizer, que honra!", "REI_P_003"),
                 L("Dario", "Não. Não, não, não. Tem algum engano. Eu nunca ganho nada!", "DAR_P_007"),
                 L("Dario", "...Mentira. Eu ganho tudo. Só hoje achei três moedas no chão.", "DAR_P_008"),
                 L("Dario", "Alguém quer trocar? Eu pago! Dou o porco de brinde!", "DAR_P_009"));
-            Hud.Atual?.FecharQuadro();
+            Hud.Atual?.FecharBilhete();
             // a multidão foge
             if (multidao != null)
                 foreach (var m in multidao) if (m) StartCoroutine(Fugir(m.transform, salaTrono + new Vector3(Random.Range(-1f, 1f), 0, 16f)));
@@ -599,18 +612,21 @@ namespace Heroi
             {
                 var pan = Terreno.PANTANO;
                 var guardas = Bando(sapo, 3, pan, 9f, 1);
-                int faltam = 5;
+                int faltam = 5; var ervas = new List<Pegavel>();
                 for (int i = 0; i < 5; i++)
                 {
                     float a = i * Mathf.PI * 2f / 5f;
-                    Pegavel.Criar("erva do brejo", pan + new Vector3(Mathf.Cos(a) * 12f, 0, Mathf.Sin(a) * 12f), new Color(0.6f, 1f, 0.5f), () => faltam--);
+                    ervas.Add(Pegavel.Criar("erva do brejo", pan + new Vector3(Mathf.Cos(a) * 12f, 0, Mathf.Sin(a) * 12f), new Color(0.6f, 1f, 0.5f), () => faltam--));
                 }
-                while (faltam > 0) { Progresso.Objetivo("Capítulo 1: A ponte dos formulários", $"Colete as ervas do brejo no pântano ({5 - faltam}/5)", pan); yield return null; }
-                if (guardas.Exists(g => g != null && g.Vivo))
+                while (faltam > 0)
                 {
-                    Progresso.Objetivo("Capítulo 1: A ponte dos formulários", "Espante os sapos do brejo", pan);
-                    yield return Derrotar(guardas);
+                    // a estrela aponta para a erva mais perto
+                    Vector3 alvo = pan; float md = 1e9f;
+                    foreach (var pg in ervas) if (pg) { float dd = Vector3.Distance(pg.transform.position, D.transform.position); if (dd < md) { md = dd; alvo = pg.transform.position; } }
+                    Progresso.Objetivo("Capítulo 1: A ponte dos formulários", $"Colete as ervas do brejo no pântano ({5 - faltam}/5)", alvo);
+                    yield return new WaitForSeconds(0.2f);
                 }
+                yield return Derrotar(guardas, "Capítulo 1: A ponte dos formulários", "Espante os sapos do brejo");
                 yield return FalarCom(curandeira, "Capítulo 1: A ponte dos formulários", "Leve as ervas para a Erva-Doce");
                 yield return Falar(
                     L("Erva-Doce", "Que lindas! Com isso faço xarope pra vila toda.", "ERV_C1_001"),
@@ -652,11 +668,7 @@ namespace Heroi
                     Progresso.Objetivo("Capítulo 1: A ponte dos formulários", $"Consiga os carimbos espalhados pelo vale ({pontos.Length - faltam}/{pontos.Length})", perto);
                     yield return new WaitForSeconds(0.25f);
                 }
-                if (resistentes.Exists(e => e != null && e.Vivo))
-                {
-                    Progresso.Objetivo("Capítulo 1: A ponte dos formulários", "Termine com os guichês que resistem", null);
-                    yield return Derrotar(resistentes);
-                }
+                yield return Derrotar(resistentes, "Capítulo 1: A ponte dos formulários", "Termine com os guichês que resistem");
                 yield return Falar(
                     L("Dario", "Sete carimbos. Esse aqui é estranho... é igualzinho ao do Cartório Real de Pedraluz.", "DAR_C1_004"),
                     L("Celestina", "Carimbo é tudo igual. Igual moeda. Aliás, cadê a minha bolsa?", "CEL_C1_005"));
@@ -739,7 +751,7 @@ namespace Heroi
 
         void Secundarias()
         {
-            if (_secundariasLigadas || Progresso.Etapa < 13) return;
+            if (_secundariasLigadas || Progresso.Fase < 13) return;
             _secundariasLigadas = true;
             if (cozinheiro && !Progresso.Flags.Contains("sapos_feito"))
                 cozinheiro.acaoCustom = () => { cozinheiro.acaoCustom = null; StartCoroutine(Sapos()); };

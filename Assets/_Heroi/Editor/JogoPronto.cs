@@ -27,6 +27,9 @@ namespace Heroi.Editor
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.resizableWindow = true; PlayerSettings.allowFullscreenSwitch = true;
             PlayerSettings.bakeCollisionMeshes = true;
+            // medido na RTX 2050 (22/12): com D3D11 o jogo roda de 5 a 35% mais rápido e bem mais liso que com D3D12
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { UnityEngine.Rendering.GraphicsDeviceType.Direct3D11, UnityEngine.Rendering.GraphicsDeviceType.Direct3D12 });
             PlayerSettings.SplashScreen.show = false;   // a abertura do jogo faz esse papel
             var icone = Textura(TELAS + "/icone.png", 1024);
             if (icone) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icone }, IconKind.Any);

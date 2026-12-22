@@ -27,7 +27,7 @@ namespace Heroi
             var d = Dario.Atual; if (!d) return;
             var p = d.transform.position;
             bool noite = Clima.NoiteDe(Clima.Hora) > 0.8f && Clima.Atual && !Clima.Atual.noite;
-            bool fora = !Terreno.EhInterior(p) && !Jogo.EmCena && Progresso.Etapa >= 20;
+            bool fora = !Terreno.EhInterior(p) && !Jogo.EmCena && Progresso.Fase >= 20;
             _bando.RemoveAll(e => e == null || !e.Vivo);
             _poeira.RemoveAll(x => x == null);
             if (!noite)

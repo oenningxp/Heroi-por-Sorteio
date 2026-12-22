@@ -48,10 +48,10 @@ namespace Heroi
             }
         }
 
-        public void Aplicar(int n)
+        public void Aplicar(int n, bool guardar = true)
         {
             Nivel = Mathf.Clamp(n, 0, 2);
-            PlayerPrefs.SetInt("Heroi.Graficos", Nivel);
+            if (guardar) PlayerPrefs.SetInt("Heroi.Graficos", Nivel);
             var urp = QualitySettings.renderPipeline as UniversalRenderPipelineAsset ?? GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
             if (urp)
             {
@@ -66,7 +66,7 @@ namespace Heroi
                 var c = new float[32];
                 c[camadaArvore] = new[] { 130f, 175f, 240f }[Nivel];
                 c[camadaMiudo] = new[] { 35f, 50f, 75f }[Nivel];
-                cam.layerCullDistances = c; cam.layerCullSpherical = true;
+                cam.layerCullDistances = c;
                 cam.farClipPlane = new[] { 320f, 420f, 520f }[Nivel];
             }
             RenderSettings.fogEndDistance = Mathf.Min(RenderSettings.fogEndDistance, new[] { 220f, 290f, 380f }[Nivel]);

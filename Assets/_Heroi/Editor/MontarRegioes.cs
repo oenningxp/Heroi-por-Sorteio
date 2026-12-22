@@ -387,7 +387,7 @@ namespace Heroi.Editor
 
         static void Reinos(Transform mundo, Dictionary<string, GameObject> pf)
         {
-            _pfReinos = pf;
+            _pfReinos = pf; _ocupados.Clear();
             var raiz = new GameObject("Reinos").transform; raiz.SetParent(mundo);
             foreach (var d in REINOS)
             {
@@ -457,7 +457,7 @@ namespace Heroi.Editor
             Missoes(raiz, r, d, c);
             // gente andando
             var falas = d.falas.Select(t => new Fala("Morador de " + r.nome, t)).ToList();
-            PovoEm(raiz, d.id, c, 33.5f, 12f, 16, falas, new List<Vector3> { c + Dir(90f) * 8f, c + Dir(200f) * 9f });
+            { var g1 = LugarVago(c, 90f, 9f, 3.4f); _ocupados.Add(g1); var g2 = LugarVago(c, 200f, 9f, 3.4f); _ocupados.Add(g2); PovoEm(raiz, d.id, c, 33.5f, 12f, 16, falas, new List<Vector3> { g1, g2 }); }
         }
 
         static Vector3 Dir(float graus) => new(Mathf.Cos(graus * Mathf.Deg2Rad), 0, Mathf.Sin(graus * Mathf.Deg2Rad));
@@ -486,6 +486,32 @@ namespace Heroi.Editor
             Estatico(go);
         }
 
+        // onde ficam os personagens dos capítulos (criados em jogo): ninguém nasce em cima deles
+        static readonly Vector3[] GENTE_DOS_CAPITULOS =
+        {
+            new(713, 0, -757), new(720, 0, -752), new(763, 0, -794), new(1050, 0, 248), new(1060, 0, 246), new(1218, 0, 264), new(820, 0, 1111), new(829, 0, 1122),
+            new(-855, 0, 125), new(-900, 0, 164), new(-903, 0, 156), new(-60, 0, -1165), new(-67, 0, -1084), new(-53, 0, -1084), new(-872, 0, 1124), new(-880, 0, 1116),
+            new(-872, 0, -817), new(-880, 0, -826), new(-25, 0, 1470), new(3, 0, 466), new(-8, 0, 474), new(8, 0, 473), new(3.2f, 0, 539.4f),
+            new(-9, 0, -7), new(-12, 0, -1), new(-9.4f, 0, 3.4f), new(8, 0, 9),
+        };
+        static readonly List<Vector3> _ocupados = new();
+
+        /// <summary>Um ponto em volta da praça perto do ângulo pedido, longe de outras pessoas e de objetos (dois juntos confundiam o "F Falar").</summary>
+        static Vector3 LugarVago(Vector3 c, float ang, float raio, float folga)
+        {
+            Physics.SyncTransforms();
+            foreach (float r in new[] { raio, raio + 1.6f, raio + 3.2f })
+                foreach (float da in new[] { 0f, 15f, -15f, 30f, -30f, 45f, -45f, 60f, -60f })
+                {
+                    var p = c + Dir(ang + da) * r; p.y = 0f; bool ok = true;
+                    foreach (var o in GENTE_DOS_CAPITULOS) if (new Vector2(o.x - p.x, o.z - p.z).magnitude < folga) { ok = false; break; }
+                    if (ok) foreach (var o in _ocupados) if (new Vector2(o.x - p.x, o.z - p.z).magnitude < folga) { ok = false; break; }
+                    if (ok && Physics.CheckSphere(new Vector3(p.x, Altura(p.x, p.z) + 1f, p.z), 0.6f, ~0, QueryTriggerInteraction.Ignore)) ok = false;
+                    if (ok) return p;
+                }
+            return c + Dir(ang) * raio;
+        }
+
         static void Missoes(Transform raiz, Terreno.Regiao r, Reino d, Vector3 c)
         {
             if (d.missoes == null) return;
@@ -493,7 +519,8 @@ namespace Heroi.Editor
             foreach (var ms in d.missoes)
             {
                 float a = 30f + k * (360f / d.missoes.Length) + 60f;
-                var pos = c + Dir(a) * 6.5f; pos.y = 0f;   // quem pede missão pisa no chão (a altura do terreno entra dentro do MoradorBase)
+                var pos = LugarVago(c, a, 6.5f, 3.8f); pos.y = 0f;   // quem pede missão pisa no chão (a altura do terreno entra dentro do MoradorBase)
+                _ocupados.Add(pos);
                 var conv = MoradorBase(ms.baseNpc, 7 + k * 3, pos, YawPara(pos, c) + 180f, ms.quem, raiz, k % 2 == 0 ? "Idle_Loop" : "Idle_Talking_Loop");
                 var s = conv.gameObject.AddComponent<Secundaria>();
                 s.id = d.id + "_" + ms.id; s.titulo = ms.titulo; s.texto = ms.texto; s.tipo = ms.tipo; s.quantidade = ms.qtd;

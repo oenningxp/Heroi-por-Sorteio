@@ -145,7 +145,7 @@ namespace Heroi
             go.name = nome;
             var fig = go.GetComponent<Figurante>(); if (fig) Object.Destroy(fig);
             if (escala != 1f) go.transform.localScale *= escala;
-            var conv = go.AddComponent<Conversavel>();
+            var conv = go.GetComponent<Conversavel>(); if (!conv) conv = go.AddComponent<Conversavel>();   // a base do figurante já vem com um
             conv.nome = nome; conv.raio = 2.6f; conv.girar = true;
             conv.anim = go.GetComponentInChildren<Animator>();
             conv.falas = new List<Fala>(falas.Length > 0 ? falas : new[] { L(nome, "Boa sorte, Herói!") });
@@ -160,7 +160,7 @@ namespace Heroi
             go.transform.position = posMundo;
             go.name = nome;
             go.SetActive(true);
-            var conv = go.AddComponent<Conversavel>();
+            var conv = go.GetComponent<Conversavel>(); if (!conv) conv = go.AddComponent<Conversavel>();
             conv.nome = nome; conv.raio = 3f; conv.anim = go.GetComponentInChildren<Animator>();
             conv.falas = new List<Fala>(falas.Length > 0 ? falas : new[] { L(nome, "...") });
             return conv;
@@ -212,13 +212,17 @@ namespace Heroi
 
         protected IEnumerator Derrotar(List<Inimigo> l, string texto = "")
         {
-            if (!string.IsNullOrEmpty(texto))
+            while (l.Exists(e => e != null && e.Vivo))
             {
-                Vector3? c = null;
-                foreach (var e in l) if (e) { c = e.transform.position; break; }
-                ObjetivoMundo(texto, c);
+                if (!string.IsNullOrEmpty(texto))
+                {
+                    // a estrela segue o inimigo vivo mais perto
+                    Vector3? c = null; float md = 1e9f;
+                    foreach (var e in l) if (e != null && e.Vivo) { float d = Vector3.Distance(e.transform.position, D.transform.position); if (d < md) { md = d; c = e.transform.position; } }
+                    ObjetivoMundo(texto, c);
+                }
+                yield return new WaitForSeconds(0.3f);
             }
-            while (l.Exists(e => e != null && e.Vivo)) yield return new WaitForSeconds(0.3f);
         }
 
         /// <summary>Luta que corre em paralelo (sem esperar).</summary>

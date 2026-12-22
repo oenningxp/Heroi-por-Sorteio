@@ -101,6 +101,9 @@ namespace Heroi
             l.style.textShadow = new TextShadow { offset = new Vector2(0, 1.5f), blurRadius = 5f, color = new Color(0, 0, 0, 0.75f) };
         }
 
+        /// <summary>A fala que está na tela (a câmera das conversas enquadra quem fala).</summary>
+        public Fala FalaAtual { get; private set; }
+
         public bool Aberto => _camada != null && _camada.style.display == DisplayStyle.Flex;
 
         /// <summary>Abre uma conversa. As respostas aparecem depois da última fala.</summary>
@@ -126,7 +129,7 @@ namespace Heroi
                 Fechar();
                 return;
             }
-            var f = _fila.Dequeue();
+            var f = _fila.Dequeue(); FalaAtual = f;
             _nome.text = f.quem;
             _alvoTexto = f.texto;
             _letras = 0f;
@@ -149,13 +152,40 @@ namespace Heroi
                 b.style.color = Hud.Ardosia; b.style.fontSize = 24; b.style.unityFontStyleAndWeight = FontStyle.Bold;
                 b.style.unityTextAlign = TextAnchor.MiddleLeft;
                 b.style.borderTopWidth = 0; b.style.borderBottomWidth = 0; b.style.borderLeftWidth = 0; b.style.borderRightWidth = 0;
-                if (i == 0) { b.style.borderTopWidth = 3; b.style.borderBottomWidth = 3; b.style.borderLeftWidth = 3; b.style.borderRightWidth = 3;
-                    b.style.borderTopColor = Hud.Ouro; b.style.borderBottomColor = Hud.Ouro; b.style.borderLeftColor = Hud.Ouro; b.style.borderRightColor = Hud.Ouro; }
                 if (hud.nunito) b.style.unityFontDefinition = new StyleFontDefinition(FontDefinition.FromFont(hud.nunito));
-                b.RegisterCallback<MouseEnterEvent>(_ => b.style.backgroundColor = Color.white);
-                b.RegisterCallback<MouseLeaveEvent>(_ => b.style.backgroundColor = new Color(Hud.Creme.r, Hud.Creme.g, Hud.Creme.b, 0.95f));
+                b.focusable = false;   // a escolha é marcada aqui mesmo (Marcar), para teclado, controle e mouse andarem juntos
+                b.RegisterCallback<MouseEnterEvent>(_ => Marcar(idx));
                 _opcoes.Add(b);
             }
+            Marcar(0); _tOpcoes = Time.unscaledTime;
+        }
+
+        int _marcada; float _tNav, _tOpcoes;
+        void Marcar(int k)
+        {
+            _marcada = Mathf.Clamp(k, 0, _opcoes.childCount - 1);
+            for (int i = 0; i < _opcoes.childCount; i++)
+            {
+                var b = _opcoes[i]; bool sim = i == _marcada; float w = sim ? 3f : 0f;
+                b.style.borderTopWidth = w; b.style.borderBottomWidth = w; b.style.borderLeftWidth = w; b.style.borderRightWidth = w;
+                b.style.borderTopColor = Hud.Ouro; b.style.borderBottomColor = Hud.Ouro; b.style.borderLeftColor = Hud.Ouro; b.style.borderRightColor = Hud.Ouro;
+                b.style.backgroundColor = sim ? Color.white : new Color(Hud.Creme.r, Hud.Creme.g, Hud.Creme.b, 0.95f);
+            }
+        }
+
+        /// <summary>Escolhe a resposta sem o mouse: setas, W/S ou direcional para andar; F, espaço ou A para confirmar; 1, 2 e 3 direto.</summary>
+        void NavegarRespostas(float dt)
+        {
+            _tNav -= dt;
+            float y = Controles.Mover.ReadValue<Vector2>().y;
+            var pad = UnityEngine.InputSystem.Gamepad.current;
+            if (pad != null && Mathf.Abs(y) < 0.5f) y = pad.dpad.ReadValue().y;
+            if (Mathf.Abs(y) < 0.4f) _tNav = 0f;
+            else if (_tNav <= 0f) { _tNav = 0.28f; int n = _opcoes.childCount; Marcar((_marcada + (y > 0 ? n - 1 : 1)) % n); Som.Tocar("dialogo", 0.3f); }
+            var num = new[] { Controles.Membro1, Controles.Membro2, Controles.Membro3 };
+            for (int i = 0; i < num.Length && i < _opcoes.childCount; i++) if (num[i].WasPressedThisFrame()) { Escolher(i); return; }
+            // quem vinha apertando rápido para passar as falas não escolhe sem querer
+            if (Time.unscaledTime - _tOpcoes > 0.4f && (Controles.Interagir.WasPressedThisFrame() || Controles.Pular.WasPressedThisFrame())) Escolher(_marcada);
         }
 
         void Escolher(int i)
@@ -188,7 +218,7 @@ namespace Heroi
                 _texto.text = _alvoTexto.Substring(0, Mathf.Min(_alvoTexto.Length, Mathf.FloorToInt(_letras)));
             }
             _seta.style.opacity = _letras >= _alvoTexto.Length && !_escolhendo ? 0.6f + 0.4f * Mathf.Sin(Time.unscaledTime * 5f) : 0f;
-            if (_escolhendo) return;
+            if (_escolhendo) { NavegarRespostas(dt); return; }
             if (Time.unscaledTime - _tAbriu < 0.2f) return;
             bool avancar = Controles.Interagir.WasPressedThisFrame() || Controles.Atacar.WasPressedThisFrame() || Controles.Pular.WasPressedThisFrame();
             if (!avancar) return;

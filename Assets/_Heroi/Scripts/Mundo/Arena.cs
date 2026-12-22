@@ -148,7 +148,7 @@ namespace Heroi
         void Conversar()
         {
             if (_rodando) return;
-            if (Progresso.Etapa < 20)
+            if (Progresso.Fase < 20)
             {
                 Dialogo.Atual?.Abrir(new[] { new Fala("Mestre Rodízio", "Arena fechada para heróis de primeira viagem. Volte depois de salvar pelo menos uma ponte.") });
                 return;

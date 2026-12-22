@@ -60,7 +60,7 @@ namespace Heroi
             if (luz) luz.enabled = dist2 < 70f * 70f;
             if (tipo != Tipo.Guardado || _livre) return;
             _vivos.RemoveAll(e => e == null || !e.Vivo);
-            if (!_bandoChamado && dist2 < 32f * 32f && Progresso.Etapa >= 10) ChamarBando();
+            if (!_bandoChamado && dist2 < 32f * 32f && Progresso.Fase >= 10) ChamarBando();
             else if (_bandoChamado && _vivos.Count == 0) { _livre = true; Jogo.Aviso("Os guardas caíram. O baú está livre!"); Som.Tocar("ui_confirma", 0.7f); }
             else if (_bandoChamado && dist2 > 120f * 120f)
             {

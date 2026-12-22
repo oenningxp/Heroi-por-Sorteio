@@ -96,7 +96,7 @@ namespace Heroi
                     if (Progresso.Flags.Contains(Flag(f.id))) continue;
                     float dist = Vector3.Distance(p, f.lugar);
                     // rumor: perto o bastante, depois do capítulo 1
-                    if (!f.avisou && dist < 320f && Progresso.Etapa >= 20 && !Jogo.EmCena)
+                    if (!f.avisou && dist < 320f && Progresso.Fase >= 20 && !Jogo.EmCena)
                     {
                         f.avisou = true;
                         string mid = "lenda_" + f.id;
@@ -106,7 +106,7 @@ namespace Heroi
                             Jogo.Aviso($"Uma fera lendária ronda {f.r.nome}!");
                         }
                     }
-                    if (!f.viva && dist < 140f && Progresso.Etapa >= 20) Surgir(f);
+                    if (!f.viva && dist < 140f && Progresso.Fase >= 20) Surgir(f);
                     else if (f.viva && dist > 230f) { Destroy(f.viva.gameObject); f.viva = null; }
                 }
             }

@@ -518,6 +518,13 @@ namespace Heroi
         public bool PodeUsarSuprema => PodeUsarHabilidade || _estado == Estado.Dano;
         public bool EmHabilidade => _estado == Estado.Habilidade;
 
+        /// <summary>Vira o corpo para um ponto (conversas).</summary>
+        public void OlharPara(Vector3 p)
+        {
+            Vector3 v = p - transform.position; v.y = 0f;
+            if (_estado == Estado.Livre && v.sqrMagnitude > 0.04f) _yawModelo = Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
+        }
+
         /// <summary>O Tab trocou de personagem: este corpo recebe outro modelo (e a vida dela).</summary>
         public void AssumirCorpo(Animator novoAnim, Transform novoModelo, Transform novaEspada, float novaVidaMax, float novaVida)
         {

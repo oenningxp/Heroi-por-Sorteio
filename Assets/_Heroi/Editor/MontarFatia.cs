@@ -1363,6 +1363,7 @@ namespace Heroi.Editor
             var ag = raiz.AddComponent<UnityEngine.AI.NavMeshAgent>();
             ag.radius = 0.3f; ag.height = 1.6f; ag.baseOffset = 0f;
             ag.obstacleAvoidanceType = UnityEngine.AI.ObstacleAvoidanceType.LowQualityObstacleAvoidance;
+            ag.enabled = false;   // a companheira liga quando o NavMesh já existe
             var m = Vrm(vrm, raiz.transform);
             var a = m.GetComponent<Animator>(); if (!a) a = m.AddComponent<Animator>();
             a.runtimeAnimatorController = ac; a.applyRootMotion = false; a.cullingMode = AnimatorCullingMode.AlwaysAnimate;

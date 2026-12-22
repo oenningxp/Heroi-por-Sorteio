@@ -28,18 +28,25 @@ namespace Heroi
             _fila.Enqueue(tarefa);
         }
 
+        /// <summary>Só para o Medidor: quanto a tarefa mais pesada deste quadro levou (ms).</summary>
+        public static double MaisPesada { get; private set; }
+
         void OnDestroy() { if (_atual == this) { _atual = null; _fila.Clear(); } }
 
         void Update()
         {
+            MaisPesada = 0;
             if (_fila.Count == 0) return;
             double limite = Viajar.Carregando ? TELA_ESCURA : JOGANDO;
             var relogio = System.Diagnostics.Stopwatch.StartNew();
             while (_fila.Count > 0)
             {
                 var tarefa = _fila.Dequeue();
+                double antes = relogio.Elapsed.TotalMilliseconds;
                 try { tarefa(); } catch (System.Exception e) { Debug.LogException(e); }
-                if (relogio.Elapsed.TotalMilliseconds > limite) break;
+                double agora = relogio.Elapsed.TotalMilliseconds;
+                if (agora - antes > MaisPesada) MaisPesada = agora - antes;
+                if (agora > limite) break;
             }
         }
     }

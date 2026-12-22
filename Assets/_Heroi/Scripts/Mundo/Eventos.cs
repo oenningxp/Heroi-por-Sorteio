@@ -28,7 +28,7 @@ namespace Heroi
         {
             var d = Dario.Atual; if (!d) return;
             var p = d.transform.position;
-            bool livre = !Terreno.EhInterior(p) && !Jogo.EmCena && !Jogo.EmDialogo && Progresso.Etapa >= 20 && !PertoDeVila(p);
+            bool livre = !Terreno.EhInterior(p) && !Jogo.EmCena && !Jogo.EmDialogo && Progresso.Fase >= 20 && !PertoDeVila(p);
             // mercador: some depois de um tempo ou se ficar longe
             if (_mercador)
             {

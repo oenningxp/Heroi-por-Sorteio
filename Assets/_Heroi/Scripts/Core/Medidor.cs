@@ -36,7 +36,19 @@ namespace Heroi
 
         void Linha(string s) { _sb.AppendLine(s); Debug.Log("[Medidor] " + s); try { File.WriteAllText(_saida, _sb.ToString()); } catch { } }
 
-        void Update() { if (_gravando) _quadros.Add(Time.unscaledDeltaTime * 1000f); }
+        int _gc; readonly List<string> _lentos = new();
+        void Update()
+        {
+            int gc = System.GC.CollectionCount(0);
+            if (_gravando)
+            {
+                float ms = Time.unscaledDeltaTime * 1000f; _quadros.Add(ms);
+                // quadro lento: onde foi e o que estava acontecendo
+                if (ms > 45f && _lentos.Count < 40) _lentos.Add($"{ms:0} ms em {(Dario.Atual ? Dario.Atual.transform.position.ToString("0") : "-")}, lixo {(gc != _gc ? "sim" : "não")}, fila {AosPoucos.Pendentes} (tarefa mais pesada {_pesada:0.0} ms), quadro {_quadros.Count}");
+            }
+            _gc = gc; _pesada = AosPoucos.MaisPesada;
+        }
+        double _pesada;
 
         IEnumerator Start()
         {
@@ -47,7 +59,7 @@ namespace Heroi
             while (Dario.Atual == null || Troca.Atual == null) yield return null;
             foreach (var e in Estatua.Todas) Progresso.Estatuas.Add(e.id);
             string nv = Progresso.Argumento("-medirnivel");
-            if (int.TryParse(nv, out int n)) Graficos.Atual?.Aplicar(n);
+            if (int.TryParse(nv, out int n)) Graficos.Atual?.Aplicar(n, false);   // sem mexer na escolha do jogador
             QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
             while (!Aquecer.Pronto && Time.realtimeSinceStartup < 90f) yield return null;
             Linha($"abrir o jogo até poder jogar: {Time.realtimeSinceStartup - abriu:0.0} s | gráficos {Graficos.NOMES[Graficos.Nivel]}");
@@ -92,6 +104,7 @@ namespace Heroi
             }
             _gravando = false;
             Linha(Resumo("correndo pela estrada do sul", 0f));
+            foreach (var l in _lentos) Linha("   lento: " + l);
             Linha("FIM");
             yield return new WaitForSecondsRealtime(0.5f);
             Application.Quit();

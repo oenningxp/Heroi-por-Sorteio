@@ -16,6 +16,7 @@ namespace Heroi
         static readonly MethodInfo _escolher = typeof(Dialogo).GetMethod("Escolher", BindingFlags.NonPublic | BindingFlags.Instance);
         static readonly FieldInfo _respostas = typeof(Dialogo).GetField("_respostas", BindingFlags.NonPublic | BindingFlags.Instance);
         string _ultimo = "";
+        float _parado;
 
         void Awake()
         {
@@ -65,12 +66,36 @@ namespace Heroi
                 return;
             }
             var p = alvo.Value;
+            // dentro de uma sala com o objetivo lá fora: fala com quem a missão pede ou sai pela porta
+            if (Terreno.EhInterior(d.transform.position) && !Terreno.EhInterior(p))
+            {
+                foreach (var c in FindObjectsByType<Conversavel>())
+                    if (c.acaoCustom != null && Vector3.Distance(c.transform.position, d.transform.position) < 40f) { d.Teleportar(c.transform.position + c.transform.forward * 1.6f + Vector3.up * 0.2f); Debug.Log("[Auto] Falar com " + c.nome); c.acaoCustom.Invoke(); return; }
+                _parado += passo;
+                if (_parado > 2.5f)
+                {
+                    _parado = 0f; Portal saida = null; float ms = 60f;
+                    foreach (var q in FindObjectsByType<Portal>()) { float x = Vector3.Distance(q.transform.position, d.transform.position); if (x < ms) { ms = x; saida = q; } }
+                    if (saida) { Debug.Log("[Auto] Sair: " + saida.name); saida.Usar(); }
+                }
+                return;
+            }
             float dist = Vector3.Distance(new Vector3(p.x, 0, p.z), new Vector3(d.transform.position.x, 0, d.transform.position.z));
             // quem a missão pede: fala com ele
+            Conversavel quem = null; float mc = 2.5f;
             foreach (var c in FindObjectsByType<Conversavel>())
+                if (c.acaoCustom != null) { float x = Vector3.Distance(c.transform.position, p); if (x < mc) { mc = x; quem = c; } }
+            if (quem && dist < 4f) { Debug.Log("[Auto] Falar com " + quem.nome); quem.acaoCustom.Invoke(); return; }
+            // coletáveis da missão em volta do objetivo
+            foreach (var g in FindObjectsByType<Pegavel>())
+                if (Vector3.Distance(g.transform.position, p) < 30f && dist < 30f) { d.Teleportar(g.transform.position + Vector3.up * 0.3f); return; }
+            // chegou e nada aconteceu: a missão quer que ele passe pela porta
+            _parado = dist < 4f ? _parado + passo : 0f;
+            if (_parado > 3f)
             {
-                if (c.acaoCustom == null) continue;
-                if (Vector3.Distance(c.transform.position, p) < 2.5f && dist < 4f) { Debug.Log("[Auto] Falar com " + c.nome); c.acaoCustom.Invoke(); return; }
+                _parado = 0f; Portal porta = null; float md = 5f;
+                foreach (var q in FindObjectsByType<Portal>()) { float x = Vector3.Distance(q.transform.position, d.transform.position); if (x < md) { md = x; porta = q; } }
+                if (porta) { Debug.Log("[Auto] Porta: " + porta.name); porta.Usar(); return; }
             }
             if (dist > 2f)
             {

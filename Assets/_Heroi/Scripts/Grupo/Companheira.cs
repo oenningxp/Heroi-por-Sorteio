@@ -58,7 +58,7 @@ namespace Heroi
             if (dt <= 0f) return;
             _cdAcao -= dt;
             var d = Dario.Atual;
-            if (d == null || !_ag.isOnNavMesh) { TentarNavMesh(); return; }
+            if (d == null || !_ag.enabled || !_ag.isOnNavMesh) { NoNavMesh(transform.position, 6f); return; }
 
             if (Roncando > 0f)
             {
@@ -90,8 +90,7 @@ namespace Heroi
             if (distDario > 18f)
             {
                 // ficou muito para trás: aparece ao lado do Dario (como no Godot)
-                if (NavMesh.SamplePosition(d.transform.position - d.Frente() * 2f + Random.insideUnitSphere, out var hit, 4f, NavMesh.AllAreas))
-                    _ag.Warp(hit.position);
+                NoNavMesh(d.transform.position - d.Frente() * 2f + Random.insideUnitSphere, 4f);
                 return;
             }
             float dist = Vector3.Distance(transform.position, destino);
@@ -106,9 +105,12 @@ namespace Heroi
             Animar(v.magnitude, dt);
         }
 
-        void TentarNavMesh()
+        /// <summary>Põe a companheira no chão navegável mais perto. O agente vem desligado da cena (ela liga antes do NavMesh) e acorda aqui.</summary>
+        void NoNavMesh(Vector3 p, float raio)
         {
-            if (NavMesh.SamplePosition(transform.position, out var hit, 6f, NavMesh.AllAreas)) _ag.Warp(hit.position);
+            if (!NavMesh.SamplePosition(p, out var hit, raio, NavMesh.AllAreas)) return;
+            if (!_ag.enabled) { transform.position = hit.position; _ag.enabled = true; }
+            else _ag.Warp(hit.position);
         }
 
         void Virar(Vector3 dir, float dt)
@@ -143,10 +145,7 @@ namespace Heroi
 
         public void Usou(float espera) => _cdAcao = espera;
 
-        public void Teleportar(Vector3 p)
-        {
-            if (NavMesh.SamplePosition(p, out var hit, 4f, NavMesh.AllAreas)) _ag.Warp(hit.position);
-        }
+        public void Teleportar(Vector3 p) => NoNavMesh(p, 4f);
 
         /// <summary>Só a Hilda apanha (tanque): 60% do dano, 30% roncando, nunca cai abaixo de 1.</summary>
         public void ReceberDano(float qtd, Transform origem)

@@ -27,6 +27,7 @@ namespace Heroi
         Vector3 _pivoSuave;
 
         public Transform AlvoTravado { get; set; }
+        readonly CameraConversa _conversa = new();
 
         void Awake()
         {
@@ -127,10 +128,11 @@ namespace Heroi
                 pos += Random.insideUnitSphere * _tremor * 0.25f;
                 _tremor = Mathf.MoveTowards(_tremor, 0f, dt * 2.2f);
             }
-            transform.SetPositionAndRotation(pos, rot);
-
             _fovKick = Mathf.MoveTowards(_fovKick, 0f, dt * 25f);
-            if (_cam) _cam.fieldOfView = fovBase + _fovKick;
+            float fov = fovBase + _fovKick;
+            _conversa.Aplicar(ref pos, ref rot, ref fov, dt, colisao);
+            transform.SetPositionAndRotation(pos, rot);
+            if (_cam) _cam.fieldOfView = fov;
         }
     }
 }

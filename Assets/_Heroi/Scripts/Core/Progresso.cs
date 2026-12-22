@@ -36,6 +36,11 @@ namespace Heroi
 
         public static Progresso Atual { get; private set; }
         public static int Etapa;
+        /// <summary>
+        /// Etapa para comparar com maior/menor. As subetapas do prólogo (51, 61, 81 e 91) valem 5, 6, 8 e 9: comparadas direto,
+        /// passavam de 20 e o jogo achava que o capítulo 1 já tinha acabado (capítulos, feras e eventos no meio do prólogo).
+        /// </summary>
+        public static int Fase => Etapa > 50 ? Etapa / 10 : Etapa;
         public static int Pocoes;
         public static readonly HashSet<string> Flags = new();
         public static readonly HashSet<string> Estatuas = new();

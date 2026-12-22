@@ -273,9 +273,9 @@ namespace Heroi
             _tituloT.style.unityTextAlign = TextAnchor.MiddleCenter; _tituloT.style.opacity = 0; _tituloT.pickingMode = PickingMode.Ignore;
             // quadro de pergaminho (edital, tabela, carta)
             _quadro = new VisualElement(); _quadro.pickingMode = PickingMode.Ignore;
-            _quadro.style.position = Position.Absolute; _quadro.style.left = Length.Percent(50); _quadro.style.top = 150; _quadro.style.width = 760; _quadro.style.marginLeft = -380;
+            _quadro.style.position = Position.Absolute; _quadro.style.left = 64; _quadro.style.top = 220; _quadro.style.width = 620; _quadro.style.rotate = new Rotate(new Angle(-1.6f, AngleUnit.Degree));   // à esquerda: quem fala fica à direita (CameraConversa)
             _quadro.style.backgroundColor = new Color(0.97f, 0.92f, 0.8f, 0.97f); Redondo(_quadro, 18); Borda(_quadro, 5, Ouro);
-            _quadro.style.paddingLeft = 48; _quadro.style.paddingRight = 48; _quadro.style.paddingTop = 30; _quadro.style.paddingBottom = 36;
+            _quadro.style.paddingLeft = 40; _quadro.style.paddingRight = 40; _quadro.style.paddingTop = 30; _quadro.style.paddingBottom = 36;
             _quadroT = Rotulo(_quadro, "", 34, new Color(0.35f, 0.24f, 0.16f), cinzel, true); _quadroT.style.unityTextAlign = TextAnchor.MiddleCenter; _quadroT.style.marginBottom = 14;
             _quadroLinhas = new VisualElement(); _quadro.Add(_quadroLinhas);
             _quadro.style.display = DisplayStyle.None; _raiz.Add(_quadro);
@@ -1284,7 +1284,7 @@ namespace Heroi
             if (d && _seta != null) _seta.style.rotate = new Rotate(new Angle(d.modelo.eulerAngles.y + 180f, AngleUnit.Degree));
             if (d && cameraMapa) cameraMapa.transform.position = new Vector3(d.transform.position.x, 80f, d.transform.position.z);
 
-            float alvoOp = Jogo.EmDialogo || Jogo.Pausado ? 0f : 1f;
+            float alvoOp = Jogo.EmDialogo || Jogo.Pausado || Jogo.EmCena ? 0f : 1f;   // nas cenas a tela fica limpa
             foreach (var e in _itensHud)
             {
                 float o = Mathf.MoveTowards(e.resolvedStyle.opacity, alvoOp, dt * 5f);

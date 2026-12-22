@@ -26,7 +26,7 @@ namespace Heroi
         {
             var d = Dario.Atual;
             if (d == null || tipos == null || tipos.Length == 0) return;
-            if (Progresso.Etapa < etapaMinima) return;
+            if (Progresso.Fase < etapaMinima) return;
             _vivos.RemoveAll(e => e == null || !e.Vivo);
             float dist = Vector3.Distance(d.transform.position, transform.position);
             if (_bandoAtivo && _vivos.Count == 0 && _porNascer == 0) { _bandoAtivo = false; _tVolta = tempoVolta; }
@@ -35,7 +35,7 @@ namespace Heroi
             // bando longe demais do Dario por muito tempo: some (economiza)
             if (_bandoAtivo && dist > distanciaAcordar * 2.2f)
             {
-                foreach (var e in _vivos) if (e) Destroy(e.gameObject);
+                foreach (var e in _vivos) { var some = e; AosPoucos.Fazer(() => { if (some) Destroy(some.gameObject); }); }
                 _vivos.Clear(); _bandoAtivo = false; _porNascer = 0; _leva++;
             }
         }

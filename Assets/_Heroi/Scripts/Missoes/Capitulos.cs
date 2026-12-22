@@ -65,7 +65,7 @@ namespace Heroi
             return null;
         }
 
-        public static bool Feito(int cap) => cap == 1 ? Progresso.Etapa >= 20 : Progresso.Flags.Contains($"cap{cap}_feito");
+        public static bool Feito(int cap) => cap == 1 ? Progresso.Fase >= 20 : Progresso.Flags.Contains($"cap{cap}_feito");
 
         public static bool Liberado(int cap)
         {
@@ -93,13 +93,13 @@ namespace Heroi
                 float dist = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(r.centro.x, r.centro.z));
                 if (dist < 320f) c.GarantirMontado();
                 // começa o capítulo ao entrar no reino
-                if (_rodando == null && !c.Feito && Liberado(c.cap) && dist < r.raio + 60f && !Jogo.EmCena && !Jogo.EmDialogo && Progresso.Etapa >= 20)
+                if (_rodando == null && !c.Feito && Liberado(c.cap) && dist < r.raio + 60f && !Jogo.EmCena && !Jogo.EmDialogo && Progresso.Fase >= 20)
                 {
                     _rodando = c;
                     StartCoroutine(Rodar(c));
                 }
             }
-            if (_rodando == null && Progresso.Etapa >= 20) ObjetivoLivre();
+            if (_rodando == null && Progresso.Fase >= 20) ObjetivoLivre();
         }
 
         IEnumerator Rodar(Capitulo c)

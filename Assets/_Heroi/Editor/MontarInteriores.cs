@@ -91,6 +91,7 @@ namespace Heroi.Editor
         {
             var l = new GameObject("Luz").AddComponent<Light>(); l.transform.SetParent(s.luzes, false); l.transform.localPosition = p;
             l.type = LightType.Point; l.range = alcance; l.intensity = forca; l.color = cor; l.shadows = sombra ? LightShadows.Soft : LightShadows.None;
+            if (sombra) l.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>().additionalLightsShadowResolutionTier = 1;   // média: as 6 faces cabem no atlas
         }
 
         static GameObject Peca2(SalaNova s, string nome, Vector3 p, float yaw) => Kit("Vila", nome, s.fixo, p, yaw);

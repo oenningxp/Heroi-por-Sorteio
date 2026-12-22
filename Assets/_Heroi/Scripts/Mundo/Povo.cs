@@ -43,7 +43,12 @@ namespace Heroi
             float dist = Vector3.Distance(a, c);
             int qtd = Mathf.RoundToInt(quantidade * Mathf.Lerp(0.5f, 1f, Graficos.QualidadeGente));
             if (!_ativo && dist < distanciaAcordar) { _ativo = true; Nascer(qtd); }
-            else if (_ativo && dist > distanciaAcordar + 40f) { _ativo = false; Limpar(); }
+            else if (_ativo && dist > distanciaAcordar + 40f)
+            {
+                _ativo = false; _leva++;
+                foreach (var g in _vivos) { var some = g; AosPoucos.Fazer(() => { if (some) Destroy(some); }); }   // um por vez, sem tranco
+                _vivos.Clear();
+            }
         }
 
         void Limpar()
