@@ -63,6 +63,7 @@ namespace Heroi
             QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
             while (!Aquecer.Pronto && Time.realtimeSinceStartup < 90f) yield return null;
             Linha($"abrir o jogo até poder jogar: {Time.realtimeSinceStartup - abriu:0.0} s | gráficos {Graficos.NOMES[Graficos.Nivel]}");
+            Linha(Memoria());
             yield return new WaitForSecondsRealtime(3f);
 
             Linha("lugar | tela escura (s) | FPS médio | FPS 1% pior | quadros > 33 ms | > 50 ms | > 100 ms | pior quadro (ms)");
@@ -104,6 +105,7 @@ namespace Heroi
             }
             _gravando = false;
             Linha(Resumo("correndo pela estrada do sul", 0f));
+            Linha(Memoria());
             foreach (var l in _lentos) Linha("   lento: " + l);
             Linha("FIM");
             yield return new WaitForSecondsRealtime(0.5f);
@@ -128,6 +130,12 @@ namespace Heroi
             }
             _gravando = false;
             Linha(Resumo(nome, escuro));
+        }
+
+        static string Memoria()
+        {
+            const float MB = 1048576f; var p = System.Diagnostics.Process.GetCurrentProcess();
+            return $"memória: processo {p.PrivateMemorySize64 / MB:0} MB (na RAM {p.WorkingSet64 / MB:0} MB) | Unity {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / MB:0} MB usados, {UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() / MB:0} MB reservados | C# {UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / MB:0} MB";
         }
 
         string Resumo(string nome, float escuro)

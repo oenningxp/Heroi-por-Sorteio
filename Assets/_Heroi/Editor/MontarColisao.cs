@@ -182,7 +182,16 @@ namespace Heroi.Editor
                 string p = AssetDatabase.GUIDToAssetPath(g); var o = AssetDatabase.LoadAssetAtPath<GameObject>(p);
                 if (o) foreach (var r in o.GetComponentsInChildren<Renderer>(true)) Ver(r, p + " > " + r.name);
             }
-            Debug.Log($"[Heroi] Materiais conferidos: {faltam} faltando.");
+            // material sem contorno não precisa desenhar a malha outra vez só para jogar fora
+            int sem = 0;
+            foreach (var g in AssetDatabase.FindAssets("t:Material", new[] { RAIZ }))
+            {
+                var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(g));
+                if (!m || !m.shader || m.shader.name != "Heroi/Toon") continue;
+                bool contorno = m.GetFloat("_OutlineWidth") >= 0.01f; if (!contorno) sem++;
+                if (m.GetShaderPassEnabled("SRPDefaultUnlit") != contorno) { m.SetShaderPassEnabled("SRPDefaultUnlit", contorno); EditorUtility.SetDirty(m); }
+            }
+            Debug.Log($"[Heroi] Materiais conferidos: {faltam} faltando, {sem} sem contorno.");
         }
 
         /// <summary>

@@ -70,7 +70,8 @@ namespace Heroi.Editor
                             }
                         var m = new Mesh { name = $"Chao_{px}_{pz}", indexFormat = IndexFormat.UInt32 };
                         m.vertices = v; m.colors = c; m.uv = uv; m.triangles = t;
-                        m.RecalculateNormals(); m.RecalculateBounds();
+                        m.RecalculateNormals();
+                        m = Enxuta(m, true);
                         AssetDatabase.CreateAsset(m, $"{pasta}/Chao_{(int)px}_{(int)pz}.asset");
                         var go = new GameObject(m.name); go.transform.SetParent(raiz.transform);
                         go.transform.position = new Vector3(px, 0, pz);

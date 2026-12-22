@@ -30,6 +30,8 @@ namespace Heroi.Editor
             // medido na RTX 2050 (22/12): com D3D11 o jogo roda de 5 a 35% mais rápido e bem mais liso que com D3D12
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { UnityEngine.Rendering.GraphicsDeviceType.Direct3D11, UnityEngine.Rendering.GraphicsDeviceType.Direct3D12 });
+            // no Editor, cada Play começa do zero (sem isso o segundo Play herdava o estado do primeiro: sem controles, sem tela inicial...)
+            EditorSettings.enterPlayModeOptionsEnabled = false; EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.None;
             PlayerSettings.SplashScreen.show = false;   // a abertura do jogo faz esse papel
             var icone = Textura(TELAS + "/icone.png", 1024);
             if (icone) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icone }, IconKind.Any);

@@ -15,7 +15,8 @@ namespace Heroi
 
         public static void Garantir()
         {
-            if (_pronto) return;
+            // no Editor, ao apertar Play pela segunda vez a Unity desliga as ações sem recriar a classe: o jogo ficava surdo
+            if (_pronto) { if (!Mover.enabled) Ligar(); return; }
             _pronto = true;
 
             Mover = new InputAction("Mover", InputActionType.Value);
@@ -47,6 +48,11 @@ namespace Heroi
             Pausar = Botao("Pausar", "<Keyboard>/escape", "<Gamepad>/start");
             Mapa = Botao("Mapa", "<Keyboard>/m", "<Gamepad>/select");
 
+            Ligar();
+        }
+
+        static void Ligar()
+        {
             foreach (var a in new[] { Mover, Olhar, OlharControle, Pular, Correr, Atacar, Esquivar, Travar, Interagir, Pausar, Mapa, Trocar, HabilidadeE, Suprema, Pocao, Membro1, Membro2, Membro3, Membro4 })
                 a.Enable();
         }

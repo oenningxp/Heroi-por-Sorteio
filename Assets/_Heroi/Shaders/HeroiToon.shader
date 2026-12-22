@@ -73,10 +73,11 @@ Shader "Heroi/Toon"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
-            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
-            #pragma multi_compile _ _FORWARD_PLUS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -145,6 +146,11 @@ Shader "Heroi/Toon"
                 // sombra tingida + luz ambiente (o gradiente do céu dá o "rebote")
                 half3 amb = SampleSH(n);
                 half3 sombra = albedo * _ShadeColor.rgb;
+                #if defined(_SCREEN_SPACE_OCCLUSION)
+                // cantos e encontros um pouco mais escuros (nível Bonito); pega mais na sombra do que no lado da luz
+                AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.positionCS));
+                sombra *= ao.indirectAmbientOcclusion; amb *= ao.indirectAmbientOcclusion;
+                #endif
                 half3 cor = lerp(sombra, albedo, luzLado) * luz.color * 0.82;
                 cor += albedo * amb * 0.32;
 
@@ -154,7 +160,7 @@ Shader "Heroi/Toon"
                 inputData.positionWS = i.positionWS;
                 inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
                 LIGHT_LOOP_BEGIN(qtd)
-                    Light l = GetAdditionalLight(lightIndex, i.positionWS);
+                    Light l = GetAdditionalLight(lightIndex, i.positionWS, half4(1, 1, 1, 1));   // com a máscara vem a sombra das lâmpadas
                     half k = Faixa(dot(n, l.direction)) * l.distanceAttenuation * l.shadowAttenuation;
                     cor += albedo * l.color * k;
                 LIGHT_LOOP_END
@@ -189,6 +195,7 @@ Shader "Heroi/Toon"
             {
                 UNITY_SETUP_INSTANCE_ID(v);
                 V o;
+                if (_OutlineWidth < 0.01) { o.positionCS = float4(2, 2, 2, 1); o.fog = 0; return o; }   // sem contorno: a malha toda cai fora da tela
                 float4 cs = TransformObjectToHClip(v.positionOS.xyz);
                 float3 nWS = TransformObjectToWorldNormal(v.normalOS);
                 float2 nCS = normalize(mul((float3x3)UNITY_MATRIX_VP, nWS).xy);
@@ -201,7 +208,6 @@ Shader "Heroi/Toon"
             }
             half4 frag(V i) : SV_Target
             {
-                clip(_OutlineWidth - 0.01);
                 return half4(MixFog(_OutlineColor.rgb, i.fog), 1);
             }
             ENDHLSL

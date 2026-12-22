@@ -694,6 +694,58 @@ namespace Heroi.Editor
     public static partial class MontarFatia
     {
         /// <summary>
+        /// Refaz a malha só com os canais que o Toon usa: normal em 8 ou 16 bits, cor em 8 bits, um UV e índice de 16 bits quando cabe.
+        /// As malhas juntadas e o chão somavam 370 MB na RAM e outro tanto na placa de vídeo.
+        /// </summary>
+        static UnityEngine.Mesh Enxuta(UnityEngine.Mesh m, bool normalFina)
+        {
+            int n = m.vertexCount;
+            var pos = m.vertices; var nor = m.normals; var cor = m.colors; var uv = m.uv;
+            if (n == 0 || nor.Length != n) return m;
+            bool temCor = cor.Length == n, temUv = uv.Length == n;
+            var canais = new System.Collections.Generic.List<UnityEngine.Rendering.VertexAttributeDescriptor>
+            {
+                new(UnityEngine.Rendering.VertexAttribute.Position, UnityEngine.Rendering.VertexAttributeFormat.Float32, 3),
+                new(UnityEngine.Rendering.VertexAttribute.Normal, normalFina ? UnityEngine.Rendering.VertexAttributeFormat.SNorm16 : UnityEngine.Rendering.VertexAttributeFormat.SNorm8, 4),
+            };
+            if (temCor) canais.Add(new(UnityEngine.Rendering.VertexAttribute.Color, UnityEngine.Rendering.VertexAttributeFormat.UNorm8, 4));
+            if (temUv) canais.Add(new(UnityEngine.Rendering.VertexAttribute.TexCoord0, UnityEngine.Rendering.VertexAttributeFormat.Float32, 2));
+            int palavras = 3 + (normalFina ? 2 : 1) + (temCor ? 1 : 0) + (temUv ? 2 : 0);
+            static int F(float v) => System.BitConverter.SingleToInt32Bits(v);
+            static int S(float v, float max, int mascara) => UnityEngine.Mathf.RoundToInt(UnityEngine.Mathf.Clamp(v, -1f, 1f) * max) & mascara;
+            var d = new int[n * palavras]; int k = 0;
+            for (int i = 0; i < n; i++)
+            {
+                d[k++] = F(pos[i].x); d[k++] = F(pos[i].y); d[k++] = F(pos[i].z);
+                var v = nor[i];
+                if (normalFina) { d[k++] = S(v.x, 32767f, 0xFFFF) | S(v.y, 32767f, 0xFFFF) << 16; d[k++] = S(v.z, 32767f, 0xFFFF); }
+                else d[k++] = S(v.x, 127f, 0xFF) | S(v.y, 127f, 0xFF) << 8 | S(v.z, 127f, 0xFF) << 16;
+                if (temCor) { UnityEngine.Color32 c = cor[i]; d[k++] = c.r | c.g << 8 | c.b << 16 | c.a << 24; }
+                if (temUv) { d[k++] = F(uv[i].x); d[k++] = F(uv[i].y); }
+            }
+            var r = new UnityEngine.Mesh { name = m.name, indexFormat = n <= 65535 ? UnityEngine.Rendering.IndexFormat.UInt16 : UnityEngine.Rendering.IndexFormat.UInt32 };
+            r.SetVertexBufferParams(n, canais.ToArray());
+            r.SetVertexBufferData(d, 0, 0, d.Length);
+            r.subMeshCount = m.subMeshCount;
+            for (int s = 0; s < m.subMeshCount; s++) r.SetIndices(m.GetIndices(s), m.GetTopology(s), s, false);
+            r.RecalculateBounds();
+            UnityEngine.Object.DestroyImmediate(m);
+            return r;
+        }
+
+        /// <summary>No jogo só a placa de vídeo precisa das malhas geradas: sem a cópia na RAM. (Fica para o fim: a NavMesh ainda lê o chão.)</summary>
+        static void SemCopiaNaRam()
+        {
+            foreach (var g in UnityEditor.AssetDatabase.FindAssets("t:Mesh", new[] { GERADO }))
+            {
+                var m = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.Mesh>(UnityEditor.AssetDatabase.GUIDToAssetPath(g));
+                if (!m || !m.isReadable) continue;
+                var so = new UnityEditor.SerializedObject(m); so.FindProperty("m_IsReadable").boolValue = false; so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            UnityEditor.AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
         /// Junta as malhas estáticas por material em blocos de "celula" metros (uma casa do kit tem ~80 peças; cada árvore é um objeto).
         /// Mantém colisores, luzes e scripts; só os MeshRenderer/MeshFilter viram malhas combinadas.
         /// </summary>
@@ -744,8 +796,7 @@ namespace Heroi.Editor
             {
                 var m = new UnityEngine.Mesh { name = "Comb_" + raiz.name + "_" + n, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
                 m.CombineMeshes(kv.Value.ToArray(), true, true);
-                m.RecalculateBounds();
-                m.tangents = new UnityEngine.Vector4[0];   // o toon não usa tangente: malha menor
+                m = Enxuta(m, false);
                 UnityEditor.AssetDatabase.CreateAsset(m, $"{pasta}/{Limpo(raiz.name)}_{n}.asset");
                 var go = new UnityEngine.GameObject(m.name); go.transform.SetParent(destino, false);
                 go.layer = kv.Key.Item2;

@@ -98,7 +98,7 @@ namespace Heroi.Editor
             var lista = EditorBuildSettings.scenes.Where(s => s.path != CENA).ToList();
             lista.Add(new EditorBuildSettingsScene(CENA, true));   // depois da cena de abertura
             EditorBuildSettings.scenes = lista.ToArray();
-            AssetDatabase.SaveAssets();
+            SemCopiaNaRam();
             Debug.Log("[Heroi] Fatia vertical montada em " + CENA);
         }
 
@@ -132,6 +132,7 @@ namespace Heroi.Editor
             urp.msaaSampleCount = 1;            // SMAA na câmera
             urp.renderScale = 1f;
             urp.supportsCameraDepthTexture = true;    // água (espuma na borda) e partículas suaves
+            urp.supportsCameraOpaqueTexture = false;  // nenhum shader do jogo usa: era uma cópia da tela inteira por quadro à toa
             var so = new SerializedObject(urp);
             var soft = so.FindProperty("m_SoftShadowsSupported"); if (soft != null) soft.boolValue = true;
             var sres = so.FindProperty("m_MainLightShadowmapResolution"); if (sres != null) sres.intValue = 2048;
@@ -783,7 +784,7 @@ namespace Heroi.Editor
             {
                 float x = c.x + (float)(_rng.NextDouble() * 24 - 12), z = c.z + (float)(_rng.NextDouble() * 26 - 13);
                 var w = Kit("Natureza", "Grass_Wheat", campo, new Vector3(x, Altura(x, z) - 0.05f, z), (float)_rng.NextDouble() * 360f, 1.1f + (float)_rng.NextDouble() * 0.5f, "trigo");
-                if (w) Estatico(w);
+                if (w) { Estatico(w); foreach (var r in w.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off; }   // meio milhão de vértices: sem redesenhar para a sombra
             }
             for (float z = c.z - 14f; z <= c.z + 14f; z += 2f)
                 foreach (float x in new[] { c.x - 13.5f, c.x + 13.5f })

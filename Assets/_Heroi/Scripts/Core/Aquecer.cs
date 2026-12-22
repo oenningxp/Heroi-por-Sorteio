@@ -32,7 +32,7 @@ namespace Heroi
             var rt = new RenderTexture(256, 256, 24); cam.targetTexture = rt;
             // segunda luz: dentro das casas há uma lâmpada com sombra, que é outra versão de cada shader
             var luz = new GameObject("LuzAquecer").AddComponent<Light>(); luz.transform.SetParent(raiz.transform, false); luz.transform.localPosition = new Vector3(0, 0, 2f);
-            luz.type = LightType.Point; luz.range = 14f; luz.intensity = 1f; luz.shadows = LightShadows.Soft; luz.enabled = false;
+            luz.type = LightType.Spot; luz.spotAngle = 120f; luz.range = 14f; luz.intensity = 1f; luz.shadows = LightShadows.Soft; luz.enabled = false;   // foco: um mapa de sombra em vez de seis
             const int POR_VEZ = 48;
             var quads = new List<MeshRenderer>();
             for (int i = 0; i < POR_VEZ; i++)
