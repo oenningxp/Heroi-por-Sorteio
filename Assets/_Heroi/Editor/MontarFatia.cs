@@ -305,11 +305,13 @@ namespace Heroi.Editor
             Texture tex = src.HasProperty("baseColorTexture") ? src.GetTexture("baseColorTexture") : src.HasProperty("_BaseMap") ? src.GetTexture("_BaseMap") : src.mainTexture;
             Color cor = src.HasProperty("baseColorFactor") ? src.GetColor("baseColorFactor") : src.HasProperty("_BaseColor") ? src.GetColor("_BaseColor") : Color.white;
             string n = src.name.ToLowerInvariant();
+            if (n.Contains("windowglass")) cor = new Color(0.68f, 0.84f, 0.94f);
             bool vertice = n.Contains("vertex");
             string chave = $"{(tex ? AssetDatabase.GetAssetPath(tex) + "#" + tex.name : "-")}_{ColorUtility.ToHtmlStringRGBA(cor)}_{categoria}_{n.Contains("leaf") || n.Contains("leaves")}_{vertice}";
             if (_toonChave.TryGetValue(chave, out var igual)) { _toon[src] = igual; return igual; }
             bool folha = categoria == "folha" || categoria == "trigo" || n.Contains("leaf") || n.Contains("leaves") || n.Contains("foliage") || n.Contains("grass") || n.Contains("flower") || n.Contains("petal") || n.Contains("vine");
             m = NovoToon(src.name + "_" + categoria, cor, tex);
+            if (n.Contains("windowglass")) m.SetColor("_NoiteCor", LUZ_JANELA);
             if (vertice) m.SetFloat("_UsarVertCor", 1f);   // frutas, livros, poções e moedas: a cor vem pintada na malha
             if (folha)
             {
@@ -450,19 +452,16 @@ namespace Heroi.Editor
                 agua.SetFloat("_Emissao", 1f); agua.SetColor("_EmissaoCor", new Color(0.08f, 0.16f, 0.22f)); agua.SetFloat("_OutlineWidth", 0f); agua.SetFloat("_RimForca", 0.5f);
             }
             agua = Salvar(agua, MATS + "/Fonte_Agua.mat");
-            // bacia: fundo baixo + borda de blocos em anel + água entre eles
-            Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 0.12f, 0), new Vector3(5f, 0.12f, 5f), pedra);
-            for (int i = 0; i < 32; i++)
+            // pedra esculpida (Blender) e a água nas duas bacias
+            var esculpida = Cenario("FontePraca", fonte.transform, Vector3.zero, 0f);
+            if (!esculpida)
             {
-                float ang = i * 360f / 32f;
-                var bloco = Primitiva(PrimitiveType.Cube, fonte.transform, Quaternion.Euler(0, ang, 0) * new Vector3(0, 0.4f, 2.32f), new Vector3(0.5f, 0.8f, 0.36f), pedra);
-                bloco.transform.localRotation = Quaternion.Euler(0, ang, 0);
+                Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 0.12f, 0), new Vector3(5f, 0.12f, 5f), pedra);
+                Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 1.3f, 0), new Vector3(0.7f, 1f, 0.7f), pedra);
+                Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 2.25f, 0), new Vector3(2.2f, 0.12f, 2.2f), pedra);
             }
-            Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 0.56f, 0), new Vector3(4.5f, 0.02f, 4.5f), agua);
-            Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 1.3f, 0), new Vector3(0.7f, 1f, 0.7f), pedra);
-            Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 2.25f, 0), new Vector3(2.2f, 0.12f, 2.2f), pedra);
-            Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 2.36f, 0), new Vector3(1.9f, 0.03f, 1.9f), agua);
-            Primitiva(PrimitiveType.Sphere, fonte.transform, new Vector3(0, 2.75f, 0), new Vector3(0.55f, 0.55f, 0.55f), pedra);
+            Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 0.56f, 0), new Vector3(4.42f, 0.02f, 4.42f), agua);
+            Primitiva(PrimitiveType.Cylinder, fonte.transform, new Vector3(0, 2.33f, 0), new Vector3(1.94f, 0.03f, 1.94f), agua);
             // água que se mexe: jato, guarda-chuva, cortina e respingos (FonteAgua monta em tempo de jogo)
             var fa = fonte.AddComponent<FonteAgua>();
             var shQueda = Shader.Find("Heroi/AguaCaindo");
@@ -477,11 +476,11 @@ namespace Heroi.Editor
                 rp.SetInt("_ZWrite", 0); rp.renderQueue = 3100; rp.SetColor("_BaseColor", Color.white);
                 rp = Salvar(rp, MATS + "/Fonte_Respingo.mat"); fa.respingo = rp;
             }
-            var col = fonte.AddComponent<CapsuleCollider>(); col.radius = 2.55f; col.height = 6f; col.center = new Vector3(0, 1f, 0);
+            var col = fonte.AddComponent<CapsuleCollider>(); col.radius = 2.66f; col.height = 6f; col.center = new Vector3(0, 1f, 0);
             Estatico(fonte);
 
             // bancos, barracas da feira e barris (mesmas posições do pedraluz.gd)
-            foreach (var b in new[] { new Vector3(9.5f, 0, 0.5f), new Vector3(-6.5f, 0, 7.5f), new Vector3(-6.8f, 0, -7f), new Vector3(3.4f, 0, -9.6f) })
+            foreach (var b in new[] { new Vector3(9.5f, 0, 0.5f), new Vector3(-6.5f, 0, 7.5f), new Vector3(-3.9f, 0, -9.4f), new Vector3(3.4f, 0, -9.6f) })
             {
                 var u = G(b); float yaw = Mathf.Atan2(-u.x, -u.z) * Mathf.Rad2Deg;
                 var bench = Kit("Props", "Bench", praca, u, yaw, 1f, "prop");
@@ -515,8 +514,7 @@ namespace Heroi.Editor
                 var t = Kit("Props", "Torch_Metal", praca, p, a, 1.4f, "prop");
                 if (t) { Estatico(t); var l = new GameObject("Luz").AddComponent<Light>(); l.transform.SetParent(t.transform, false); l.transform.localPosition = new Vector3(0, 1.6f, 0); l.type = LightType.Point; l.range = 7f; l.intensity = 1.2f; l.color = new Color(1f, 0.75f, 0.45f); l.shadows = LightShadows.None; }
             }
-            Kit("Props", "Banner_1", praca, G(new Vector3(-4.2f, 0, -16f)), 180f, 1.2f, "prop");
-            Kit("Props", "Banner_2", praca, G(new Vector3(4.2f, 0, -16f)), 180f, 1.2f, "prop");
+            foreach (float x in new[] { -4.8f, 4.8f }) { var ms = Cenario("MastroEstandarte", praca, new Vector3(x, 0, -16.4f), 0f); if (ms) Caixa(ms, new Vector3(0.9f, 4f, 0.9f), new Vector3(0, 2f, 0)); }
         }
 
         static void Calcamento(Transform pai)
@@ -629,7 +627,7 @@ namespace Heroi.Editor
 
         static void CasaVila(Transform pai, Vector3 centroG, float rotG, int larg, int prof, int andares, int semente, bool grande, bool torre = false, bool porta = true)
         {
-            var rng = new System.Random(semente);
+            var rng = new System.Random(semente); var rngFlor = new System.Random(semente ^ 977);
             var corpo = new GameObject(torre ? "Torre" : grande ? "Cartorio" : "Casa");
             corpo.transform.SetParent(pai);
             var u = G(centroG);
@@ -666,7 +664,13 @@ namespace Heroi.Editor
                         var posG = l.origem + l.dir * (1f + 2f * i) + new Vector3(0, y, 0);
                         var peca = Kit("Vila", nome, casa, G(posG), GY(l.yaw)) ?? Kit("Vila", "Wall_Plaster_Straight", casa, G(posG), GY(l.yaw));
                         if (nome.Contains("Window_Thin")) { Kit("Vila", "Window_Thin_Round1", casa, G(posG), GY(l.yaw)); Kit("Vila", "WindowShutters_Thin_Round_Open", casa, G(posG), GY(l.yaw)); }
-                        else if (nome.Contains("Window_Wide")) Kit("Vila", rng.NextDouble() < 0.7 ? "WindowShutters_Wide_Round_Open" : "WindowShutters_Wide_Round_Closed", casa, G(posG), GY(l.yaw));
+                        else if (nome.Contains("Window_Wide"))
+                        {
+                            Kit("Vila", rng.NextDouble() < 0.7 ? "WindowShutters_Wide_Round_Open" : "WindowShutters_Wide_Round_Closed", casa, G(posG), GY(l.yaw));
+                            // vidraça com cortina no vão (acende à noite) e, de vez em quando, uma floreira
+                            JanelaDeVidro("JanelaLarga", casa, G(posG), GY(l.yaw));
+                            if (andar > 0 && rngFlor.NextDouble() < 0.4) JanelaDeVidro("Floreira", casa, G(posG), GY(l.yaw));
+                        }
                         if (ehPorta)
                         {
                             var b = Quaternion.Euler(0, GY(l.yaw), 0);
@@ -695,6 +699,13 @@ namespace Heroi.Editor
             float altCol = topo + (torre ? 6f : 3f);
             Caixa(corpo, new Vector3(larg + 0.2f, altCol, prof + 0.2f), new Vector3(0, altCol / 2f, 0));
             Estatico(corpo);
+        }
+
+        static void JanelaDeVidro(string nome, Transform casa, Vector3 local, float yaw)
+        {
+            var pf = AssetDatabase.LoadAssetAtPath<GameObject>($"{CENARIOS}/{nome}.prefab"); if (!pf) return;
+            var g = (GameObject)PrefabUtility.InstantiatePrefab(pf, casa);
+            g.transform.localPosition = local; g.transform.localRotation = Quaternion.Euler(0, yaw, 0);
         }
 
         static Material _miolo;
@@ -1289,8 +1300,30 @@ namespace Heroi.Editor
 
         // ================================================================== fase 2: grupo, navmesh, espelho, aparência
 
+        /// <summary>
+        /// Móvel, banco, barril, caixote e baú são obstáculo, não chão: sem isto o grupo subia na cama e na mesa
+        /// (o passo do NavMesh é alto). Ponte, píer, palanque, escada e degraus continuam caminho.
+        /// </summary>
+        static int MarcarObstaculos(Transform mundo)
+        {
+            string[] caminho = { "Ponte", "Pier", "Palanque", "Stair", "Degrau", "Chao", "Colisao", "Arena", "Casa_Base", "Colina", "Limite", "Cube" };
+            int n = 0;
+            foreach (var c in mundo.GetComponentsInChildren<Collider>())
+            {
+                if (c.isTrigger || c.gameObject.layer == _camadaArvore || c.GetComponentInParent<Unity.AI.Navigation.NavMeshModifier>()) continue;
+                if (c.bounds.size.y > 3.2f || Mathf.Max(c.bounds.size.x, c.bounds.size.z) > 5.5f) continue;
+                bool pisa = false;
+                for (var t = c.transform; t && t != mundo && !pisa; t = t.parent) foreach (var k in caminho) if (t.name.StartsWith(k)) { pisa = true; break; }
+                if (pisa) continue;
+                var m = c.gameObject.AddComponent<Unity.AI.Navigation.NavMeshModifier>(); m.overrideArea = true; m.area = 1;   // 1 = não anda
+                n++;
+            }
+            return n;
+        }
+
         static void CriarNavMesh(GameObject mundo, MeshCollider chao)
         {
+            Debug.Log($"[Heroi] {MarcarObstaculos(mundo.transform)} móveis e objetos marcados como obstáculo.");
             var go = new GameObject("NavMesh");
             var nav = go.AddComponent<NavMeshSurface>();
             nav.collectObjects = CollectObjects.All;
@@ -1389,9 +1422,11 @@ namespace Heroi.Editor
             var vidro = NovoToon("Espelho_Vidro", new Color(0.75f, 0.88f, 0.98f), null);
             vidro.SetFloat("_Emissao", 1f); vidro.SetColor("_EmissaoCor", new Color(0.25f, 0.32f, 0.4f)); vidro.SetFloat("_RimForca", 0.8f); vidro.SetFloat("_OutlineWidth", 0f);
             vidro = Salvar(vidro, MATS + "/Espelho_Vidro.mat");
-            Primitiva(PrimitiveType.Cube, go.transform, new Vector3(0, 1.25f, 0), new Vector3(1.3f, 2.3f, 0.12f), madeira);
-            Primitiva(PrimitiveType.Cube, go.transform, new Vector3(0, 1.25f, 0.07f), new Vector3(1.05f, 2.0f, 0.02f), vidro);
-            Primitiva(PrimitiveType.Cube, go.transform, new Vector3(0, 0.05f, -0.25f), new Vector3(1.0f, 0.1f, 0.6f), madeira);
+            if (!Cenario("EspelhoMagico", go.transform, go.transform.position, go.transform.eulerAngles.y))
+            {
+                Primitiva(PrimitiveType.Cube, go.transform, new Vector3(0, 1.25f, 0), new Vector3(1.3f, 2.3f, 0.12f), madeira);
+                Primitiva(PrimitiveType.Cube, go.transform, new Vector3(0, 1.25f, 0.07f), new Vector3(1.05f, 2.0f, 0.02f), vidro);
+            }
             Caixa(go, new Vector3(1.3f, 2.5f, 0.5f), new Vector3(0, 1.25f, 0));
             go.AddComponent<Espelho>();
             Estatico(go);

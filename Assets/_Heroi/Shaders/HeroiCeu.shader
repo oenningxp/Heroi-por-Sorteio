@@ -8,7 +8,7 @@ Shader "Heroi/Ceu"
         _CorHorizonte ("Horizonte", Color) = (0.88,0.91,0.92,1)
         _CorChao ("Abaixo do horizonte", Color) = (0.55,0.66,0.72,1)
         _CorSol ("Sol", Color) = (1,0.95,0.82,1)
-        _TamSol ("Tamanho do sol", Range(0.001,0.1)) = 0.025
+        _TamSol ("Tamanho do sol", Range(0.0001,0.1)) = 0.0007
         _Halo ("Halo do sol", Range(0,2)) = 0.6
         _Nuvens ("Quantidade de nuvens", Range(0,1)) = 0.45
         _VelNuvens ("Velocidade das nuvens", Float) = 0.004
@@ -50,7 +50,7 @@ Shader "Heroi/Ceu"
                 }
                 Light sol = GetMainLight();
                 float ds = dot(d, sol.direction);
-                c += _CorSol.rgb * pow(saturate(ds), 64) * _Halo;
+                c += _CorSol.rgb * (pow(saturate(ds), 64) * 0.7 + pow(saturate(ds), 900) * 0.8) * _Halo;
                 c = lerp(c, _CorSol.rgb * 1.6, smoothstep(1 - _TamSol, 1 - _TamSol * 0.6, ds));
                 if (y > 0.02) {
                     float2 uv = d.xz / (y + 0.25) * 1.6 + _Time.y * _VelNuvens * float2(1, 0.4);

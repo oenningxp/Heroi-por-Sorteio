@@ -390,10 +390,225 @@ def fogueira():
     return entregar(obs, "FogueiraBase", res=512)
 
 
+def fonte_praca():
+    """Fonte da praça: bacia de pedra com pilastras, pé torneado, bacia de cima e o porco da sorte no topo.
+    Medidas que a água da Unity usa: água de baixo em z = 0,56 (raio 2,25), de cima em z = 2,36 (raio 0,95), jato em z = 3,0."""
+    H.limpar(); obs = []
+    pedra = C.tijolo("FP_Pedra", "#d8d2c8", "#968e86", "#6a635c", 1.35); lisa = H.material("FP_Lisa", [(0, "#a39b92"), (0.6, "#cfc8be"), (1, "#f2ede4")], 0.16, escala=5)
+    ouro = H.material("FP_Ouro", OURO, 0.1); musgo = H.material("FP_Musgo", [(0, "#4e6a38"), (1, "#8aa85a")], 0.2); fundo = H.material("FP_Fundo", [(0, "#4a7f9a"), (1, "#7fb6cc")], 0.1)
+    tn(obs, [(0, 0), (2.78, 0), (2.78, 0.1), (2.7, 0.14), (0, 0.14)], lisa, lados=40)
+    tn(obs, [(2.6, 0.12), (2.6, 0.22), (2.44, 0.3), (2.42, 0.62), (2.5, 0.68)], pedra, lados=40)
+    tn(obs, [(2.44, 0.66), (2.62, 0.7), (2.66, 0.79), (2.6, 0.87), (2.3, 0.88), (2.18, 0.84), (2.16, 0.7), (2.16, 0.22)], lisa, lados=40)
+    tn(obs, [(2.17, 0.24), (0.0, 0.25)], fundo, lados=40)
+    for k in range(8):
+        a = k * math.pi / 4 + math.pi / 8; g = math.degrees(a) + 90
+        for tam, r, z, m in (((0.42, 0.2, 0.62), 2.46, 0.4, lisa), ((0.5, 0.3, 0.12), 2.46, 0.8, lisa)):
+            o = cx(obs, tam, m, (0, 0, 0), chanfro=0.03); H.por(o, rot=(0, 0, g)); H.por(o, loc=(math.cos(a) * r, math.sin(a) * r, z))
+        tn(obs, [(0, 0), (0.1, 0), (0.11, 0.02), (0.07, 0.05), (0, 0.06)], ouro, lados=14); H.por(obs[-1], rot=(90, 0, g)); H.por(obs[-1], loc=(math.cos(a) * 2.565, math.sin(a) * 2.565, 0.45))
+    tn(obs, [(0.0, 0.24), (0.66, 0.24), (0.66, 0.42), (0.56, 0.5), (0.36, 0.62), (0.25, 0.95), (0.29, 1.35), (0.42, 1.66), (0.34, 1.78), (0.3, 1.86), (0.44, 1.98), (0.86, 2.1), (1.1, 2.2), (1.18, 2.31), (1.15, 2.41), (1.06, 2.42), (0.99, 2.36), (0.96, 2.28), (0.0, 2.26)], lisa, lados=32)
+    tn(obs, [(0.31, 1.76), (0.37, 1.8), (0.31, 1.85)], ouro, lados=24); tn(obs, [(0.27, 0.9), (0.31, 0.95), (0.27, 1.0)], ouro, lados=24)
+    for k in range(16):
+        a = k * math.pi / 8; bl(obs, 0.085, lisa, (math.cos(a) * 1.13, math.sin(a) * 1.13, 2.3), esc=(1, 1, 0.8), sub=2)
+    # porco da sorte sentado
+    tn(obs, [(0, 2.24), (0.3, 2.24), (0.32, 2.42), (0.26, 2.5), (0, 2.5)], lisa, lados=20)
+    bl(obs, 0.23, lisa, (0, 0.03, 2.68), esc=(1, 0.95, 1.05), sub=3); bl(obs, 0.17, lisa, (0, -0.07, 2.9), sub=3); tn(obs, [(0, 0), (0.075, 0), (0.08, 0.06), (0, 0.065)], lisa, lados=14); H.por(obs[-1], rot=(90, 0, 0)); H.por(obs[-1], loc=(0, -0.2, 2.88))
+    esc = H.material("FP_Escuro", [(0, "#4a443e"), (1, "#5a534c")], 0.0)
+    for s in (-1, 1):
+        bl(obs, 0.016, esc, (s * 0.027, -0.265, 2.88)); bl(obs, 0.02, esc, (s * 0.075, -0.21, 2.95)); tb(obs, [(s * 0.09, -0.04, 3.02), (s * 0.13, -0.08, 3.1), (s * 0.12, -0.13, 3.06)], [0.05, 0.035, 0.01], lisa, lados=7)
+        bl(obs, 0.085, lisa, (s * 0.15, -0.14, 2.52), esc=(0.8, 1.3, 0.6)); tb(obs, [(s * 0.14, -0.1, 2.76), (s * 0.13, -0.19, 2.6)], [0.055, 0.045], lisa, lados=8)
+    disco(obs, 0.085, 0.025, ouro, (0, -0.2, 2.68), lados=16)
+    rnd = random.Random(5)
+    for k in range(14):
+        a = rnd.uniform(0, 6.28); bl(obs, rnd.uniform(0.07, 0.16), musgo, (math.cos(a) * 2.68, math.sin(a) * 2.68, 0.12), esc=(1, 1, 0.35), sub=2)
+    return entregar(obs, "FontePraca", res=2048)
+
+
+def espelho():
+    """Espelho mágico de corpo inteiro: moldura dourada oval, pés em garra e gema no alto (2,75 m)."""
+    H.limpar(); obs = []
+    ouro = H.material("ES_Ouro", OURO, 0.1); mad = H.material("ES_Madeira", [(0, "#3a2030"), (1, "#7a4a5e")], 0.18, escala=9); gema = H.material("ES_Gema", [(0, "#3a5ad0"), (1, "#bfe4ff")], 0.03)
+    vidro = H.material("ES_Vidro", [(0, "#7fb4dc"), (0.55, "#b9def5"), (1, "#eef9ff")], 0.0); luz = H.material("ES_Luz", [(0, "#ffffff"), (1, "#ffffff")], 0.0)
+    RX, RZ, CZ = 0.62, 1.05, 1.42; n = 40; oval = lambda k, e=1.0: (RX * e * math.cos(2 * math.pi * k / n), RZ * e * math.sin(2 * math.pi * k / n))
+    plano(obs, [oval(k) for k in range(n)], vidro, y=0, esp=0.05); H.por(obs[-1], loc=(0, 0, CZ))
+    plano(obs, [oval(k, 1.09) for k in range(n)], mad, y=0, esp=0.05); H.por(obs[-1], loc=(0, 0.05, CZ))
+    for e, r, y in ((1.03, 0.07, -0.01), (0.985, 0.028, -0.05)): tb(obs, [(oval(k, e)[0], y, CZ + oval(k, e)[1]) for k in range(n + 1)], r, ouro, lados=10)
+    for x0, w in ((-0.22, 0.12), (0.02, 0.05)):
+        plano(obs, [(x0 - 0.22, -0.5), (x0 - 0.22 + w, -0.5), (x0 + 0.28 + w, 0.55), (x0 + 0.28, 0.55)], luz, y=0, esp=0.012, t=0.5); H.por(obs[-1], loc=(0, -0.03, CZ))
+    for k in range(12):
+        x, z = oval(k * n / 12 + 1.6, 1.1); bl(obs, 0.05, ouro, (x, -0.02, CZ + z), sub=2)
+    # alto: gema com volutas
+    tn(obs, [(0, 0), (0.1, 0.1), (0.075, 0.24), (0, 0.32)], gema, loc=(0, -0.04, CZ + RZ * 1.06), lados=8)
+    for s in (-1, 1):
+        tb(obs, [(s * 0.08, 0, CZ + RZ * 1.08), (s * 0.26, 0, CZ + RZ * 1.12), (s * 0.36, 0, CZ + RZ * 1.02), (s * 0.3, 0, CZ + RZ * 0.98)], [0.045, 0.05, 0.035, 0.02], ouro, lados=8)
+        tb(obs, [(s * 0.72, 0.03, 0.1), (s * 0.76, 0.03, 0.9), (s * 0.74, 0.03, 1.75)], [0.06, 0.05, 0.045], mad, lados=9); bl(obs, 0.08, ouro, (s * 0.74, 0.03, 1.8)); bl(obs, 0.055, ouro, (s * 0.68, 0.0, CZ))
+        for y in (-0.36, 0.36): tb(obs, [(s * 0.72, 0.03, 0.2), (s * 0.73, y * 0.6, 0.18), (s * 0.74, y, 0.05)], [0.055, 0.05, 0.06], mad, lados=8); bl(obs, 0.065, ouro, (s * 0.74, y, 0.055))
+    tb(obs, [(-0.72, 0.03, 0.22), (0.72, 0.03, 0.22)], 0.04, mad, lados=8)
+    return entregar(obs, "EspelhoMagico", res=1024)
+
+
+def cristais():
+    """Moita de cristais grandes (o maior com 6 m), cor neutra: o reino tinge."""
+    H.limpar(); obs = []; rnd = random.Random(14)
+    m = H.material("CR_Cristal", [(0, "#8f94a8"), (0.45, "#c9d0e2"), (1, "#ffffff")], 0.1, escala=1.6); base = H.material("CR_Base", [(0, "#8a8a92"), (1, "#c8c8d0")], 0.25)
+    for (x, y, h, r, ax, ay) in ((0, 0, 6.0, 0.82, 4, -3), (1.05, -0.35, 4.1, 0.6, 9, 16), (-1.0, -0.2, 3.5, 0.55, 5, -19), (0.3, 1.0, 3.0, 0.5, -20, 6), (-0.35, -1.1, 2.3, 0.42, 24, -5), (1.6, 0.7, 1.8, 0.34, -14, 27), (-1.6, 0.8, 1.5, 0.3, -16, -28)):
+        o = tn(obs, [(r * 0.7, -0.6), (r, h * 0.12), (r * 0.94, h * 0.72), (0.0, h)], m, lados=6); reto(o)
+        H.por(o, rot=(0, 0, rnd.uniform(0, 60))); H.por(o, rot=(ax, ay, 0)); H.por(o, loc=(x, y, 0))
+    for k in range(9):
+        a = k * 0.7 + rnd.uniform(-0.2, 0.2); o = C.rocha_facetada("b", rnd.uniform(0.35, 0.6), base, semente=k + 90, achatar=0.6); H.por(o, loc=(math.cos(a) * 1.75, math.sin(a) * 1.6, 0.05)); obs.append(o)
+    return entregar(obs, "CristalGrande", res=1024)
+
+
+def janela_larga():
+    """Janela de vidro com arco, caixilho e cortininhas, na medida do vão da parede larga do kit (1,2 x 1,7 m, peitoril em z = 1,0)."""
+    H.limpar(); obs = []
+    mad = H.material("JL_Madeira", [(0, "#4a2f1d"), (1, "#7a5434")], 0.18, escala=12); vid = H.material("JL_Vidro", [(0, "#5d87a8"), (0.55, "#8fb8d2"), (1, "#c4e0ee")], 0.05, escala=2)
+    cort = H.material("JL_Cortina", [(0, "#e8d6ae"), (1, "#fff4d8")], 0.1, escala=9); luz = H.material("JL_Luz", [(0, "#eaf6fc"), (1, "#eaf6fc")], 0.0)
+    R, CZ, Y = 0.63, 2.09, 0.07
+    arco = [(R * math.cos(math.pi * k / 18), CZ + R * math.sin(math.pi * k / 18)) for k in range(19)]
+    plano(obs, [(R, 0.96)] + arco + [(-R, 0.96)], vid, y=0, esp=0.03); H.por(obs[-1], loc=(0, Y + 0.03, 0))
+    for s in (-1, 1):   # cortina presa de lado (duas peças convexas)
+        for pts in ([(0.6, 1.6), (0.6, 2.2), (0.5, 2.44), (0.3, 2.6), (0.05, 2.66), (0.12, 2.2), (0.3, 1.85), (0.46, 1.6)], [(0.6, 1.6), (0.46, 1.6), (0.36, 1.3), (0.3, 1.02), (0.6, 1.02)]):
+            o = plano(obs, [(s * x, z) for x, z in pts][::s], cort, y=0, esp=0.01); H.por(o, loc=(0, Y + 0.008, 0))
+    for x0, w in ((-0.02, 0.05), (0.1, 0.025)):
+        o = plano(obs, [(x0 - 0.16, 1.12), (x0 - 0.16 + w, 1.12), (x0 + 0.2 + w, 1.98), (x0 + 0.2, 1.98)], luz, y=0, esp=0.006, t=0.5); H.por(o, loc=(0, Y, 0))
+    pts = [(-0.6, Y, 1.0)] + [(-x * 0.955, Y, z if z <= CZ else CZ + (z - CZ) * 0.955) for x, z in arco] + [(0.6, Y, 1.0)]
+    tb(obs, pts, 0.05, mad, lados=6)
+    cx(obs, (1.36, 0.24, 0.09), mad, (0, Y - 0.1, 0.985), chanfro=0.02); cx(obs, (0.05, 0.05, 1.68), mad, (0, Y - 0.015, 1.84), chanfro=0.01)
+    for z in (1.42, 1.86): cx(obs, (1.16, 0.045, 0.045), mad, (0, Y - 0.012, z), chanfro=0.01)
+    for a in (45, 135): tb(obs, [(0, Y - 0.012, 1.9), (0.55 * math.cos(math.radians(a)), Y - 0.012, 2.09 + 0.55 * math.sin(math.radians(a)))], 0.02, mad, lados=6)
+    return entregar(obs, "JanelaLarga", res=512)
+
+
+def floreira():
+    """Floreira de janela (encaixa embaixo da janela larga)."""
+    H.limpar(); obs = []; rnd = random.Random(31)
+    mad = C.tabuas("FL_Madeira", "#9a6a42", "#5e3e26", 5.0); folha = H.material("FL_Folha", [(0, "#3f6a34"), (1, "#86b45a")], 0.2, escala=9); terra = H.material("FL_Terra", [(0, "#3a281c"), (1, "#5a4030")], 0.2)
+    cores = [H.material("FL_%d" % i, c, 0.04) for i, c in enumerate(([(0, "#c0283a"), (1, "#ff7a72")], [(0, "#e0a020"), (1, "#fff09a")], [(0, "#c04a92"), (1, "#ffb4dc")], [(0, "#dfe2f2"), (1, "#ffffff")]))]
+    cx(obs, (1.2, 0.26, 0.22), mad, (0, -0.2, 0.83), chanfro=0.02); cx(obs, (1.1, 0.18, 0.03), terra, (0, -0.2, 0.94), chanfro=0)
+    for x in (-0.42, 0.42): tb(obs, [(x, -0.05, 0.55), (x, -0.12, 0.66), (x, -0.26, 0.72)], 0.022, mad, lados=6)
+    for k in range(13): bl(obs, rnd.uniform(0.07, 0.11), folha, (-0.52 + k * 0.087, -0.2 + rnd.uniform(-0.09, 0.07), 0.98 + rnd.uniform(-0.02, 0.05)), esc=(1, 1, 0.8), sub=1)
+    for k in range(15):
+        x, y, z, m = -0.53 + k * 0.076, -0.22 + rnd.uniform(-0.11, 0.06), 1.06 + rnd.uniform(-0.03, 0.08), cores[rnd.randint(0, 3)]
+        for q in range(5):
+            a = q * 1.257 + k; bl(obs, 0.026, m, (x + math.cos(a) * 0.03, y - 0.012, z + math.sin(a) * 0.03), esc=(1, 0.6, 1), sub=1)
+        bl(obs, 0.018, cores[1], (x, y - 0.03, z), sub=1)
+    return entregar(obs, "Floreira", res=512)
+
+
+def mastro():
+    """Mastro com estandarte da coroa (4,9 m)."""
+    H.limpar(); obs = []
+    pedra = H.material("MA_Pedra", [(0, "#8a837b"), (1, "#c8c0b6")], 0.2); mad = H.material("MA_Madeira", MADEIRA, 0.2, escala=10); ouro = H.material("MA_Ouro", OURO, 0.08); pano = H.material("MA_Pano", [(0, "#7a1628"), (0.6, "#b52a3e"), (1, "#d8485a")], 0.1, escala=3)
+    tn(obs, [(0, 0), (0.5, 0), (0.5, 0.14), (0.4, 0.2), (0.36, 0.42), (0.2, 0.5), (0, 0.5)], pedra, lados=8)
+    tb(obs, [(0, 0, 0.4), (0, 0, 2.5), (0, 0, 4.7)], [0.075, 0.065, 0.055], mad, lados=10); tn(obs, [(0, 0), (0.07, 0.02), (0.1, 0.1), (0.05, 0.2), (0, 0.32)], ouro, loc=(0, 0, 4.68), lados=12)
+    for z in (0.55, 1.5): tn(obs, [(0.07, 0), (0.09, 0.02), (0.09, 0.07), (0.07, 0.09)], ouro, loc=(0, 0, z), lados=12)
+    tb(obs, [(-0.72, -0.1, 4.35), (0.72, -0.1, 4.35)], 0.035, mad, lados=8)
+    for s in (-1, 1): bl(obs, 0.06, ouro, (s * 0.74, -0.1, 4.35)); tb(obs, [(s * 0.4, -0.1, 4.35), (0, -0.02, 4.6)], 0.012, ouro, lados=5)
+    n = 14; lin = []
+    for i in range(n + 1):
+        u = i / n; z = 4.33 - 2.45 * u; lin.append([(x, -0.11 + 0.05 * math.sin(u * 5 + x * 2.4) * u, z - (0.0 if i < n else 0.34 * (1 - abs(x) / 0.6))) for x in (-0.6, -0.3, 0.0, 0.3, 0.6)])
+    o = C._grade("pano", lin[::-1], pano); md = o.modifiers.new("e", "SOLIDIFY"); md.thickness = 0.03; H.aplicar_mods(o); obs.append(o)
+    for s in (-1, 1): tb(obs, [l[0 if s < 0 else 4] for l in lin], 0.02, ouro, lados=6)
+    def rec(pts, y=-0.19): o = plano(obs, pts, ouro, y=0, esp=0.03); H.por(o, loc=(0, y, 3.45))
+    rec([(-0.34, -0.16), (0.34, -0.16), (0.36, 0.05), (-0.36, 0.05)]); rec([(-0.34, -0.29), (0.34, -0.29), (0.34, -0.2), (-0.34, -0.2)])
+    for tri in ([(-0.36, 0.0), (-0.14, 0.0), (-0.4, 0.24)], [(-0.19, 0.0), (0.19, 0.0), (0, 0.32)], [(0.14, 0.0), (0.36, 0.0), (0.4, 0.24)]): rec(tri)
+    for x, z in ((-0.4, 0.27), (0, 0.35), (0.4, 0.27)): bl(obs, 0.045, ouro, (x, -0.19, 3.45 + z))
+    return entregar(obs, "MastroEstandarte", res=1024)
+
+
+def barricada():
+    """Barricada do castelo (5,2 m): cavaletes em X, toras apontadas e uma placa pouco ameaçadora."""
+    H.limpar(); obs = []; rnd = random.Random(17)
+    tora = H.material("BA_Tora", [(0, "#3e281a"), (0.5, "#6a4830"), (1, "#8a6444")], 0.25, escala=9); ponta = H.material("BA_Ponta", [(0, "#b48a5c"), (1, "#e4c294")], 0.15); tab = C.tabuas("BA_Tabua", "#8a6242", "#4e3422", 3.0); cord = H.material("BA_Corda", [(0, "#8a6a3e"), (1, "#c8a468")], 0.2, escala=20); ferro = H.material("BA_Ferro", FERRO, 0.1); tinta = H.material("BA_Tinta", [(0, "#8a1c28"), (1, "#c23a44")], 0.0)
+    def estaca(a, b, r):
+        a, b = Vector(a), Vector(b); d = (b - a).normalized(); tb(obs, [tuple(a), tuple(b)], [r, r * 0.92], tora, lados=9); tb(obs, [tuple(b), tuple(b + d * 0.34)], [r * 0.92, 0.005], ponta, lados=9)
+    for x in (-2.0, 0.0, 2.0):
+        estaca((x - 0.05, 0.6, 0.0), (x - 0.05, -0.55, 1.95), 0.12); estaca((x + 0.18, -0.6, 0.0), (x + 0.18, 0.55, 1.85), 0.12); tb(obs, [(x - 0.2, 0, 1.0), (x + 0.32, 0, 1.0)], 0.17, cord, lados=8)
+    estaca((-2.75, 0, 1.12), (2.55, 0, 1.18), 0.13)
+    for k in range(5): x = -2.3 + k * 1.15; estaca((x, 0.35, 0.35 + 0.1 * (k % 2)), (x + 0.1, -1.0, 1.25 + 0.2 * (k % 2)), 0.085)
+    for z, r in ((0.45, 3), (1.62, -4), (2.1, 2)): o = cx(obs, (5.1, 0.09, 0.32), tab, (0, 0, 0), chanfro=0.02); H.por(o, rot=(0, r, 0)); H.por(o, loc=(0, -0.24 if z < 2 else -0.05, z))
+    placa = H.material("BA_Placa", [(0, "#c8a878"), (1, "#f0dcb0")], 0.15, escala=5)
+    o = cx(obs, (1.7, 0.07, 0.72), placa, (0, 0, 0), chanfro=0.03); H.por(o, rot=(0, -5, 0)); H.por(o, loc=(0.75, -0.42, 1.42));
+    texto(obs, "VOLTE", 0.32, tinta, (0, 0, 0.12), extrude=0.008); H.por(obs[-1], rot=(0, -5, 0)); H.por(obs[-1], loc=(0.75, -0.462, 1.42)); texto(obs, "outro dia", 0.19, tinta, (0, 0, -0.18), extrude=0.008); H.por(obs[-1], rot=(0, -5, 0)); H.por(obs[-1], loc=(0.75, -0.462, 1.42))
+    for x in (0.02, 1.48): bl(obs, 0.035, ferro, (x, -0.47, 1.62 if x > 1 else 1.75))
+    return entregar(obs, "Barricada", res=1024)
+
+
+def cavalete():
+    """Barreira da vistoria: três cavaletes listrados com lampiões e a placa (5,2 m)."""
+    H.limpar(); obs = []
+    mad = H.material("CV_Madeira", MADEIRA, 0.2, escala=10); am = H.material("CV_Amarelo", [(0, "#c8921e"), (1, "#ffd95a")], 0.08); pr = H.material("CV_Preto", [(0, "#26242c"), (1, "#45424e")], 0.08); papel = H.material("CV_Papel", PAPEL, 0.06); tinta = H.material("CV_Tinta", [(0, "#3a2c26"), (1, "#3a2c26")], 0.0); luz = H.material("CV_Luz", [(0, "#ff9a30"), (1, "#fff0a0")], 0.03); ferro = H.material("CV_Ferro", FERRO, 0.1); verm = H.material("CV_Verm", VERMELHO, 0.05)
+    for x0 in (-1.75, 0.0, 1.75):
+        for x in (x0 - 0.66, x0 + 0.66):
+            for y in (-0.3, 0.3): tb(obs, [(x, y, 0.0), (x, y * 0.12, 1.22)], 0.045, mad, lados=8)
+            tb(obs, [(x, -0.2, 0.42), (x, 0.2, 0.42)], 0.03, mad, lados=7)
+        for z in (0.72, 1.08):
+            for k in range(8): cx(obs, (0.2, 0.07, 0.24), am if k % 2 else pr, (x0 - 0.7 + k * 0.2, -0.07, z), chanfro=0.008)
+        for x in (x0 - 0.66, x0 + 0.66):
+            tn(obs, [(0, 0), (0.09, 0), (0.09, 0.03), (0.06, 0.05), (0.075, 0.16), (0.05, 0.22), (0, 0.22)], luz, loc=(x, -0.02, 1.24), lados=10); tn(obs, [(0, 0.2), (0.1, 0.2), (0.04, 0.29), (0, 0.29)], ferro, loc=(x, -0.02, 1.24), lados=10)
+    tb(obs, [(0, 0.06, 0.9), (0, 0.06, 2.15)], 0.045, mad, lados=8); cx(obs, (1.5, 0.05, 0.72), mad, (0, 0, 1.92), chanfro=0.025); cx(obs, (1.38, 0.02, 0.6), papel, (0, -0.03, 1.92), chanfro=0)
+    texto(obs, "VISTORIA", 0.23, verm, (0, -0.045, 2.03), extrude=0.005); texto(obs, "formulário em 3 vias", 0.105, tinta, (0, -0.045, 1.8), extrude=0.004)
+    return entregar(obs, "BarreiraVistoria", res=1024)
+
+
+def coruja():
+    """Coruja-correio do Sir Protocolo com a carta lacrada (as asas são o modelo CorujaAsa)."""
+    H.limpar(); obs = []
+    pena = H.material("CO_Pena", [(0, "#241f33"), (0.6, "#3d3654"), (1, "#5c5278")], 0.2, escala=12); peito = H.material("CO_Peito", [(0, "#5a5072"), (1, "#8a80a6")], 0.25, escala=18); olho = H.material("CO_Olho", [(0, "#ffb020"), (1, "#ffe884")], 0.02); pr = H.material("CO_Preto", [(0, "#101018"), (1, "#1c1c26")], 0.0); ouro = H.material("CO_Ouro", OURO, 0.05); papel = H.material("CO_Papel", PAPEL, 0.06); cera = H.material("CO_Cera", [(0, "#5a2a8a"), (1, "#a86ae0")], 0.03)
+    tn(obs, [(0, -0.36), (0.16, -0.33), (0.27, -0.12), (0.28, 0.1), (0.2, 0.28), (0, 0.33)], pena, lados=20); bl(obs, 0.245, pena, (0, -0.03, 0.36), sub=3); bl(obs, 0.21, peito, (0, -0.15, -0.03), esc=(0.98, 0.85, 1.25), sub=3)
+    for s in (-1, 1):
+        disco(obs, 0.115, 0.03, peito, (s * 0.1, -0.225, 0.38), lados=20); bl(obs, 0.078, olho, (s * 0.1, -0.245, 0.38), esc=(1, 0.45, 1), sub=3); bl(obs, 0.04, pr, (s * 0.095, -0.277, 0.38), esc=(1, 0.4, 1), sub=2); bl(obs, 0.012, papel, (s * 0.095 - 0.014, -0.293, 0.4))
+        tb(obs, [(s * 0.13, -0.05, 0.54), (s * 0.19, -0.07, 0.66), (s * 0.21, -0.06, 0.74)], [0.06, 0.035, 0.005], pena, lados=8); tb(obs, [(s * 0.1, -0.02, -0.33), (s * 0.1, -0.05, -0.44)], [0.035, 0.03], ouro, lados=7)
+    tn(obs, [(0, 0), (0.035, 0.03), (0.03, 0.08), (0, 0.1)], ouro, lados=8); H.por(obs[-1], rot=(200, 0, 0)); H.por(obs[-1], loc=(0, -0.27, 0.35))
+    for k in (-1, 0, 1): tb(obs, [(k * 0.06, 0.12, -0.25), (k * 0.1, 0.26, -0.46)], [0.05, 0.03], pena, lados=7)
+    cx(obs, (0.46, 0.3, 0.025), papel, (0, -0.05, -0.47), chanfro=0.004)
+    for s in (-1, 1): tb(obs, [(s * 0.23, 0.1, -0.455), (0, -0.05, -0.452)], 0.005, cera, lados=4)
+    tn(obs, [(0, 0), (0.05, 0), (0.045, 0.02), (0, 0.022)], cera, loc=(0, -0.05, -0.457), lados=12)
+    return entregar(obs, "Coruja", res=512)
+
+
+def coruja_asa():
+    """Asa aberta para +X a partir da origem."""
+    H.limpar(); obs = []
+    pena = H.material("CA_Pena", [(0, "#2a243c"), (1, "#6a6088")], 0.2, escala=8)
+    for k in range(9):
+        u = k / 8; comp = 0.62 + 0.42 * math.sin(math.pi * (0.25 + 0.6 * u)); ang = -78 + 74 * u
+        o = plano(obs, [(0, -0.055), (comp * 0.8, -0.075), (comp, 0), (comp * 0.8, 0.06), (0, 0.05)], pena, y=0, esp=0.016); H.por(o, rot=(90, 0, ang * -1)); H.por(o, loc=(0.05 + 0.3 * u, 0.02 + 0.05 * (1 - u), 0.006 * k))
+    tb(obs, [(0, 0, 0), (0.25, -0.05, 0.02), (0.5, -0.04, 0.02)], [0.07, 0.055, 0.02], pena, lados=8)
+    return entregar(obs, "CorujaAsa", res=512)
+
+
+def mochila():
+    """Mochila enorme do mercador viajante (origem embaixo, costas em y = 0, 1,25 m)."""
+    H.limpar(); obs = []
+    couro = H.material("MM_Couro", [(0, "#5a3522"), (0.6, "#8a5a3a"), (1, "#b07c50")], 0.2, escala=8); couro2 = H.material("MM_Couro2", [(0, "#42281a"), (1, "#6e4830")], 0.15); lona = H.material("MM_Lona", [(0, "#3f6a62"), (1, "#7fb2a4")], 0.15, escala=7); verm = H.material("MM_Verm", VERMELHO, 0.12); ouro = H.material("MM_Ouro", OURO, 0.06); ferro = H.material("MM_Ferro", FERRO, 0.1); luz = H.material("MM_Luz", [(0, "#ffb347"), (1, "#fff2b0")], 0.03); papel = H.material("MM_Papel", PAPEL, 0.05)
+    cx(obs, (0.78, 0.48, 0.92), couro, (0, 0.24, 0.48), chanfro=0.13); cx(obs, (0.84, 0.54, 0.3), lona, (0, 0.25, 0.9), chanfro=0.12); cx(obs, (0.48, 0.18, 0.4), couro2, (0, 0.52, 0.33), chanfro=0.06); cx(obs, (0.5, 0.2, 0.14), lona, (0, 0.53, 0.52), chanfro=0.05); bl(obs, 0.035, ouro, (0, 0.64, 0.48))
+    for x in (-0.22, 0.22): cx(obs, (0.07, 0.03, 0.42), couro2, (x, 0.505, 0.8), chanfro=0.01); cx(obs, (0.1, 0.035, 0.08), ouro, (x, 0.52, 0.7), chanfro=0.015); tb(obs, [(x, 0.0, 0.85), (x, -0.16, 0.7), (x, -0.16, 0.35), (x, 0.0, 0.18)], 0.03, couro2, lados=6)
+    o = H.tubo("rolo", [(-0.52, 0, 0), (0.52, 0, 0)], [0.13, 0.13], verm, lados=16); H.por(o, loc=(0, 0.26, 1.16)); obs.append(o)
+    for x in (-0.28, 0.28): o = tn(obs, [(0.13, 0), (0.145, 0.01), (0.145, 0.05), (0.13, 0.06)], ouro, lados=16); H.por(o, rot=(0, 90, 0)); H.por(o, loc=(x, 0.26, 1.16))
+    tn(obs, [(0, 0), (0.14, 0), (0.17, 0.05), (0.17, 0.15), (0.14, 0.17), (0, 0.17)], ferro, loc=(-0.52, 0.3, 0.32), lados=14); tb(obs, [(-0.52, 0.3, 0.49), (-0.46, 0.3, 0.62)], 0.012, ferro)
+    tn(obs, [(0, 0), (0.07, 0), (0.08, 0.03), (0.08, 0.17), (0.04, 0.23), (0, 0.24)], luz, loc=(0.52, 0.32, 0.4), lados=10); tn(obs, [(0, 0.17), (0.1, 0.17), (0.04, 0.26), (0, 0.26)], ferro, loc=(0.52, 0.32, 0.4), lados=10); tb(obs, [(0.52, 0.32, 0.64), (0.46, 0.28, 0.76)], 0.012, ferro)
+    for x, r in ((-0.3, -14), (-0.18, 6), (0.32, 12)): o = H.tubo("perg", [(0, 0, -0.3), (0, 0, 0.3)], [0.04, 0.04], papel, lados=10); H.por(o, rot=(8, r, 0)); H.por(o, loc=(x, 0.44, 1.1)); obs.append(o)
+    return entregar(obs, "MochilaMercador", res=512)
+
+
+def placa_greve():
+    """Cartaz de greve: sarrafo e folha em branco (o texto entra na Unity, centro em z = 2,6)."""
+    H.limpar(); obs = []
+    mad = H.material("PG_Madeira", MADEIRA, 0.2, escala=10); papel = H.material("PG_Papel", PAPEL, 0.12, escala=4)
+    tb(obs, [(0, 0.05, 0.9), (0.01, 0.05, 2.9)], 0.04, mad, lados=8); cx(obs, (1.7, 0.04, 0.86), mad, (0, 0.01, 2.6), chanfro=0.02)
+    plano(obs, [(-0.8, -0.38), (-0.3, -0.4), (0.2, -0.37), (0.8, -0.39), (0.79, 0.38), (0.25, 0.4), (-0.3, 0.37), (-0.81, 0.39)], papel, y=0, esp=0.012); H.por(obs[-1], loc=(0, -0.025, 2.6))
+    return entregar(obs, "PlacaGreve", res=512)
+
+
 I.TODOS.update({
     "QuadroEdital": quadro_edital, "Palanque": palanque, "PalcoFestival": palco_festival, "PlacaFila": placa_fila, "TorreVigia": torre_vigia,
     "RochedoA": rochedo_a, "RochedoB": rochedo_b, "SuporteCajados": suporte_cajados, "ForjaPedra": forja_pedra, "MonteOuro": monte_ouro,
     "PosteLanterna": poste_lanterna, "FarolGelo": farol_gelo, "MostradorRelogio": mostrador, "CarrinhoMina": carrinho_mina, "FogueiraBase": fogueira,
+    "FontePraca": fonte_praca, "EspelhoMagico": espelho, "CristalGrande": cristais,
+    "JanelaLarga": janela_larga, "Floreira": floreira, "MastroEstandarte": mastro, "Barricada": barricada, "BarreiraVistoria": cavalete,
+    "Coruja": coruja, "CorujaAsa": coruja_asa, "MochilaMercador": mochila, "PlacaGreve": placa_greve,
 })
 NOVOS = ["QuadroEdital", "Palanque", "PalcoFestival", "PlacaFila", "TorreVigia", "RochedoA", "RochedoB", "SuporteCajados", "ForjaPedra", "MonteOuro",
-         "PosteLanterna", "FarolGelo", "MostradorRelogio", "CarrinhoMina", "FogueiraBase"]
+         "PosteLanterna", "FarolGelo", "MostradorRelogio", "CarrinhoMina", "FogueiraBase", "FontePraca", "EspelhoMagico", "CristalGrande", "JanelaLarga", "Floreira",
+         "MastroEstandarte", "Barricada", "BarreiraVistoria", "Coruja", "CorujaAsa", "MochilaMercador", "PlacaGreve"]

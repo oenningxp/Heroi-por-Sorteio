@@ -526,6 +526,7 @@ namespace Heroi.Editor
                 var p = centro + Dir(a) * dd;
                 float h = Altura(p.x, p.z);
                 if (Terreno.NaAgua(p.x, p.z) || Terreno.DistAgua(p.x, p.z) < 6f || h > 45f || p.x < Terreno.X0 + 140f || p.x > Terreno.X1 - 140f || p.z < Terreno.Z0 + 140f || p.z > Terreno.Z1 - 140f) continue;
+                if (Terreno.NoPalco(p.x, p.z, 9f) || Terreno.DistEstrada(p.x, p.z) < 4.5f) continue;   // fora dos palcos das missões e da estrada
                 p.y = h;
                 return p;
             }
@@ -626,7 +627,7 @@ namespace Heroi.Editor
                 }
                 case Terreno.Bioma.Deserto:
                 {
-                    var areia = NovoToon("Piramide", new Color(0.92f, 0.78f, 0.52f), null); areia = Salvar(areia, MATS + "/Piramide.mat");
+                    var areia = NaMedida(NovoToon("Piramide", new Color(1f, 0.86f, 0.6f), null), "blocos", 7f); areia = Salvar(areia, MATS + "/Piramide.mat");
                     foreach (var (ang, dist, tam) in new[] { (60f, 150f, 34f), (85f, 190f, 22f), (40f, 200f, 18f) })
                     {
                         var p = AreaLivre(r.centro, ang, dist);
@@ -654,10 +655,23 @@ namespace Heroi.Editor
                     for (int i = 0; i < 9; i++)
                     {
                         var p = AreaLivre(r.centro, i * 40f + 15f, 80f + (float)rng.NextDouble() * 70f);
-                        var cr = Primitiva(PrimitiveType.Cube, raiz, p + Vector3.up * 2.5f, new Vector3(1.6f, 5f + (float)rng.NextDouble() * 4f, 1.6f), m);
-                        cr.transform.rotation = Quaternion.Euler((float)rng.NextDouble() * 20f - 10f, (float)rng.NextDouble() * 90f, (float)rng.NextDouble() * 20f - 10f);
-                        cr.AddComponent<BoxCollider>();
-                        if (!neve && i % 3 == 0) { var l = new GameObject("Luz").AddComponent<Light>(); l.transform.SetParent(cr.transform, false); l.type = LightType.Point; l.range = 12f; l.intensity = 2f; l.color = cor; l.shadows = LightShadows.None; }
+                        float tam = 0.8f + (float)rng.NextDouble() * 0.7f, giro = (float)rng.NextDouble() * 360f;
+                        var cr = Cenario("CristalGrande", raiz, p - Vector3.up * 0.15f, giro, tam);
+                        if (cr)
+                        {
+                            foreach (var rd in cr.GetComponentsInChildren<Renderer>())
+                            {
+                                var mc = m.name.EndsWith("_Moita") ? m : new Material(rd.sharedMaterial) { name = m.name + "_Moita" };
+                                if (mc != m) { mc.SetColor("_BaseColor", cor); mc.SetFloat("_Emissao", 1f); mc.SetFloat("_EmissaoTex", 1f); mc.SetColor("_EmissaoCor", new Color(0.55f, 0.55f, 0.55f)); mc.SetFloat("_RimForca", 0.6f); m = Salvar(mc, MATS + "/" + mc.name + ".mat"); }
+                                rd.sharedMaterial = m;
+                            }
+                            var cc = cr.AddComponent<CapsuleCollider>(); cc.radius = 1.5f; cc.height = 6f; cc.center = new Vector3(0, 3f, 0);
+                        }
+                        else
+                        {
+                            cr = Primitiva(PrimitiveType.Cube, raiz, p + Vector3.up * 2.5f, new Vector3(1.6f, 6f, 1.6f), m); cr.AddComponent<BoxCollider>();
+                        }
+                        if (!neve && i % 3 == 0) { var l = new GameObject("Luz").AddComponent<Light>(); l.transform.SetParent(raiz); l.transform.position = p + Vector3.up * 2.6f; l.type = LightType.Point; l.range = 14f; l.intensity = 2f; l.color = cor; l.shadows = LightShadows.None; }
                     }
                     NomeLugar(raiz, neve ? "Campo de Cristais de Gelo" : "Jardim dos Cristais", AreaLivre(r.centro, 15f, 100f), 60f);
                     break;
@@ -665,7 +679,7 @@ namespace Heroi.Editor
                 case Terreno.Bioma.Vulcao:
                 {
                     var v = Terreno.VULCAO; v.y = Altura(v.x, v.z);
-                    var lava = NovoToon("Lava", new Color(1f, 0.45f, 0.15f), null); lava.SetFloat("_Emissao", 1f); lava.SetColor("_EmissaoCor", new Color(2.4f, 0.8f, 0.2f)); lava.SetFloat("_OutlineWidth", 0f);
+                    var lava = NaMedida(NovoToon("Lava", Color.white, null), "lava", 11f); lava.SetFloat("_Emissao", 1f); lava.SetFloat("_EmissaoTex", 1f); lava.SetColor("_EmissaoCor", new Color(2.6f, 1.5f, 1f)); lava.SetFloat("_OutlineWidth", 0f); lava.SetFloat("_RimForca", 0f);
                     lava = Salvar(lava, MATS + "/Lava.mat");
                     Primitiva(PrimitiveType.Cylinder, raiz, v + Vector3.up * 1.5f, new Vector3(34f, 0.3f, 34f), lava);
                     var l = new GameObject("Luz da Lava").AddComponent<Light>(); l.transform.SetParent(raiz); l.transform.position = v + Vector3.up * 14f;

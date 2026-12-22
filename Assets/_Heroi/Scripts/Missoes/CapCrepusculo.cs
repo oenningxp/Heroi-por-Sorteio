@@ -45,6 +45,21 @@ namespace Heroi
             Pedrificar(Caixa(new Vector3(90, 10, 3), V(0, 5, -78), pedra), pedra * 1.45f);
             var piso = Caixa(new Vector3(85, 0.2f, 100), V(0, 0.05f, -28), new Color(0.32f, 0.3f, 0.36f));
             piso.GetComponent<Renderer>().sharedMaterial = Texturado(new Color(0.42f, 0.39f, 0.5f), "blocos", 7f, 0f);
+            // caminho do portão ao trono: tapete, armaduras e tochas de fogo roxo; estandartes nas muralhas
+            var passadeira = Caixa(new Vector3(4.2f, 0.02f, 70f), V(0, 0.16f, -15.5f), Color.white); Object.Destroy(passadeira.GetComponent<Collider>());
+            passadeira.GetComponent<Renderer>().sharedMaterial = Texturado(new Color(0.62f, 0.14f, 0.28f), "papel", 2.4f, 0f);
+            foreach (float lado in new[] { -1f, 1f })
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    Solido(Modelo("Armadura", Chao(V(13f * lado, 0, 8 - i * 15)) + Vector3.up * 0.15f, -90f * lado, Vector3.one * 1.35f), 0.6f, 3f);
+                    var pt = V(19f * lado, 0, 0.5f - i * 15);
+                    Solido(Modelo("ColunaAntiga", Chao(pt) + Vector3.up * 0.1f, i * 40f, Vector3.one * 0.55f), 0.55f, 3.4f);
+                    var fg = FogoVivo.Novo(raiz, Chao(pt) + Vector3.up * 3.5f, 1.25f, 12f, 2f); fg.claro = new Color(0.92f, 0.72f, 1f); fg.escuro = new Color(0.5f, 0.16f, 1f); fg.cor = new Color(0.72f, 0.42f, 1f);
+                }
+                for (int i = 0; i < 5; i++) Tingir(Modelo("Estandarte", Chao(V(42.35f * lado, 0, 6 - i * 17)) + Vector3.up * 3.4f, -90f * lado, Vector3.one * 1.7f), new Color(0.5f, 0.3f, 0.85f));
+                for (int i = 0; i < 2; i++) Tingir(Modelo("Estandarte", Chao(V((16f + i * 15f) * lado, 0, -76.35f)) + Vector3.up * 3.4f, 0f, Vector3.one * 1.7f), new Color(0.5f, 0.3f, 0.85f));
+            }
             // sala do trono: plataforma, trono e a almofada
             Caixa(new Vector3(30, 0.6f, 22), TRONO + V(0, 0.3f, 0), new Color(0.25f, 0.18f, 0.3f)).GetComponent<Renderer>().sharedMaterial = Texturado(new Color(0.62f, 0.52f, 0.78f), "xadrez", 5f, 0.6f);
             var tapete = Caixa(new Vector3(4.2f, 0.03f, 19f), TRONO + V(0, 0.615f, 1.5f), new Color(0.55f, 0.12f, 0.24f)); Object.Destroy(tapete.GetComponent<Collider>());
@@ -76,16 +91,17 @@ namespace Heroi
             _portao.Clear();
         }
 
-        void Placa(string texto, Vector3 posMundo)
+        GameObject Placa(string texto, Vector3 posMundo)
         {
             var go = new GameObject("Placa");
-            go.transform.SetParent(raiz); go.transform.position = posMundo;
+            go.transform.SetParent(raiz); go.transform.position = posMundo + new Vector3(0, 0, 0.07f); go.transform.rotation = Quaternion.Euler(0, 180f, 0);
+            var cartaz = Modelo("PlacaGreve", posMundo + Vector3.down * 2.6f); if (cartaz) cartaz.transform.SetParent(go.transform, true);
             var tm = go.AddComponent<TextMesh>();
-            tm.text = texto; tm.fontSize = 48; tm.characterSize = 0.06f; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center;
-            tm.color = new Color(0.98f, 0.9f, 0.7f);
-            tm.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            tm.text = texto; tm.fontSize = 48; tm.characterSize = cartaz ? 0.032f : 0.06f; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center;
+            tm.color = cartaz ? new Color(0.5f, 0.1f, 0.14f) : new Color(0.98f, 0.9f, 0.7f);
+            tm.font = Hud.Atual && Hud.Atual.cinzel ? Hud.Atual.cinzel : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             go.GetComponent<MeshRenderer>().sharedMaterial = tm.font.material;
-            go.transform.rotation = Quaternion.Euler(0, 180f, 0);
+            return go;
         }
 
         public override IEnumerator Historia()
@@ -132,7 +148,7 @@ namespace Heroi
                 else g = new GameObject("Grevista");
                 g.transform.position = p;
                 grevistas.Add(g);
-                Placa(placas[i], p + Vector3.up * 2.6f);
+                grevistas.Add(Placa(placas[i], p + Vector3.up * 2.6f));   // o cartaz vai embora junto com o grevista
             }
             yield return Falar(
                 L("Morto-vivo grevista", "Ninguém passa! Estamos em GREVE!", "MOR_C10_001"),
@@ -284,6 +300,8 @@ namespace Heroi
         void Start()
         {
             var col = gameObject.AddComponent<BoxCollider>(); col.size = new Vector3(5, 2.5f, 1.2f); col.center = new Vector3(0, 1.25f, 0);
+            var pf = Resources.Load<GameObject>("Cenarios/Barricada");
+            if (pf) { Instantiate(pf, transform.position, transform.rotation, transform); return; }
             for (int i = 0; i < 4; i++)
             {
                 var t = GameObject.CreatePrimitive(PrimitiveType.Cube);

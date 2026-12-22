@@ -175,11 +175,14 @@ namespace Heroi
                 }
                 else sol.transform.rotation = Quaternion.Slerp(sol.transform.rotation, _solRot, Time.deltaTime * 2f);
             }
+            Shader.SetGlobalFloat("_HeroiNoite", _kNoite);   // janelas das casas acesas
             if (_ceu && _ceu.HasProperty("_CorTopo"))
             {
                 Color hor = Color.Lerp(Color.Lerp(_ceuHor, _bioCor, _bioK * 0.7f), new Color(1f, 0.62f, 0.42f), _kAurora * 0.8f), meio = Color.Lerp(Color.Lerp(_ceuMeio, _bioCor, _bioK * 0.4f), new Color(0.95f, 0.7f, 0.6f), _kAurora * 0.4f);
                 hor = Color.Lerp(hor, cinzaChuva, chuva * 0.7f); meio = Color.Lerp(meio, cinzaChuva * 0.9f, chuva * 0.7f);
                 Color topo = Color.Lerp(_ceuTopo, new Color(0.45f, 0.5f, 0.58f), chuva * 0.7f);
+                // de dia o sol é pequeno e brilhante; de noite a lua fica grande e pálida
+                _ceu.SetFloat("_TamSol", Mathf.Lerp(0.0007f, 0.0016f, _kNoite)); _ceu.SetColor("_CorSol", Color.Lerp(new Color(1f, 0.95f, 0.82f), new Color(0.72f, 0.8f, 1f), _kNoite));
                 _ceu.SetColor("_CorTopo", Color.Lerp(Color.Lerp(topo, new Color(0.42f, 0.5f, 0.52f), _k), new Color(0.04f, 0.06f, 0.18f), _kNoite));
                 _ceu.SetColor("_CorMeio", Color.Lerp(Color.Lerp(meio, new Color(0.6f, 0.66f, 0.64f), _k), new Color(0.08f, 0.1f, 0.26f), _kNoite));
                 _ceu.SetColor("_CorHorizonte", Color.Lerp(Color.Lerp(hor, new Color(0.7f, 0.76f, 0.72f), _k), new Color(0.16f, 0.18f, 0.36f), _kNoite));

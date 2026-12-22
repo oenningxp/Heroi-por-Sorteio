@@ -200,8 +200,21 @@ namespace Heroi
             var d = Dario.Atual;
             if (d == null || d.Morto) return;
             Controles.Garantir();
-            if (Controles.HabilidadeE.WasPressedThisFrame()) TentarE(Troca.Ativo, true);
-            if (Controles.Suprema.WasPressedThisFrame()) TentarQ(Troca.Ativo, true);
+            Pedido(ref _querE, Controles.HabilidadeE.WasPressedThisFrame(), false);
+            Pedido(ref _querQ, Controles.Suprema.WasPressedThisFrame(), true);
+        }
+
+        float _querE, _querQ;
+        /// <summary>Guarda a tecla por um instante: apertou no meio de um golpe ou de um tranco, a habilidade sai assim que der.</summary>
+        static void Pedido(ref float espera, bool apertou, bool suprema)
+        {
+            if (apertou) espera = 0.7f;
+            if (espera <= 0f) return;
+            espera -= Time.deltaTime;
+            var d = Dario.Atual;
+            if (suprema ? !d.PodeUsarSuprema : !d.PodeUsarHabilidade) return;
+            espera = 0f;
+            if (suprema) TentarQ(Troca.Ativo, true); else TentarE(Troca.Ativo, true);
         }
 
         /// <summary>Usa a E de alguém (jogador ou IA). True se usou.</summary>
@@ -233,13 +246,13 @@ namespace Heroi
                     if (jogador) Jogo.Aviso(g != null && g.magia == Grupo.Magia.Usada ? "(Lira aponta a garganta: só amanhã)" : "Já está carregando!");
                     return false;
                 }
-                if (jogador) { if (!Dario.Atual.PodeUsarHabilidade) return false; Atual.StartCoroutine(Atual.CataclismaJogador()); }
+                if (jogador) { if (!Dario.Atual.PodeUsarSuprema) return false; Atual.StartCoroutine(Atual.CataclismaJogador()); }
                 else g.CarregarIA();
                 return true;
             }
             var f = Troca.Fichas[(int)q];
             if (f.energia < ENERGIA_SUPREMA) { if (jogador) Jogo.Aviso($"{NOME_Q[(int)q]}: {Mathf.FloorToInt(f.energia)}%"); return false; }
-            if (jogador && !Dario.Atual.PodeUsarHabilidade) return false;
+            if (jogador && !Dario.Atual.PodeUsarSuprema) return false;
             f.energia = 0f;
             Atual.StartCoroutine(Atual.ExecutarQ(q, jogador, corpo));
             return true;
@@ -574,7 +587,7 @@ namespace Heroi
             float carga = Mathf.Max(1f, 4f - 0.75f * (nv - 1));
             g.magia = Grupo.Magia.Carregando;
             _cataclismaJogador = true;
-            d.UsarHabilidade("Spell_Double_Idle_Loop", carga + 1.4f, 1f);
+            d.UsarHabilidade("Spell_Double_Idle_Loop", carga + 1.4f, 1f, 0f, false, carga + 1.5f);   // protegida enquanto carrega
             _circulo = Efeitos.CirculoMagico(d.transform, new Color(0.75f, 0.6f, 1f));
             g.Falar("Lira", "Ó forças primordiais, rasguem o céu e ouçam o meu chamado!", "LIR_P_005");
             for (float t = 0; t < carga; t += Time.deltaTime)

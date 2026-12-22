@@ -11,6 +11,7 @@ namespace Heroi.Editor
     /// </summary>
     public static partial class MontarFatia
     {
+        static readonly Color LUZ_JANELA = new(2.1f, 1.25f, 0.5f);   // luz quente das janelas à noite
         const string RMATS = RAIZ + "/Resources/Mats", TEX = RMATS + "/Texturas", CENARIOS = RAIZ + "/Resources/Cenarios";
 
         [MenuItem("Heroi/Preparar materiais do jogo")]
@@ -39,6 +40,11 @@ namespace Heroi.Editor
             {
                 var m = AssetDatabase.LoadAssetAtPath<Material>($"{RMATS}/{nome}.mat"); if (!m) continue;
                 NaMedida(m, tex, metros); m.SetColor("_BaseColor", cor); EditorUtility.SetDirty(m);
+            }
+            foreach (var n in new[] { "JanelaLarga" })
+            {
+                var pj = AssetDatabase.LoadAssetAtPath<GameObject>($"{CENARIOS}/{n}.prefab"); if (!pj) continue;
+                foreach (var r in pj.GetComponentsInChildren<Renderer>()) if (r.sharedMaterial) { r.sharedMaterial.SetColor("_NoiteCor", LUZ_JANELA); r.sharedMaterial.SetFloat("_OutlineWidth", 0f); EditorUtility.SetDirty(r.sharedMaterial); }
             }
             // enfeites das salas e o lustre do kit também para as missões
             if (AssetDatabase.IsValidFolder(CENARIOS))

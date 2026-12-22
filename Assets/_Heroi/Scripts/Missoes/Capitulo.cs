@@ -649,6 +649,7 @@ namespace Heroi
             go.transform.rotation = Quaternion.Euler(0, yawGraus, 0);
             go.transform.localScale = tamanho;
             go.GetComponent<Renderer>().sharedMaterial = Mat(cor);
+            if (tamanho.y > 1.1f && Mathf.Max(tamanho.x, tamanho.z) > 0.8f) Barrar(go);
             return go;
         }
 
@@ -661,7 +662,16 @@ namespace Heroi
             go.transform.localScale = new Vector3(raio * 2f, altura / 2f, raio * 2f);
             go.GetComponent<Renderer>().sharedMaterial = Mat(cor);
             if (!colisor) Object.Destroy(go.GetComponent<Collider>());
+            else if (altura > 1.1f && raio > 0.4f) Barrar(go);
             return go;
+        }
+
+        /// <summary>Parede, torre ou rochedo novo no mapa: o grupo contorna em vez de atravessar.</summary>
+        static void Barrar(GameObject go)
+        {
+            var o = go.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+            o.shape = UnityEngine.AI.NavMeshObstacleShape.Box; o.center = Vector3.zero; o.size = go.GetComponent<MeshFilter>().sharedMesh.bounds.size;
+            o.carving = true; o.carveOnlyStationary = true;
         }
 
         protected Light Luz(Vector3 g, Color cor, float intensidade = 3f, float alcance = 16f)

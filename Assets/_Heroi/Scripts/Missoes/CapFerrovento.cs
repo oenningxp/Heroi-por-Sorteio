@@ -25,6 +25,8 @@ namespace Heroi
             }
             NomeLugar("Mina do Rochedo", MINA, 10f);
             // forja secreta: salão com a parede de cajados
+            var chaoF = Caixa(new Vector3(26f, 0.12f, 27.5f), FORJA + V(0, 0.02f, 0.4f), Color.white); Object.Destroy(chaoF.GetComponent<Collider>());
+            chaoF.GetComponent<Renderer>().sharedMaterial = Texturado(new Color(0.5f, 0.45f, 0.42f), "blocos", 4.6f, 0f);
             foreach (float lado in new[] { -1f, 1f }) Caixa(new Vector3(1f, 6f, 26f), FORJA + V(13f * lado, 3f, 0), new Color(0.3f, 0.27f, 0.25f));
             Caixa(new Vector3(27f, 6f, 1f), FORJA + V(0, 3f, -13f), new Color(0.3f, 0.27f, 0.25f));
             for (int i = 0; i < 5; i++) Modelo("SuporteCajados", Chao(FORJA + V(-8.4f + i * 4.2f, 0, -12.46f)));

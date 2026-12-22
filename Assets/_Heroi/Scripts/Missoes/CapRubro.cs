@@ -46,6 +46,29 @@ namespace Heroi
                 Solido(Modelo("Candelabro", No(-12.6f * lado, 0.25f, 15.2f), 60f * lado, Vector3.one * 1.3f), 0.3f, 2f);
             }
             Aceso(Modelo("Vitral", No(0, 2.0f, -16.42f), 0f, Vector3.one * 1.45f));
+            // por fora: pedra, ameias, torres nos cantos e uma laje (por dentro, forro de tábuas)
+            Material pedra = Texturado(new Color(0.46f, 0.4f, 0.47f), "blocos", 4.2f), forro = Texturado(new Color(0.34f, 0.2f, 0.16f), "tabuas", 3f, 0f);
+            void Enfeite(Vector3 tam, Vector3 g, Material m) { var o = Caixa(tam, g, Color.white); o.GetComponent<Renderer>().sharedMaterial = m; Object.Destroy(o.GetComponent<Collider>()); var ob = o.GetComponent<UnityEngine.AI.NavMeshObstacle>(); if (ob) Object.Destroy(ob); }
+            foreach (float lado in new[] { -1f, 1f })
+            {
+                Enfeite(new Vector3(0.7f, 9f, 36.2f), SALAO + V(17.85f * lado, 4.4f, 0), pedra);
+                Enfeite(new Vector3(13.6f, 9f, 0.7f), SALAO + V(10.9f * lado, 4.4f, 17.85f), pedra);
+            }
+            Enfeite(new Vector3(36.4f, 9f, 0.7f), SALAO + V(0, 4.4f, -17.85f), pedra);
+            Enfeite(new Vector3(8.2f, 1.9f, 1.7f), SALAO + V(0, 7.95f, 17.35f), pedra);   // verga da porta
+            Enfeite(new Vector3(36f, 0.4f, 36f), SALAO + V(0, 8.3f, 0), pedra); Enfeite(new Vector3(34f, 0.1f, 34f), SALAO + V(0, 8.06f, 0), forro);
+            for (int i = 0; i < 13; i++)
+                foreach (float lado in new[] { -1f, 1f })
+                {
+                    float p = -15.6f + i * 2.6f;
+                    Enfeite(new Vector3(1.3f, 1.1f, 0.7f), SALAO + V(p, 9.4f, 17.85f * lado), pedra); Enfeite(new Vector3(0.7f, 1.1f, 1.3f), SALAO + V(17.85f * lado, 9.4f, p), pedra);
+                }
+            foreach (float x in new[] { -18.7f, 18.7f }) foreach (float z in new[] { -18.7f, 18.7f }) Solido(Modelo("TorreCastelo", Chao(SALAO + V(x, 0, z)), x + z, Vector3.one * 0.85f), 2.6f, 11f);
+            foreach (float x in new[] { -5.6f, 5.6f })
+            {
+                Tingir(Modelo("Estandarte", Chao(SALAO + V(x, 0, 18.25f)) + Vector3.up * 3.4f, 0f, Vector3.one * 1.5f), new Color(0.75f, 0.2f, 0.3f));
+                FogoVivo.Novo(raiz, Chao(SALAO + V(x * 0.82f, 0, 18.7f)) + Vector3.up * 2.4f, 0.8f, 9f, 2f);
+            }
             // vigas que seguram os lustres
             foreach (float z in new[] { -8f, 8f }) Object.Destroy(Caixa(new Vector3(33f, 0.45f, 0.4f), SALAO + V(0, 7.9f, z), new Color(0.4f, 0.26f, 0.18f)).GetComponent<Collider>());
             foreach (float x in new[] { -8f, 8f }) foreach (float z in new[] { -8f, 8f })

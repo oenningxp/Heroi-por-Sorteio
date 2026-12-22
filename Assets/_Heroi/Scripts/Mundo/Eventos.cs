@@ -66,9 +66,8 @@ namespace Heroi
             c.anim = go.GetComponentInChildren<Animator>();
             c.acaoCustom = () => Negociar(c.nome);
             // mochila enorme nas costas (para ele ser reconhecido de longe)
-            var mochila = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(mochila.GetComponent<Collider>());
-            mochila.transform.SetParent(go.transform, false); mochila.transform.localPosition = new Vector3(0, 1.25f, -0.35f); mochila.transform.localScale = new Vector3(0.7f, 0.9f, 0.45f);
-            var mat = Resources.Load<Material>("Mats/Madeira"); if (mat) mochila.GetComponent<Renderer>().sharedMaterial = mat;
+            var pfM = Resources.Load<GameObject>("Cenarios/MochilaMercador");
+            if (pfM) { var mochila = Instantiate(pfM, go.transform); mochila.transform.localPosition = new Vector3(0, 0.62f, -0.17f); mochila.transform.localRotation = Quaternion.identity; }
             _mercador = go; _mercadorResta = 240f; _comprouPedra = false;
             Jogo.Aviso("Um mercador viajante está na estrada!");
             Efeitos.Brilho(p + Vector3.up, new Color(1f, 0.85f, 0.4f));

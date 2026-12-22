@@ -131,7 +131,7 @@ namespace Heroi
         public static readonly Vector2[][] ESTRADAS =
         {
             // principal: portão sul → campos → quartel → clareira → Ponte Velha → Brumavale → Ponte Turva → encruzilhada do sul → Crepúsculo
-            new Vector2[] { new(0, 56), new(0, 110), new(6, 160), new(0, 212), new(-8, 250), new(0, 286), new(0, 314), new(10, 360), new(4, 420), new(0, 470), new(0, 560), new(0, 640), new(-14, 780), new(0, 900), new(18, 1060), new(0, 1250), new(-10, 1420), new(0, 1560) },
+            new Vector2[] { new(0, 56), new(0, 110), new(6, 160), new(0, 212), new(-8, 250), new(0, 286), new(0, 314), new(10, 360), new(4, 420), new(0, 470), new(0, 560), new(0, 640), new(-14, 780), new(0, 900), new(18, 1060), new(0, 1250), new(44, 1356), new(66, 1412), new(66, 1500), new(36, 1546), new(0, 1560) },   // contorna o castelo pelo leste
             new Vector2[] { new(0, 92), new(-16, 92) },                       // taverna
             new Vector2[] { new(5, 156), new(22, 156) },                      // quartel
             new Vector2[] { new(-56, 0), new(-100, 10), new(-150, 30) },      // portão oeste → lago
@@ -180,6 +180,26 @@ namespace Heroi
             return m;
         }
 
+        /// <summary>Palcos das missões (x, z, raio, borda): chão plano no nível da vila, sem árvore, pedra ou ninho no meio.</summary>
+        public static readonly Vector4[] PALCOS =
+        {
+            new(768, -806, 12, 16), new(675, -832, 20, 24),                                                   // Ferrovento: mina e forja secreta
+            new(978, 222, 13, 14),                                                                            // Mares: a ilhota
+            new(775, 1055, 15, 18), new(855, 1015, 25, 22),                                                   // Solcaldo: ruínas e covil
+            new(-900, 65, 20, 24),                                                                            // Bosque: clareira da Mirabel
+            new(-880, 1015, 26, 26), new(-920, 1050, 15, 16), new(-920, 1072, 13, 16),                        // Rubro: cratera e rio de lava
+            new(-880, -940, 26, 26), new(-925, -865, 8, 14), new(-835, -875, 8, 14), new(-890, -905, 8, 14),  // Gelo: torre e faróis
+            new(-60, -1185, 27, 30),                                                                          // Picos: salão da Condessa
+            new(0, 1463, 72, 26),                                                                             // Crepúsculo: o castelo
+        };
+
+        /// <summary>O ponto está num palco de missão (com folga)?</summary>
+        public static bool NoPalco(float x, float z, float folga)
+        {
+            foreach (var p in PALCOS) if ((x - p.x) * (x - p.x) + (z - p.y) * (z - p.y) < (p.z + folga) * (p.z + folga)) return true;
+            return false;
+        }
+
         // zonas planas: x, z, raio, borda
         static Vector4[] _planos;
         static Vector4[] PLANOS
@@ -193,6 +213,7 @@ namespace Heroi
                     new(CLAREIRA.x, CLAREIRA.z, 12, 10), new(ARENA.x, ARENA.z, 22, 14), new(BRUMAVALE.x, BRUMAVALE.z, 42, 18), new(PANTANO.x, PANTANO.z, 26, 12),
                 };
                 foreach (var r in REGIOES) if (r.id != "pedraluz" && r.id != "brumavale") l.Add(new Vector4(r.centro.x, r.centro.z, r.raio, 30));
+                l.AddRange(PALCOS);
                 _planos = l.ToArray();
                 return _planos;
             }
@@ -360,6 +381,9 @@ namespace Heroi
             if (x * x + z * z < (RAIO_MURALHA + 1f) * (RAIO_MURALHA + 1f)) return true;
             if (Mathf.Abs(x - CAMPO.x) < 15f && Mathf.Abs(z - CAMPO.z) < 16f) return true;
             if (Perto(x, z, PANTANO, 20f) || Perto(x, z, ARENA, 23f)) return true;
+            // chão construído pelas missões: castelo, forja, salão de baile e mina
+            if (Mathf.Abs(x) < 47f && z > 1409f && z < 1518f) return true;
+            if (Perto(x, z, new Vector3(675, 0, -832), 17f) || Perto(x, z, new Vector3(-60, 0, -1185), 24f) || Perto(x, z, new Vector3(768, 0, -806), 9f)) return true;
             foreach (var r in REGIOES)
                 if (r.id != "pedraluz" && Perto(x, z, r.centro, r.raio * 0.6f)) return true;
             return false;
@@ -392,6 +416,7 @@ namespace Heroi
                 float dx = x - p.x, dz = z - p.y;
                 if (dx * dx + dz * dz < Mathf.Pow(p.z * 0.85f + margem * 0.3f + (p.z > 50f ? 18f : 0f), 2f)) return true;
             }
+            if (NoPalco(x, z, 1f + margem * 0.4f)) return true;
             if (new Vector2(x - COLINA.x, z - COLINA.z).magnitude < 22f) return true;
             if (new Vector2(x - VULCAO.x, z - VULCAO.z).magnitude < 60f) return true;
             return Altura(x, z) < 0.5f;

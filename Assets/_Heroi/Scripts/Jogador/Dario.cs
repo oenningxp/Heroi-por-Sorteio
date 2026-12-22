@@ -514,6 +514,8 @@ namespace Heroi
 
         /// <summary>Pode começar uma habilidade agora? (não no meio de golpe pesado, rolamento, dano ou caído)</summary>
         public bool PodeUsarHabilidade => _estado == Estado.Livre || _estado == Estado.Recuperar || _estado == Estado.Golpe;
+        /// <summary>A suprema também corta o tranco de um golpe recebido (senão, cercado, ela nunca saía).</summary>
+        public bool PodeUsarSuprema => PodeUsarHabilidade || _estado == Estado.Dano;
         public bool EmHabilidade => _estado == Estado.Habilidade;
 
         /// <summary>O Tab trocou de personagem: este corpo recebe outro modelo (e a vida dela).</summary>

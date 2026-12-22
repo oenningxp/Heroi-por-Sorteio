@@ -506,7 +506,7 @@ namespace Heroi
             // a coruja com a carta
             var coruja = Coruja();
             Vector3 ini = c + new Vector3(30, 22, 25), fim = D.transform.position + new Vector3(0.8f, 2.4f, 0);
-            for (float t = 0; t < 2.2f; t += Time.deltaTime) { coruja.position = Vector3.Lerp(ini, fim, Mathf.SmoothStep(0, 1, t / 2.2f)); coruja.LookAt(fim + (fim - ini)); yield return null; }
+            for (float t = 0; t < 2.2f; t += Time.deltaTime) { coruja.position = Vector3.Lerp(ini, fim, Mathf.SmoothStep(0, 1, t / 2.2f)); coruja.rotation = Quaternion.LookRotation(Plano(fim - ini)); BaterAsas(coruja, t); yield return null; }
             Hud.Atual?.Quadro("Ao Senhor Herói Oficial", "Prezado Herói,", "solicito o agendamento de nossa batalha.", "Quinta-feira, às 15h, na Ponte Turva de Brumavale.", "Favor confirmar em três vias.", "", "(selo de cera roxa)");
             yield return Falar(
                 L("", "Uma coruja negra pousa e entrega uma carta com selo de cera roxa."),
@@ -518,7 +518,7 @@ namespace Heroi
                 L("Lira", "(só sons, apontando a carta) Hmm-hm!", "LIR_P_012"));
             Hud.Atual?.FecharQuadro();
             ini = coruja.position; fim = c + new Vector3(-40, 30, -30);
-            for (float t = 0; t < 2.0f; t += Time.deltaTime) { coruja.position = Vector3.Lerp(ini, fim, t / 2f); yield return null; }
+            for (float t = 0; t < 2.0f; t += Time.deltaTime) { coruja.position = Vector3.Lerp(ini, fim, t / 2f); coruja.rotation = Quaternion.LookRotation(Plano(fim - ini)); BaterAsas(coruja, t); yield return null; }
             Destroy(coruja.gameObject);
             Titulo("FIM DO PRÓLOGO", new Color(1f, 0.86f, 0.45f), 88, 3.5f);
             yield return Esperar(4.2f);
@@ -541,24 +541,20 @@ namespace Heroi
         Transform Coruja()
         {
             var raiz = new GameObject("Coruja").transform;
-            var m = Efeitos.MaterialBrilho(new Color(0.2f, 0.18f, 0.24f));
-            var corpo = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(corpo.GetComponent<Collider>());
-            corpo.transform.SetParent(raiz, false); corpo.transform.localScale = new Vector3(0.6f, 0.75f, 0.6f);
-            var mat = new Material(Shader.Find("Heroi/Toon")); mat.SetColor("_BaseColor", new Color(0.22f, 0.2f, 0.26f));
-            corpo.GetComponent<Renderer>().sharedMaterial = mat;
-            foreach (float lado in new[] { -1f, 1f })
-            {
-                var asa = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(asa.GetComponent<Collider>());
-                asa.transform.SetParent(raiz, false); asa.transform.localPosition = new Vector3(0.36f * lado, 0.05f, 0); asa.transform.localScale = new Vector3(0.8f, 0.15f, 0.45f);
-                asa.GetComponent<Renderer>().sharedMaterial = mat;
-                var olho = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(olho.GetComponent<Collider>());
-                olho.transform.SetParent(raiz, false); olho.transform.localPosition = new Vector3(0.11f * lado, 0.18f, 0.25f); olho.transform.localScale = Vector3.one * 0.12f;
-                olho.GetComponent<Renderer>().sharedMaterial = Efeitos.MaterialBrilho(new Color(1f, 0.8f, 0.2f));
-            }
-            var carta = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(carta.GetComponent<Collider>());
-            carta.transform.SetParent(raiz, false); carta.transform.localPosition = new Vector3(0, -0.42f, 0.05f); carta.transform.localScale = new Vector3(0.35f, 0.03f, 0.25f);
-            carta.GetComponent<Renderer>().sharedMaterial = Efeitos.MaterialBrilho(new Color(0.96f, 0.92f, 0.8f));
+            var corpo = Resources.Load<GameObject>("Cenarios/Coruja"); var asa = Resources.Load<GameObject>("Cenarios/CorujaAsa");
+            if (corpo) Instantiate(corpo, raiz);
+            if (asa) foreach (float lado in new[] { -1f, 1f })
+                {
+                    var a = Instantiate(asa, raiz); a.name = "Asa"; a.transform.localPosition = new Vector3(0.2f * lado, 0.14f, 0);
+                    a.transform.localScale = Vector3.Scale(a.transform.localScale, new Vector3(-lado, 1f, 1f));   // o +X do Blender vira -X aqui
+                }
             return raiz;
+        }
+
+        static void BaterAsas(Transform coruja, float t)
+        {
+            float g = Mathf.Sin(t * 15f) * 34f + 8f; int k = 0;
+            foreach (Transform a in coruja) if (a.name == "Asa") a.localRotation = Quaternion.Euler(0, 0, k++ == 0 ? -g : g);
         }
 
         // ================================================================== CAPÍTULO 1 — A ponte dos formulários

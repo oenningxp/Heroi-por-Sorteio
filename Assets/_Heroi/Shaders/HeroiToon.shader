@@ -25,6 +25,8 @@ Shader "Heroi/Toon"
         _EmissaoTex ("Emissão com a cor da textura", Range(0,1)) = 0
         _Caixa ("Textura na medida da peça (caixas e postes)", Float) = 0
         _CaixaMetros ("Metros por repetição da textura", Float) = 2
+        [HDR] _NoiteCor ("Luz acesa à noite (janelas)", Color) = (0,0,0,0)
+        _NoiteEscurece ("Escurece à noite (céu na janela)", Range(0,1)) = 0
     }
 
     SubShader
@@ -54,7 +56,10 @@ Shader "Heroi/Toon"
             half _Tingir;
             half _Caixa;
             float _CaixaMetros;
+            half4 _NoiteCor;
+            half _NoiteEscurece;
         CBUFFER_END
+        half _HeroiNoite;   // 0 = dia, 1 = noite (Clima.cs)
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         ENDHLSL
 
@@ -128,6 +133,7 @@ Shader "Heroi/Toon"
                 albedo *= lerp(half3(1,1,1), i.color.rgb, _UsarVertCor);
                 half lum = dot(albedo, half3(0.299, 0.587, 0.114));
                 albedo = lerp(albedo, lum * _TingirCor.rgb * 1.8, _Tingir);
+                albedo *= lerp(half3(1,1,1), half3(0.12, 0.16, 0.36), _HeroiNoite * _NoiteEscurece);
                 clip(tex.a * _BaseColor.a - _Cutoff);
 
                 half3 n = normalize(i.normalWS) * (frente ? 1 : -1);
@@ -160,6 +166,7 @@ Shader "Heroi/Toon"
                 cor += _RimColor.rgb * rim * _RimForca;
                 cor += _EmissaoCor.rgb * _Emissao * lerp(half3(1,1,1), albedo, _EmissaoTex);
 
+                cor += _NoiteCor.rgb * albedo * albedo * _HeroiNoite;   // o vidro claro acende, o caixilho escuro não
                 cor = MixFog(cor, i.fog);
                 return half4(cor, 1);
             }

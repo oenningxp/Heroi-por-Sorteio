@@ -76,9 +76,12 @@ namespace Heroi.Editor
             var degrau = MaterialBase();
             for (int k = 1; k <= 3; k++)
                 Primitiva(PrimitiveType.Cube, casas, new Vector3(0, 0.12f * k, pal.z + 5.5f + (3 - k) * 0.9f), new Vector3(7f, 0.24f * k, 0.9f), degrau);
-            foreach (float x in new[] { -2.6f, 2.6f })
-                Primitiva(PrimitiveType.Cube, casas, new Vector3(x, 5.2f, pal.z + 5.15f), new Vector3(0.9f, 2.4f, 0.05f), tapete);
-            foreach (float x in new[] { -4.4f, 4.4f }) Kit("Props", "Banner_1", casas, new Vector3(x, 0, pal.z + 8.5f), 0f, 1f, "prop");
+            foreach (float x in new[] { -3f, 3f })
+            {
+                var pfE = AssetDatabase.LoadAssetAtPath<GameObject>($"{GERADO}/Interiores/Estandarte.prefab"); if (!pfE) break;
+                var es = (GameObject)PrefabUtility.InstantiatePrefab(pfE, casas); es.transform.position = new Vector3(x, 6.35f, pal.z + 5.16f); es.transform.localScale = Vector3.one * 1.1f; Tingir(es, "", new Color(0.86f, 0.26f, 0.34f));
+            }
+            foreach (float x in new[] { -5f, 5f }) { var ms = Cenario("MastroEstandarte", casas, new Vector3(x, 0, pal.z + 9f), 0f); if (ms) Caixa(ms, new Vector3(0.9f, 4f, 0.9f), new Vector3(0, 2f, 0)); }
             NomeLugar(casas, "Palácio Real", pal + new Vector3(0, 0, 8f), 11f);
 
             Muralha(casas);
@@ -397,8 +400,7 @@ namespace Heroi.Editor
             // barreira da Ponte Turva (vistoria)
             var pt = Terreno.PONTE_TURVA;
             var bar = new GameObject("Barreira da Vistoria"); bar.transform.SetParent(raiz); bar.transform.position = new Vector3(pt.x, 0, pt.z - 12f);
-            var amarelo = NovoToon("Barreira", new Color(0.95f, 0.85f, 0.3f), null); amarelo = Salvar(amarelo, MATS + "/Barreira.mat");
-            foreach (float x in new[] { -1.7f, 0f, 1.7f }) Primitiva(PrimitiveType.Cube, bar.transform, new Vector3(x, Altura(pt.x, pt.z - 12f) + 0.9f, 0), new Vector3(1.5f, 1.1f, 0.22f), amarelo);
+            Cenario("BarreiraVistoria", bar.transform, new Vector3(pt.x, Altura(pt.x, pt.z - 12f), pt.z - 12f), 180f);
             Edital(raiz, new Vector3(pt.x + 4.4f, 0, pt.z - 13.2f), 180f);
             var bc = bar.AddComponent<BoxCollider>(); bc.size = new Vector3(7f, 4f, 0.6f); bc.center = new Vector3(0, Altura(pt.x, pt.z - 12f) + 1.5f, 0);
             r.barreira = bar;
@@ -581,7 +583,7 @@ namespace Heroi.Editor
             g.arauto = MoradorEm("npc_h2", new Vector3(-9f, 0.8f, -7f), 60f, "Idle_Talking_Loop", "Arauto", raiz);
             g.arauto.transform.position = new Vector3(-9f, 0.8f, -7f);
             g.guarda = MoradorEm("guarda", Terreno.PALACIO + new Vector3(5.2f, 0, 9f), 0f, "Idle_FoldArms_Loop", "Guarda", raiz);
-            var padeiro = MoradorEm("npc_h1", new Vector3(-10f, 0, 8f), 135f, "Idle_Loop", "Padeiro", raiz);
+            var padeiro = MoradorEm("npc_h1", new Vector3(-9.4f, 0, 3.4f), 100f, "Idle_Loop", "Padeiro", raiz);
             padeiro.falas = new List<Fala> { F("Padeiro", "Ninguém quer ser herói. O último candidato se fingiu de batata pra fugir do alistamento.") };
             var senhora = MoradorEm("npc_m1", new Vector3(8f, 0, 9f), -135f, "Idle_Loop", "Senhora", raiz);
             senhora.falas = new List<Fala> { F("Senhora", "Rapaz, da próxima vez que for pegar um porco, confira se é um porco.") };

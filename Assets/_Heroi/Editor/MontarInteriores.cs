@@ -152,7 +152,7 @@ namespace Heroi.Editor
                 tex.Apply(); File.WriteAllBytes(pt, tex.EncodeToPNG()); Object.DestroyImmediate(tex); AssetDatabase.ImportAsset(pt);
             }
             var mt = NovoToon("Janela_Ceu", Color.white, AssetDatabase.LoadAssetAtPath<Texture2D>(pt));
-            mt.SetFloat("_OutlineWidth", 0f); mt.SetFloat("_RimForca", 0f); mt.SetFloat("_Emissao", 1f); mt.SetFloat("_EmissaoTex", 1f); mt.SetColor("_EmissaoCor", new Color(0.62f, 0.62f, 0.62f));
+            mt.SetFloat("_OutlineWidth", 0f); mt.SetFloat("_RimForca", 0f); mt.SetFloat("_Emissao", 1f); mt.SetFloat("_EmissaoTex", 1f); mt.SetColor("_EmissaoCor", new Color(0.62f, 0.62f, 0.62f)); mt.SetFloat("_NoiteEscurece", 1f);
             _ceuJanela = Salvar(mt, MATS + "/Janela_Ceu.mat");
             return _ceuJanela;
         }
