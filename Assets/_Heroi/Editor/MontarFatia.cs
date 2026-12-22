@@ -76,7 +76,7 @@ namespace Heroi.Editor
             var grupo = CriarGrupo(dario);
             EspelhoNaPraca(mundo.transform);
             HistoriaCena(pf, bestiario, gente, inter, entraCartorio, entraPalacio, arred, sol);
-            var grama = GramaInstanciada(chao);
+            var grama = GramaInstanciada(chao); GramadosDasVilas(grama);
             var graf = new GameObject("Graficos").AddComponent<Graficos>();
             graf.grama = grama; graf.camadaArvore = _camadaArvore; graf.camadaMiudo = _camadaMiudo;
             graf.ssao = AcharSsao();

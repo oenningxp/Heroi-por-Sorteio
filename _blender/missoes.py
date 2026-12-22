@@ -516,6 +516,27 @@ def mastro():
     return entregar(obs, "MastroEstandarte", res=1024)
 
 
+def estandarte_parede():
+    """Estandarte da fachada do palácio (1,5 x 3,6 m): a origem é o meio da vara, encostada na parede."""
+    H.limpar(); obs = []
+    mad = H.material("EP_Madeira", MADEIRA, 0.2, escala=10); ouro = H.material("EP_Ouro", OURO, 0.08); pano = H.material("EP_Pano", [(0, "#7a1628"), (0.6, "#b52a3e"), (1, "#d8485a")], 0.1, escala=3); faixa = H.material("EP_Faixa", [(0, "#5c0f1e"), (1, "#8a1c30")], 0.06, escala=3)
+    tb(obs, [(-0.88, -0.14, 0), (0.88, -0.14, 0)], 0.045, mad, lados=8)
+    for s in (-1, 1): bl(obs, 0.08, ouro, (s * 0.92, -0.14, 0)); tb(obs, [(s * 0.62, 0.02, 0), (s * 0.62, -0.14, 0)], 0.03, ouro, lados=6)
+    def folha(larg, comp, bico, y, mat, n=12):
+        lin = []
+        for i in range(n + 1):
+            u = i / n; lin.append([(x * larg, y + 0.03 * math.sin(u * 5 + x * 2.2) * u, -0.03 - comp * u - (0.0 if i < n else bico * (1 - abs(x)))) for x in (-1, -0.5, 0, 0.5, 1)])
+        o = C._grade("pano", lin[::-1], mat); md = o.modifiers.new("e", "SOLIDIFY"); md.thickness = 0.025; H.aplicar_mods(o); obs.append(o); return lin
+    lin = folha(0.75, 3.1, 0.5, -0.15, pano); folha(0.16, 3.1, 0.62, -0.175, faixa)
+    for s in (0, 4): tb(obs, [l[s] for l in lin], 0.026, ouro, lados=6)
+    tb(obs, [lin[-1][k] for k in range(5)], 0.026, ouro, lados=6)
+    def rec(pts, e=0.03): o = plano(obs, pts, ouro, y=0, esp=e); H.por(o, loc=(0, -0.235, -1.05))
+    for pts in ([(-0.44, -0.2), (0.44, -0.2), (0.47, 0.06), (-0.47, 0.06)], [(-0.44, -0.37), (0.44, -0.37), (0.44, -0.26), (-0.44, -0.26)], [(-0.47, 0.0), (-0.18, 0.0), (-0.52, 0.32)], [(-0.25, 0.0), (0.25, 0.0), (0, 0.42)], [(0.18, 0.0), (0.47, 0.0), (0.52, 0.32)]): rec(pts)
+    for x, z in ((-0.52, 0.35), (0, 0.46), (0.52, 0.35)): bl(obs, 0.06, ouro, (x, -0.235, -1.05 + z))
+    for k in range(5): a = math.radians(90 + 72 * k); b = math.radians(126 + 72 * k); c = math.radians(54 + 72 * k); plano(obs, [(0, 0), (0.12 * math.cos(c), 0.12 * math.sin(c)), (0.3 * math.cos(a), 0.3 * math.sin(a)), (0.12 * math.cos(b), 0.12 * math.sin(b))], ouro, y=0, esp=0.03); H.por(obs[-1], loc=(0, -0.235, -2.2))
+    return entregar(obs, "EstandarteParede", res=1024)
+
+
 def barricada():
     """Barricada do castelo (5,2 m): cavaletes em X, toras apontadas e uma placa pouco ameaçadora."""
     H.limpar(); obs = []; rnd = random.Random(17)
@@ -606,9 +627,9 @@ I.TODOS.update({
     "RochedoA": rochedo_a, "RochedoB": rochedo_b, "SuporteCajados": suporte_cajados, "ForjaPedra": forja_pedra, "MonteOuro": monte_ouro,
     "PosteLanterna": poste_lanterna, "FarolGelo": farol_gelo, "MostradorRelogio": mostrador, "CarrinhoMina": carrinho_mina, "FogueiraBase": fogueira,
     "FontePraca": fonte_praca, "EspelhoMagico": espelho, "CristalGrande": cristais,
-    "JanelaLarga": janela_larga, "Floreira": floreira, "MastroEstandarte": mastro, "Barricada": barricada, "BarreiraVistoria": cavalete,
+    "JanelaLarga": janela_larga, "Floreira": floreira, "MastroEstandarte": mastro, "EstandarteParede": estandarte_parede, "Barricada": barricada, "BarreiraVistoria": cavalete,
     "Coruja": coruja, "CorujaAsa": coruja_asa, "MochilaMercador": mochila, "PlacaGreve": placa_greve,
 })
 NOVOS = ["QuadroEdital", "Palanque", "PalcoFestival", "PlacaFila", "TorreVigia", "RochedoA", "RochedoB", "SuporteCajados", "ForjaPedra", "MonteOuro",
          "PosteLanterna", "FarolGelo", "MostradorRelogio", "CarrinhoMina", "FogueiraBase", "FontePraca", "EspelhoMagico", "CristalGrande", "JanelaLarga", "Floreira",
-         "MastroEstandarte", "Barricada", "BarreiraVistoria", "Coruja", "CorujaAsa", "MochilaMercador", "PlacaGreve"]
+         "MastroEstandarte", "EstandarteParede", "Barricada", "BarreiraVistoria", "Coruja", "CorujaAsa", "MochilaMercador", "PlacaGreve"]

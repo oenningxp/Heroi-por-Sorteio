@@ -76,11 +76,7 @@ namespace Heroi.Editor
             var degrau = MaterialBase();
             for (int k = 1; k <= 3; k++)
                 Primitiva(PrimitiveType.Cube, casas, new Vector3(0, 0.12f * k, pal.z + 5.5f + (3 - k) * 0.9f), new Vector3(7f, 0.24f * k, 0.9f), degrau);
-            foreach (float x in new[] { -3f, 3f })
-            {
-                var pfE = AssetDatabase.LoadAssetAtPath<GameObject>($"{GERADO}/Interiores/Estandarte.prefab"); if (!pfE) break;
-                var es = (GameObject)PrefabUtility.InstantiatePrefab(pfE, casas); es.transform.position = new Vector3(x, 6.35f, pal.z + 5.16f); es.transform.localScale = Vector3.one * 1.1f; Tingir(es, "", new Color(0.86f, 0.26f, 0.34f));
-            }
+            foreach (float x in new[] { -3f, 3f }) Cenario("EstandarteParede", casas, new Vector3(x, 10.2f, pal.z + 5.2f), 0f);
             foreach (float x in new[] { -5f, 5f }) { var ms = Cenario("MastroEstandarte", casas, new Vector3(x, 0, pal.z + 9f), 0f); if (ms) Caixa(ms, new Vector3(0.9f, 4f, 0.9f), new Vector3(0, 2f, 0)); }
             NomeLugar(casas, "Palácio Real", pal + new Vector3(0, 0, 8f), 11f);
 

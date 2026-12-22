@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -92,6 +93,45 @@ namespace Heroi.Editor
                 n++; Debug.LogWarning($"[Heroi] Longe do chão: {Caminho(c.transform)} em {p} (chão {Altura(p.x, p.z):0.0})");
             }
             Debug.Log($"[Heroi] Alturas conferidas: {n} fora do lugar.");
+        }
+
+        /// <summary>
+        /// Onde pode nascer grama aparada dentro das vilas: fora do calçamento, das casas e dos objetos.
+        /// Roda com os colisores já no lugar e antes de juntar as malhas.
+        /// </summary>
+        static void GramadosDasVilas(Grama g)
+        {
+            const float P = Grama.PASSO_GRAMADO; const int CAM = 31;
+            Physics.SyncTransforms();
+            var tmp = new List<GameObject>();
+            foreach (var mr in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                if (mr.sharedMaterial && mr.sharedMaterial.name == "Calcamento")
+                {
+                    var c = new GameObject("tmp") { layer = CAM }; c.transform.SetPositionAndRotation(mr.transform.position, mr.transform.rotation); c.transform.localScale = mr.transform.lossyScale;
+                    c.AddComponent<MeshCollider>().sharedMesh = mr.GetComponent<MeshFilter>().sharedMesh; tmp.Add(c);
+                }
+            Physics.SyncTransforms();
+            g.gramados.Clear(); var bate = new Collider[24]; int livres = 0;
+            foreach (var r in Terreno.REGIOES)
+            {
+                bool cidade = r.id == "pedraluz"; float raio = cidade ? Terreno.RAIO_MURALHA + 1f : r.raio * 0.6f; var c = r.centro;
+                int lado = Mathf.CeilToInt(raio * 2f / P); var m = new Grama.Gramado { x0 = c.x - raio, z0 = c.z - raio, lado = lado, livre = new byte[lado * lado] }; int n = 0;
+                for (int iz = 0; iz < lado; iz++)
+                    for (int ix = 0; ix < lado; ix++)
+                    {
+                        float x = m.x0 + (ix + 0.5f) * P, z = m.z0 + (iz + 0.5f) * P;
+                        if ((x - c.x) * (x - c.x) + (z - c.z) * (z - c.z) > raio * raio || Terreno.BiomaSemGrama(x, z)) continue;
+                        float h = Altura(x, z); if (h < 0.1f || h > 40f) continue;
+                        if (Physics.Raycast(new Vector3(x, h + 3f, z), Vector3.down, 6f, 1 << CAM)) continue;
+                        int k = Physics.OverlapBoxNonAlloc(new Vector3(x, h + 0.4f, z), new Vector3(0.3f, 0.7f, 0.3f), bate, Quaternion.identity, ~(1 << CAM), QueryTriggerInteraction.Ignore);
+                        bool ocupado = false; for (int i = 0; i < k && !ocupado; i++) ocupado = !bate[i].name.StartsWith("Chao");
+                        if (ocupado) continue;
+                        m.livre[iz * lado + ix] = 1; n++;
+                    }
+                if (n > 0) { g.gramados.Add(m); livres += n; }
+            }
+            foreach (var t in tmp) Object.DestroyImmediate(t);
+            Debug.Log($"[Heroi] Gramados: {g.gramados.Count} vilas, {livres * P * P:0} m² de grama aparada.");
         }
     }
 }

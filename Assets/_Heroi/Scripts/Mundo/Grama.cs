@@ -22,6 +22,11 @@ namespace Heroi
         public Texture2D mascara;              // R = onde pode ter grama (opcional)
         public List<Vector4> zonasSemGrama = new();  // x,z = centro, w = raio (praça, estrada…)
 
+        /// <summary>Gramado aparado dentro de uma vila: grade de 0,5 m com o que está livre de calçamento, casa e objeto (o montador preenche).</summary>
+        [System.Serializable] public class Gramado { public float x0, z0; public int lado; public byte[] livre; }
+        public List<Gramado> gramados = new();
+        public const float PASSO_GRAMADO = 0.5f;
+
         Mesh _lamina;
         RenderParams _rp;
 
@@ -125,7 +130,8 @@ namespace Heroi
                 if (h < 0.1f || h > 40f) continue;
                 dx /= passo; dz /= passo;
                 if (dx * dx + dz * dz > 0.78f) continue;                          // barranco (~ normal.y < 0,75)
-                if (Terreno.LugarSemGrama(x, z) || Bloqueado(x, z)) continue;
+                if (Terreno.LugarSemGrama(x, z)) { if (!NoGramado(x, z)) continue; altura *= 0.52f; larg *= 0.9f; }
+                if (Bloqueado(x, z)) continue;
                 if (pertoEstrada && Terreno.DistEstrada(x, z) < 3.2f) continue;
                 lista.Add(Matriz(x, h - 0.03f, z, ax, ay, az, larg, altura));
             }
@@ -203,6 +209,16 @@ namespace Heroi
             int r = Mathf.CeilToInt(raio * 2f), cx = Mathf.FloorToInt(p.x * 2f), cz = Mathf.FloorToInt(p.z * 2f);
             lock (_clareiras)   // as tarefas da grama leem esta lista
                 for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) if (i * i + j * j <= r * r) _clareiras.Add(Celula(cx + i, cz + j));
+        }
+
+        bool NoGramado(float x, float z)
+        {
+            foreach (var g in gramados)
+            {
+                int ix = (int)((x - g.x0) / PASSO_GRAMADO), iz = (int)((z - g.z0) / PASSO_GRAMADO);
+                if (x >= g.x0 && z >= g.z0 && ix < g.lado && iz < g.lado) return g.livre[iz * g.lado + ix] != 0;
+            }
+            return false;
         }
 
         bool Bloqueado(float x, float z)
