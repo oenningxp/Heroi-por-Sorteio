@@ -44,8 +44,13 @@ namespace Heroi
             foreach (float lado in new[] { -1f, 1f }) Pedrificar(Caixa(new Vector3(3, 10, 90), V(44f * lado, 5, -20), pedra), pedra * 1.45f);
             Pedrificar(Caixa(new Vector3(90, 10, 3), V(0, 5, -78), pedra), pedra * 1.45f);
             var piso = Caixa(new Vector3(85, 0.2f, 100), V(0, 0.05f, -28), new Color(0.32f, 0.3f, 0.36f));
+            piso.GetComponent<Renderer>().sharedMaterial = Texturado(new Color(0.42f, 0.39f, 0.5f), "blocos", 7f, 0f);
             // sala do trono: plataforma, trono e a almofada
-            Caixa(new Vector3(30, 0.6f, 22), TRONO + V(0, 0.3f, 0), new Color(0.25f, 0.18f, 0.3f));
+            Caixa(new Vector3(30, 0.6f, 22), TRONO + V(0, 0.3f, 0), new Color(0.25f, 0.18f, 0.3f)).GetComponent<Renderer>().sharedMaterial = Texturado(new Color(0.62f, 0.52f, 0.78f), "xadrez", 5f, 0.6f);
+            var tapete = Caixa(new Vector3(4.2f, 0.03f, 19f), TRONO + V(0, 0.615f, 1.5f), new Color(0.55f, 0.12f, 0.24f)); Object.Destroy(tapete.GetComponent<Collider>());
+            tapete.GetComponent<Renderer>().sharedMaterial = Texturado(new Color(0.62f, 0.14f, 0.28f), "papel", 2.4f, 0f);
+            foreach (float x in new[] { -5.2f, 5.2f }) foreach (float z in new[] { -8.6f, 0f, 8.6f }) Solido(Modelo("Candelabro", Chao(TRONO + V(x, 0, z)) + Vector3.up * 0.6f, x * 9f, Vector3.one * 1.5f), 0.32f, 2.4f);
+            foreach (float x in new[] { -11f, 11f }) foreach (float z in new[] { -9f, 9f }) Solido(Modelo("ColunaPalacio", Chao(TRONO + V(x, 0, z)) + Vector3.up * 0.6f, 0f, new Vector3(1.1f, 1.15f, 1.1f)), 0.7f, 7f);
             var tronoCx = Caixa(new Vector3(3, 4.5f, 1.5f), TRONO + V(0, 2.85f, -9), new Color(0.4f, 0.2f, 0.45f));
             bool temTrono = Modelo("Trono", Chao(TRONO + V(0, 0, -9)) + Vector3.up * 0.6f, 0f, tronoCx);
             var alm = Caixa(new Vector3(1.6f, 0.35f, 1.2f), TRONO + V(0, temTrono ? 2.05f : 1.4f, temTrono ? -9.1f : -8.4f), new Color(0.85f, 0.75f, 0.35f), 6f);
@@ -54,9 +59,7 @@ namespace Heroi
             NomeLugar("Castelo do Crepúsculo", MURALHA + V(0, 10), 16f);
             NomeLugar("Sala do Trono", TRONO, 12f);
             // acampamento do grupo
-            Luz(ACAMPAMENTO + V(0, 1.2f, 0), new Color(1f, 0.6f, 0.3f), 2.5f, 10f);
-            var ch = Cilindro(0.5f, 1.2f, ACAMPAMENTO + V(0, 0.6f, 0), Color.white, false);
-            ch.GetComponent<Renderer>().sharedMaterial = Efeitos.MaterialBrilho(new Color(1f, 0.55f, 0.2f));
+            FogueiraEm(ACAMPAMENTO);
             NomeLugar("Acampamento do Grupo", ACAMPAMENTO, 10f);
 
             _cozinheiro = Npc("Demônio Cozinheiro", PATIO + V(-25, -10), Mathf.PI / 2f);

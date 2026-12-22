@@ -37,7 +37,7 @@ namespace Heroi.Editor
             _ctrlInimigoHumano = null; _toon.Clear(); _toonChave.Clear(); _contJavali = 0; _parados.Clear(); _portasPedraluz.Clear(); _basesPovo = null; _pedraEstatua = null;
             _rng = new System.Random(42);
             Pastas();
-            _shToon = Shader.Find("Heroi/Toon");
+            _shToon = Shader.Find("Heroi/Toon"); _casaBase = null; MateriaisDoJogo();
             _camadaPersonagem = GarantirCamada("Personagem", 8);
             _camadaArvore = GarantirCamada("Arvore", 9);
             _camadaMiudo = GarantirCamada("Miudo", 10);
@@ -93,7 +93,7 @@ namespace Heroi.Editor
                     Combinar(filho, 50f, "Colina", "Barreira", "Fogueira", "Agua", "Estatua", "Placa", "Povo", "Lojista", "Estalajadeiro", "Fila");
             // salas (casas, loja, pousada): cada uma vira poucas malhas; gente e portas ficam de fora
             foreach (var t in mundo.GetComponentsInChildren<Transform>(true).Where(t => t && t.name.StartsWith("Fixo ")).ToList()) Combinar(t, 700f, "Chama");
-            ConferirMateriais();
+            ConferirMateriais(); ConferirAlturas(mundo.transform);
             EditorSceneManager.SaveScene(cena, CENA);
             var lista = EditorBuildSettings.scenes.Where(s => s.path != CENA).ToList();
             lista.Add(new EditorBuildSettingsScene(CENA, true));   // depois da cena de abertura
@@ -279,6 +279,14 @@ namespace Heroi.Editor
             return go;
         }
 
+        static Material _casaBase;
+        /// <summary>Alvenaria de blocos: embasamento das casas e degraus do palácio.</summary>
+        static Material MaterialBase()
+        {
+            if (!_casaBase) _casaBase = Salvar(NaMedida(NovoToon("Base", new Color(0.76f, 0.72f, 0.68f), null), "blocos", 2.8f), MATS + "/Casa_Base.mat");
+            return _casaBase;
+        }
+
         static void Toonizar(GameObject go, string categoria)
         {
             foreach (var r in go.GetComponentsInChildren<Renderer>())
@@ -297,10 +305,12 @@ namespace Heroi.Editor
             Texture tex = src.HasProperty("baseColorTexture") ? src.GetTexture("baseColorTexture") : src.HasProperty("_BaseMap") ? src.GetTexture("_BaseMap") : src.mainTexture;
             Color cor = src.HasProperty("baseColorFactor") ? src.GetColor("baseColorFactor") : src.HasProperty("_BaseColor") ? src.GetColor("_BaseColor") : Color.white;
             string n = src.name.ToLowerInvariant();
-            string chave = $"{(tex ? AssetDatabase.GetAssetPath(tex) + "#" + tex.name : "-")}_{ColorUtility.ToHtmlStringRGBA(cor)}_{categoria}_{n.Contains("leaf") || n.Contains("leaves")}";
+            bool vertice = n.Contains("vertex");
+            string chave = $"{(tex ? AssetDatabase.GetAssetPath(tex) + "#" + tex.name : "-")}_{ColorUtility.ToHtmlStringRGBA(cor)}_{categoria}_{n.Contains("leaf") || n.Contains("leaves")}_{vertice}";
             if (_toonChave.TryGetValue(chave, out var igual)) { _toon[src] = igual; return igual; }
             bool folha = categoria == "folha" || categoria == "trigo" || n.Contains("leaf") || n.Contains("leaves") || n.Contains("foliage") || n.Contains("grass") || n.Contains("flower") || n.Contains("petal") || n.Contains("vine");
             m = NovoToon(src.name + "_" + categoria, cor, tex);
+            if (vertice) m.SetFloat("_UsarVertCor", 1f);   // frutas, livros, poções e moedas: a cor vem pintada na malha
             if (folha)
             {
                 m.SetFloat("_Cutoff", 0.45f);
@@ -471,7 +481,7 @@ namespace Heroi.Editor
             Estatico(fonte);
 
             // bancos, barracas da feira e barris (mesmas posições do pedraluz.gd)
-            foreach (var b in new[] { new Vector3(9.5f, 0, 0.5f), new Vector3(-6.5f, 0, 7.5f), new Vector3(-6.8f, 0, -7f), new Vector3(7f, 0, -6.8f) })
+            foreach (var b in new[] { new Vector3(9.5f, 0, 0.5f), new Vector3(-6.5f, 0, 7.5f), new Vector3(-6.8f, 0, -7f), new Vector3(3.4f, 0, -9.6f) })
             {
                 var u = G(b); float yaw = Mathf.Atan2(-u.x, -u.z) * Mathf.Rad2Deg;
                 var bench = Kit("Props", "Bench", praca, u, yaw, 1f, "prop");
@@ -493,7 +503,7 @@ namespace Heroi.Editor
                 var c2 = Kit("Props", e.b, praca, u + q * new Vector3(-0.5f, 0, 0.9f), yaw + 12f, 1f, "prop");
                 if (c1) Estatico(c1); if (c2) Estatico(c2);
             }
-            foreach (var (p, nome) in new[] { (new Vector3(7.5f, 0, 9.5f), "Barrel"), (new Vector3(8.3f, 0, 10.4f), "Barrel"), (new Vector3(11f, 0, 6.5f), "Crate_Wooden"), (new Vector3(11.2f, 0, 7.6f), "Crate_Wooden"), (new Vector3(-9.5f, 0, -6f), "Barrel"), (new Vector3(-10.4f, 0, -7f), "Crate_Wooden") })
+            foreach (var (p, nome) in new[] { (new Vector3(5.4f, 0, 12.2f), "Barrel"), (new Vector3(6.2f, 0, 12.9f), "Barrel"), (new Vector3(11f, 0, 6.5f), "Crate_Wooden"), (new Vector3(11.2f, 0, 7.6f), "Crate_Wooden"), (new Vector3(-9.5f, 0, -6f), "Barrel"), (new Vector3(-10.4f, 0, -7f), "Crate_Wooden") })
             {
                 var g = Kit("Props", nome, praca, G(p), (float)_rng.NextDouble() * 360f, 1f, "prop");
                 if (g) { ColisorPelosLimites(g); Estatico(g); }
@@ -638,9 +648,7 @@ namespace Heroi.Editor
                 (new Vector3(hx, 0, -hz), Vector3.forward, Mathf.PI / 2f, prof >> 1, false),
             };
             // base de pedra para esconder o desnível do terreno
-            var baseM = NovoToon("Base", new Color(0.66f, 0.62f, 0.58f), null);
-            if (!AssetDatabase.LoadAssetAtPath<Material>(MATS + "/Casa_Base.mat")) baseM = Salvar(baseM, MATS + "/Casa_Base.mat");
-            baseM = AssetDatabase.LoadAssetAtPath<Material>(MATS + "/Casa_Base.mat");
+            var baseM = MaterialBase();
             Primitiva(PrimitiveType.Cube, casa, new Vector3(0, -0.6f, 0), new Vector3(larg + 0.3f, 1.25f, prof + 0.3f), baseM);
 
             for (int andar = 0; andar < andares; andar++)

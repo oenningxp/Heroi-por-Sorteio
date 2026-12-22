@@ -22,28 +22,25 @@ namespace Heroi
             {
                 float a = Mathf.PI * 2f * i / 16f;
                 if (Mathf.Abs(Mathf.DeltaAngle(a * Mathf.Rad2Deg, 90f)) < 17f) continue;
-                Caixa(new Vector3(6, 5, 3), CRATERA + V(Mathf.Cos(a) * 20f, 2.5f, Mathf.Sin(a) * 20f), new Color(0.25f, 0.22f, 0.22f), -a * Mathf.Rad2Deg + 90f);
+                Rochedo(Caixa(new Vector3(6, 5, 3), CRATERA + V(Mathf.Cos(a) * 20f, 2.5f, Mathf.Sin(a) * 20f), new Color(0.25f, 0.22f, 0.22f), -a * Mathf.Rad2Deg + 90f), new Color(0.3f, 0.24f, 0.24f));
             }
-            Cilindro(17f, 0.08f, CRATERA + V(0, 0.04f, 0), new Color(0.2f, 0.17f, 0.17f), false);
-            for (int i = 0; i < 8; i++)
-            {
-                float a = Mathf.PI * 2f * i / 8f;
-                var f = Caixa(new Vector3(0.3f, 0.05f, Random.Range(3f, 7f)), CRATERA + V(Mathf.Cos(a) * 8f, 0.1f, Mathf.Sin(a) * 8f), Color.white, a * Mathf.Rad2Deg);
-                Object.Destroy(f.GetComponent<Collider>());
-                f.GetComponent<Renderer>().sharedMaterial = Efeitos.MaterialBrilho(new Color(1f, 0.45f, 0.12f));
-            }
+            Cilindro(17f, 0.08f, CRATERA + V(0, 0.04f, 0), new Color(0.2f, 0.17f, 0.17f), false).GetComponent<Renderer>().sharedMaterial = Lava();
+            foreach (float x in new[] { -9f, 9f }) Luz(CRATERA + V(x, 1.6f, 0), new Color(1f, 0.42f, 0.15f), 1.8f, 14f);
             NomeLugar("Cratera do Ignatius", CRATERA, 18f);
             // rio de lava endurecida
             var rio = Caixa(new Vector3(12, 0.08f, 70), LAVA + V(0, 0.04f, 0), new Color(0.18f, 0.15f, 0.15f));
             Object.Destroy(rio.GetComponent<Collider>());
+            rio.GetComponent<Renderer>().sharedMaterial = Lava();
             NomeLugar("Rio de Lava Fria", LAVA, 12f);
             // forjas apagadas da vila
             for (int i = 0; i < 3; i++)
             {
                 var p = VILA + V(-8 + i * 8, -10);
-                Caixa(new Vector3(2.2f, 1.6f, 2.2f), p + V(0, 0.8f, 0), new Color(0.3f, 0.28f, 0.28f));
-                Cilindro(0.45f, 3f, p + V(0, 3f, 0), new Color(0.35f, 0.3f, 0.3f));
+                var bx = Caixa(new Vector3(2.2f, 1.6f, 2.2f), p + V(0, 0.8f, 0), new Color(0.3f, 0.28f, 0.28f));
+                var ch = Cilindro(0.45f, 3f, p + V(0, 3f, 0), new Color(0.35f, 0.3f, 0.3f));
+                Modelo("ForjaPedra", Chao(p), 0f, Vector3.one * 0.85f, bx, ch);
             }
+            if (Progresso.Flags.Contains("cap7_forjas_feita")) AcenderForjas();
             _mestra = Npc("Mestra Brasa", VILA + V(0, -4), Mathf.PI);
             _cacadora = Npc("Caçadora Fuligem", VILA + V(8, 4), -Mathf.PI / 2f);
             Secundaria(_mestra, "forjas", "Reacender as forjas", "Traga 3 brasas vivas do rio de lava para as forjas", new[]
@@ -143,7 +140,13 @@ namespace Heroi
             yield return FalarCom(_mestra, "Leve as brasas para a Mestra Brasa");
             yield return Falar(L("Mestra Brasa", "As três forjas acesas! Ferrovento que se cuide. Toma, uma armadura forjada no capricho.", "BRA_C7_006"));
             DarItem("Armadura de Brasa", "armadura_brasa");
+            AcenderForjas();
             ConcluirSecundaria("forjas", 120, 40);
+        }
+
+        void AcenderForjas()
+        {
+            for (int i = 0; i < 3; i++) FogoVivo.Novo(raiz, Chao(VILA + V(-8 + i * 8, 0, -9.87f)) + Vector3.up * 1.02f, 0.95f, 10f, 2.8f);
         }
 
         IEnumerator Salamandras()
@@ -173,11 +176,8 @@ namespace Heroi
 
         void Start()
         {
-            _chama = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Destroy(_chama.GetComponent<Collider>());
-            _chama.transform.SetParent(transform, false);
-            _chama.transform.localPosition = new Vector3(0, 2.6f, 0); _chama.transform.localScale = new Vector3(0.9f, 1.4f, 0.9f);
-            _chama.GetComponent<Renderer>().sharedMaterial = Efeitos.MaterialBrilho(new Color(1f, 0.55f, 0.15f));
+            var ps = Chamas.Criar(transform, new Vector3(0, 2.15f, 0), 1.7f, new Color(1f, 0.86f, 0.42f), new Color(1f, 0.32f, 0.08f), 0.4f, 0.4f);
+            _chama = ps.gameObject; ps.Play();
             var luz = new GameObject("Luz").AddComponent<Light>();
             luz.transform.SetParent(transform, false); luz.transform.localPosition = new Vector3(0, 2.4f, 0);
             luz.type = LightType.Point; luz.color = new Color(1f, 0.5f, 0.2f); luz.intensity = 2.5f; luz.range = 10f;
@@ -198,14 +198,13 @@ namespace Heroi
         {
             if (_chama) _chama.SetActive(false);
             yield return new WaitForSeconds(5f);
-            if (_chama) _chama.SetActive(true);
+            if (_chama) { _chama.SetActive(true); _chama.GetComponent<ParticleSystem>().Play(); }
         }
 
         protected override Vector3 IA(float dt)
         {
             var a = Alvo();
             if (a == null) return Vector3.zero;
-            if (_chama) _chama.transform.localScale = new Vector3(0.9f, 1.4f, 0.9f) * (1f + Mathf.Sin(t * 9f) * 0.12f);
             _tEspirro -= dt;
             if (_tEspirro <= 0f) Espirrar();
             if (vulneravel) return Vector3.zero;
@@ -242,10 +241,16 @@ namespace Heroi
 
         void Start()
         {
-            var vis = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            vis.transform.SetParent(transform, false);
-            vis.transform.localPosition = new Vector3(0, 0.5f, 0); vis.transform.localScale = new Vector3(2.2f, 0.5f, 2.2f);
-            vis.GetComponent<Renderer>().sharedMaterial = Capitulo.Mat(new Color(0.62f, 0.58f, 0.56f));
+            // montinho de cinza: três calombos macios (o do meio é o sólido)
+            for (int i = 0; i < 3; i++)
+            {
+                var vis = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                vis.transform.SetParent(transform, false);
+                vis.transform.localPosition = i == 0 ? new Vector3(0, 0.1f, 0) : Quaternion.Euler(0, 70f + i * 130f, 0) * new Vector3(0, 0.02f, 0.75f);
+                vis.transform.localScale = i == 0 ? new Vector3(2.3f, 1.7f, 2.3f) : new Vector3(1.5f, 0.85f, 1.5f);
+                vis.GetComponent<Renderer>().sharedMaterial = Capitulo.Liso(i == 0 ? new Color(0.66f, 0.62f, 0.6f) : new Color(0.56f, 0.52f, 0.52f));
+                if (i > 0) Destroy(vis.GetComponent<Collider>());
+            }
         }
 
         void OnEnable() => Combate.Registrar(this);

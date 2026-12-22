@@ -18,17 +18,12 @@ namespace Heroi
             // torre do relógio
             var corpoTorre = Cilindro(4.8f, 18f, TORRE + V(0, 9f, -14), new Color(0.55f, 0.55f, 0.62f));
             Modelo("TorreGelo", Chao(TORRE + V(0, 0, -14)), 0f, corpoTorre);
-            var rel = Cilindro(2.6f, 0.3f, TORRE + V(0, 15f, -9.2f), new Color(0.98f, 0.95f, 0.85f), false);
-            rel.transform.rotation = Quaternion.Euler(90f, 0, 0);
-            var pont = Caixa(new Vector3(0.2f, 1.8f, 0.1f), TORRE + V(0, 15.6f, -9f), new Color(0.15f, 0.15f, 0.2f));
-            Object.Destroy(pont.GetComponent<Collider>());
-            Cilindro(16f, 0.1f, TORRE + V(0, 0.05f, 0), new Color(0.75f, 0.82f, 0.9f), false);
+            Modelo("MostradorRelogio", Chao(TORRE + V(0, 0, -9.25f)) + Vector3.up * 15f);
+            Cilindro(16f, 0.1f, TORRE + V(0, 0.05f, 0), new Color(0.75f, 0.82f, 0.9f), false).GetComponent<Renderer>().sharedMaterial = Texturado(new Color(0.8f, 0.88f, 0.98f), "blocos", 5f, 0f);
             NomeLugar("Torre do Relógio", TORRE, 16f);
-            foreach (var f in FAROIS) { Cilindro(1f, 4.5f, f + V(0, 2.25f, 0), new Color(0.6f, 0.7f, 0.85f)); NomeLugar("Farol de Gelo", f, 6f); }
+            foreach (var f in FAROIS) { Modelo("FarolGelo", Chao(f), 0f, Cilindro(1f, 4.5f, f + V(0, 2.25f, 0), new Color(0.6f, 0.7f, 0.85f))); NomeLugar("Farol de Gelo", f, 6f); }
             // fogueira da vila
-            Luz(VILA + V(0, 1.2f, 0), new Color(1f, 0.6f, 0.3f), 2.5f, 10f);
-            var chama = Cilindro(0.5f, 1.2f, VILA + V(0, 0.6f, 0), Color.white, false);
-            chama.GetComponent<Renderer>().sharedMaterial = Efeitos.MaterialBrilho(new Color(1f, 0.55f, 0.2f));
+            FogueiraEm(VILA);
             if (Feito) AcenderFarois();
 
             _guia = Npc("Guia Nevasca", VILA + V(0, -6), Mathf.PI);
@@ -48,8 +43,8 @@ namespace Heroi
         void AcenderFarol(Vector3 f)
         {
             Luz(f + V(0, 5.2f, 0), new Color(0.6f, 0.85f, 1f), 4f, 14f);
-            var b = Cilindro(0.9f, 1.4f, f + V(0, 5.2f, 0), Color.white, false);
-            b.GetComponent<Renderer>().sharedMaterial = Efeitos.MaterialBrilho(new Color(0.65f, 0.9f, 1f));
+            var fg = FogoVivo.Novo(raiz, Chao(f) + Vector3.up * 4.55f, 1.5f, 6f, 1f, 160f);
+            fg.claro = new Color(0.7f, 0.95f, 1f); fg.escuro = new Color(0.2f, 0.45f, 1f); fg.cor = new Color(0.6f, 0.85f, 1f);
         }
 
         void AcenderFarois() { foreach (var f in FAROIS) AcenderFarol(f); }

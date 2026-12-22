@@ -220,6 +220,28 @@ namespace Heroi.Editor
             var f = g.AddComponent<FogoVivo>(); f.tamanho = tam; f.alcance = alcance; f.forca = forca; f.chamas = chamas; if (cor.HasValue) f.cor = cor.Value;
         }
 
+        static System.Random _rngLivros = new(7);   // separado: não muda o sorteio de árvores e casas do mundo
+
+        /// <summary>Enche a estante (Bookcase_2) de livros; na casa simples, louça e potes no meio deles.</summary>
+        static void Prateleiras(SalaNova s, float x, float z, float yaw, float esc, bool soLivros = true)
+        {
+            var g = Quaternion.Euler(0, yaw, 0); var o = new Vector3(x, 0, z);
+            void Em(string nome, float dx, float y, float giro, float e) => Movel(s, nome, o + g * new Vector3(dx * esc, y * esc + 0.004f, 0.03f * esc), yaw + giro, e * esc, false);
+            float[] alturas = { 0.765f, 1.165f, 1.545f, 1.925f };
+            for (int k = 0; k < alturas.Length; k++)
+            {
+                float y = alturas[k]; int sorte = _rngLivros.Next(100);
+                if (soLivros || k % 2 == 1)
+                {
+                    float lado = sorte % 2 == 0 ? -1f : 1f;
+                    if (sorte < 78) { Em("BookGroup_Medium_" + (1 + sorte % 3), -0.1f * lado, y, 0f, 1f); if (sorte < 60) Em("BookGroup_Small_" + (1 + sorte % 3), 0.53f * lado, y, 0f, 0.95f); }
+                    else { Em("BookGroup_Small_1", -0.42f * lado, y, 0f, 1f); Em("Book_Stack_" + (1 + sorte % 2), 0.05f, y, sorte * 3f, 1.05f); Em("BookGroup_Small_3", 0.45f * lado, y, 0f, 1f); }
+                }
+                else if (k == 0) { Em("Vase_4", -0.38f, y, 0f, 0.8f); Em("Mug", 0.02f, y, 40f, 0.95f); Em("Mug", 0.3f, y, 100f, 0.95f); }
+                else { Em("Bottle_1", -0.42f, y, 0f, 0.85f); Em("Table_Plate", 0.1f, y, 0f, 0.9f); Em("Mug", 0.45f, y, 20f, 0.95f); }
+            }
+        }
+
         /// <summary>Mesa posta com cadeiras dos dois lados.</summary>
         static void MesaPosta(SalaNova s, float x, float z, float yaw, bool cadeiras = true, bool comida = true)
         {
@@ -275,7 +297,7 @@ namespace Heroi.Editor
         static void SalasCompartilhadas(Transform mundo)
         {
             var raiz = new GameObject("Salas").transform; raiz.SetParent(mundo);
-            _salas.Clear(); _casasPorReino.Clear(); _tingidos.Clear(); _ceuJanela = null; _miolo = null;
+            _salas.Clear(); _casasPorReino.Clear(); _tingidos.Clear(); _ceuJanela = null; _miolo = null; _rngLivros = new System.Random(7);
             int n = 0;
             void Casa(string tipo, float w, float d, float h, Estilo e, string fundo, string esq, string dir, string frente, Vector4[] gente, System.Action<SalaNova> mobilia, params (string quem, string texto)[] falas)
             {
@@ -297,7 +319,7 @@ namespace Heroi.Editor
                     Tapete(s, 1.7f, -0.4f, 0f, 1.15f, vermelho); MesaPosta(s, 1.7f, -0.4f, 0f);
                     Moveis(s, ("Fogao", 0.1f, 0, -4.72f, 0, 1), ("Shelf_Simple", 2.05f, 1.75f, -4.76f, 0, 1.1f), ("Cabinet", 2.1f, 0, -4.5f, 0, 1), ("Pot_1", 2.0f, 1.86f, -4.55f, 0, 0.8f), ("Vase_4", 2.45f, 1.0f, -4.5f, 0, 0.9f), ("Mug", 1.7f, 1.0f, -4.45f, 40, 1),
                         ("Bed_Twin1", -3.75f, 0, -3.3f, 0, 1), ("Nightstand_Shelf", -2.35f, 0, -4.5f, 0, 0.8f), ("Bed_Twin2", -3.5f, 0, 1.2f, 90, 1), ("Chest_Wood", -3.75f, 0, -1.55f, 180, 0.9f),
-                        ("QuadroMontanha", -2.0f, 1.95f, -4.74f, 0, 0.8f), ("VasoPlanta", 4.2f, 0, 4.1f, 0, 0.9f), ("Barrel", -4.2f, 0, 4.1f, 0, 1), ("Bucket_Wooden_1", -3.5f, 0, 4.2f, 30, 1), ("Bookcase_2", 4.5f, 0, 1.2f, -90, 0.85f));
+                        ("QuadroMontanha", -4.74f, 1.95f, 0.1f, 90, 0.8f), ("VasoPlanta", 4.2f, 0, 4.1f, 0, 0.9f), ("Barrel", -4.2f, 0, 4.1f, 0, 1), ("Bucket_Wooden_1", -3.5f, 0, 4.2f, 30, 1), ("Bookcase_2", 4.5f, 0, 1.2f, -90, 0.85f)); Prateleiras(s, 4.5f, 1.2f, -90f, 0.85f, false);
                     PorLareira(s, new Vector3(4.72f, 0, -2.6f), -90f, 0.85f); Movel(s, "PilhaLenha", new Vector3(4.4f, 0, -4.2f), -90f, 0.7f);
                 },
                 ("Morador", "Visita! Tira o sapato. Não, pode deixar, o chão já viu coisa pior."), ("Moradora", "Fica pra janta? Hoje é sopa de nabo. Ontem também. Amanhã também."),
@@ -321,8 +343,8 @@ namespace Heroi.Editor
             Casa("estudioso", 10f, 10f, 4.2f, new Estilo { reboco = new Color(0.9f, 0.96f, 0.86f), pano = verde }, "-----", "-J-J-", "-J---", "J---J",
                 new[] { new Vector4(-0.6f, 0, -0.9f, 20f) }, s =>
                 {
-                    foreach (float x in new[] { -4.1f, -2.5f, 2.5f, 4.1f }) Movel(s, "Bookcase_2", new Vector3(x, 0, -4.5f), 0f, 1.04f);
-                    Movel(s, "Relogio", new Vector3(0f, 0.55f, -4.74f), 0f, 1.25f, false); Movel(s, "Bookcase_2", new Vector3(4.5f, 0, 2.6f), -90f, 0.95f);
+                    foreach (float x in new[] { -4.1f, -2.5f, 2.5f, 4.1f }) { Movel(s, "Bookcase_2", new Vector3(x, 0, -4.5f), 0f, 1.04f); Prateleiras(s, x, -4.5f, 0f, 1.04f); }
+                    Movel(s, "Relogio", new Vector3(0f, 0.55f, -4.74f), 0f, 1.25f, false); Movel(s, "Bookcase_2", new Vector3(4.5f, 0, 2.6f), -90f, 0.95f); Prateleiras(s, 4.5f, 2.6f, -90f, 0.95f);
                     Tapete(s, 0f, -1.9f, 0f, 1.25f, verde); Movel(s, "MesaEscriba", new Vector3(0f, 0, -2.3f), 0f, 1f); Movel(s, "Chair_1", new Vector3(0f, 0, -3.2f), 0f);
                     Moveis(s, ("BookStand", 2.3f, 0, -1.0f, 200, 1), ("Candelabro", -1.9f, 0, -2.9f, 0, 0.9f), ("Bed_Twin2", -3.4f, 0, 2.9f, 90, 1), ("Nightstand_Shelf", -4.5f, 0, 1.4f, 90, 0.8f), ("Vase_2", 4.2f, 0, -3.4f, 0, 0.8f),
                         ("Book_Stack_1", 1.7f, 0.02f, 0.6f, 20, 1.6f), ("Book_Stack_2", 2.2f, 0.02f, 0.9f, -40, 1.6f), ("Book_Stack_1", -2.6f, 0.02f, -0.7f, 70, 1.5f), ("BookGroup_Medium_1", 3.4f, 0.02f, 0.3f, 15, 1.2f), ("Book_7", 0.9f, 0.02f, 1.2f, 50, 1.4f), ("Book_5", 1.3f, 0.02f, 1.9f, -20, 1.4f),
@@ -339,7 +361,7 @@ namespace Heroi.Editor
                 {
                     PorLareira(s, new Vector3(0f, 0, -4.72f), 0f, 1.05f);
                     Moveis(s, ("Anvil_Log", 1.7f, 0, -1.5f, 30, 1.1f), ("Workbench", 4.1f, 0, -1.2f, -90, 1.05f), ("Workbench_Drawers", 4.1f, 0, -1.2f, -90, 1.05f), ("WeaponStand", -4.0f, 0, -1.2f, 90, 1.1f), ("Whetstone", 3.8f, 0, 1.9f, -110, 1), ("Crate_Metal", 4.1f, 0, 4.0f, 8, 1), ("Crate_Metal", 3.1f, 0, 4.2f, -14, 0.8f),
-                        ("Chain_Coil", 2.6f, 0.02f, 2.9f, 0, 1), ("Bucket_Metal", 1.0f, 0, -2.2f, 0, 1.1f), ("Barrel", -4.2f, 0, -4.0f, 0, 1.1f), ("Peg_Rack", 4.74f, 1.95f, -1.2f, -90, 1.2f), ("Shield_Wooden", -4.72f, 2.0f, -2.6f, 90, 1.1f), ("Shield_Wooden", -4.72f, 2.0f, 0.2f, 90, 1.1f), ("PilhaLenha", 2.6f, 0, -4.55f, 0, 0.9f),
+                        ("Chain_Coil", 2.6f, 0.02f, 2.9f, 0, 1), ("Bucket_Metal", 1.0f, 0, -2.2f, 0, 1.1f), ("Barrel", -4.2f, 0, -4.0f, 0, 1.1f), ("Peg_Rack", 4.74f, 1.95f, -1.2f, -90, 1.2f), ("Shield_Wooden", -4.72f, 2.0f, -4.0f, 90, 1.1f), ("Shield_Wooden", -4.72f, 2.0f, 0.2f, 90, 1.1f), ("PilhaLenha", 2.6f, 0, -4.55f, 0, 0.9f),
                         ("Bed_Twin1", -3.4f, 0, 2.9f, 90, 1), ("Dummy", 2.7f, 0, -3.1f, 200, 1), ("Bench", -2.6f, 0, -4.3f, 0, 0.7f), ("QuadroMontanha", 2.9f, 1.9f, -4.74f, 0, 0.85f));
                     foreach (var (x, z, y) in new[] { (4.62f, -1.6f, 2.0f), (4.62f, -0.8f, 2.0f) }) { var esp = Movel(s, x > 0 && z < -1.2f ? "Sword_Bronze" : "Axe_Bronze", new Vector3(x, y, z), 90f, 0.9f, false); if (esp) esp.transform.localRotation = Quaternion.Euler(180f, 90f, 0f); }
                     var espada = Movel(s, "Sword_Bronze", new Vector3(4.0f, 0.98f, -1.5f), 0f, 0.9f, false); if (espada) espada.transform.localRotation = Quaternion.Euler(90f, 20f, 0f);
@@ -356,7 +378,7 @@ namespace Heroi.Editor
                     foreach (var (x, y) in new[] { (-3.4f, 1.5f), (0f, 1.5f), (3.4f, 1.5f), (0f, 2.4f) }) Movel(s, "Shelf_Small_Bottles", new Vector3(x, y, -4.76f), 0f, 1.15f, false);
                     Moveis(s, ("Cabinet", 0f, 0, -4.5f, 0, 1.1f), ("Potion_1", -0.4f, 1.1f, -4.5f, 0, 1.6f), ("Potion_2", 0f, 1.1f, -4.5f, 0, 1.5f), ("Potion_4", 0.4f, 1.1f, -4.5f, 0, 1.6f), ("Workbench", 4.1f, 0, -2.2f, -90, 1), ("SmallBottles_1", 4.1f, 0.9f, -2.6f, 0, 1.8f), ("Potion_2", 4.0f, 0.9f, -1.8f, 0, 1.4f), ("Bottle_1", 4.2f, 0.9f, -2.1f, 0, 1.2f),
                         ("BookStand", 2.4f, 0, -2.6f, 200, 1), ("Vase_2", -4.1f, 0, -4.0f, 0, 1), ("Vase_4", -3.3f, 0, -4.2f, 0, 1.1f), ("Vase_Rubble_Medium", -4.0f, 0.02f, -2.9f, 0, 0.9f), ("Cage_Small", 4.1f, 0, 0.2f, 15, 1), ("VasoPlanta", 4.1f, 0, 4.1f, 0, 1.1f), ("VasoPlanta", 3.0f, 0, 4.3f, 80, 0.8f), ("VasoPlanta", -4.2f, 0, 0.3f, 40, 0.9f),
-                        ("Bed_Twin2", -3.4f, 0, 2.9f, 90, 1), ("Candelabro", -1.7f, 0, 1.0f, 0, 0.85f), ("Book_Stack_2", 1.9f, 0.02f, 0.9f, 25, 1.6f), ("QuadroPorco", 4.74f, 1.7f, 2.2f, -90, 0.8f));
+                        ("Bed_Twin2", -3.4f, 0, 2.9f, 90, 1), ("Candelabro", -1.7f, 0, 1.0f, 0, 0.85f), ("Book_Stack_2", 1.9f, 0.02f, 0.9f, 25, 1.6f), ("QuadroPorco", 4.74f, 1.7f, 0.1f, -90, 0.8f));
                 },
                 ("Alquimista", "Não bebe o verde. O último que bebeu o verde agora é o vizinho. O vizinho é um sapo."), ("Alquimista", "Tem gosto de pé, mas cura quase tudo. Menos o gosto de pé."),
                 ("Alquimista", "Se o caldeirão espirrar, corre. Se ele falar, corre mais."), ("Alquimista", "Meia dúzia de cogumelos, uma pitada de lua e muita, muita esperança."));
@@ -367,9 +389,9 @@ namespace Heroi.Editor
                 {
                     Tapete(s, 0f, -0.4f, 0f, 1.7f, new Color(0.78f, 0.28f, 0.34f)); Movel(s, "Chandelier", new Vector3(0, 4.5f, -0.4f), 0f, 1.15f, false); LuzSala(s, new Vector3(0, 3.1f, -0.4f), new Color(1f, 0.82f, 0.52f), 8f, 1.6f);
                     PorLareira(s, new Vector3(0f, 0, -4.72f), 0f, 1.08f); Movel(s, "QuadroPorco", new Vector3(0f, 2.45f, -4.05f), 0f, 0.95f, false);
-                    MesaPosta(s, 3.8f, -1.6f, 90f); Movel(s, "Chalice", new Vector3(3.8f, 0.82f, -2.6f), 0f, 1.2f, false);
+                    MesaPosta(s, 3.8f, -1.6f, 90f); Movel(s, "Chalice", new Vector3(3.8f, 0.82f, -2.6f), 0f, 1.2f, false); Prateleiras(s, 5.6f, -4.5f, 0f, 1f);
                     Moveis(s, ("Bed_Twin2", -5.4f, 0, -3.3f, 0, 1.1f), ("Nightstand_Shelf", -4.0f, 0, -4.5f, 0, 0.9f), ("Chest_Wood", -5.4f, 0, -1.35f, 180, 1), ("Coin_Pile", -4.6f, 0.02f, -1.1f, 0, 2f), ("Coin_Pile_2", -4.3f, 0.02f, -1.5f, 0, 2f), ("Candelabro", -2.0f, 0, -4.1f, 0, 1), ("Candelabro", 2.0f, 0, -4.1f, 0, 1),
-                        ("Bookcase_2", 5.6f, 0, -4.5f, 0, 1), ("Relogio", -6.74f, 0.5f, 3.0f, 90, 1.2f), ("QuadroMontanha", 6.74f, 1.9f, -0.2f, -90, 1.1f), ("VasoPlanta", -6.2f, 0, 4.2f, 0, 1.15f), ("VasoPlanta", 6.2f, 0, 4.2f, 60, 1.15f), ("Vase_2", 6.2f, 0, -3.4f, 0, 1), ("Bench", -6.3f, 0, 0.9f, 90, 0.85f), ("Armadura", -2.6f, 0, 4.2f, 180, 0.95f), ("Armadura", 2.6f, 0, 4.2f, 180, 0.95f));
+                        ("Bookcase_2", 5.6f, 0, -4.5f, 0, 1.0f), ("Relogio", -6.74f, 0.5f, 3.0f, 90, 1.2f), ("QuadroMontanha", 6.74f, 1.95f, 0.1f, -90, 0.95f), ("VasoPlanta", -6.2f, 0, 4.2f, 0, 1.15f), ("VasoPlanta", 6.2f, 0, 4.2f, 60, 1.15f), ("Vase_2", 6.2f, 0, -3.4f, 0, 1), ("Bench", -6.3f, 0, 0.9f, 90, 0.85f), ("Armadura", -2.6f, 0, 4.2f, 180, 0.95f), ("Armadura", 2.6f, 0, 4.2f, 180, 0.95f));
                 },
                 ("Barão", "Cuidado com o tapete. Ele vale mais que o seu cavalo. Você nem tem cavalo? Então vale mais que você."), ("Baronesa", "O retrato? É o porco. Todo mundo de bom gosto tem um retrato do porco."),
                 ("Barão", "Heróis entram sempre pela porta da frente? Que progresso."), ("Baronesa", "Aceita um chá? É de folhas de ouro. Não, não pode levar as folhas."), ("Barão", "Meu dinheiro é antigo. A dívida também."));
@@ -381,7 +403,7 @@ namespace Heroi.Editor
                     Tapete(s, 0.8f, -1.2f, 0f, 1.05f, new Color(0.86f, 0.62f, 0.3f)); MesaPosta(s, 0.8f, -1.2f, 0f, true, false);
                     Moveis(s, ("FarmCrate_Apple", 0.2f, 0.82f, -1.2f, 10, 1), ("Table_Plate", 1.5f, 0.82f, -1.0f, 0, 1), ("Mug", 1.2f, 0.82f, -1.5f, 0, 1), ("Fogao", 3.2f, 0, -4.72f, 0, 1), ("FarmCrate_Carrot", -4.1f, 0, 0.6f, 90, 1.2f), ("FarmCrate_Apple", -4.1f, 0, 1.6f, 90, 1.2f), ("FarmCrate_Empty", -4.1f, 0.26f, 1.6f, 70, 1.1f), ("Barrel_Apples", 4.2f, 0, 0.4f, 0, 1.1f), ("Barrel_Apples", 4.2f, 0, 1.5f, 50, 1),
                         ("Bag", 4.1f, 0, 3.9f, 0, 1.2f), ("Bag", 3.2f, 0, 4.2f, 90, 1.1f), ("Bag", 3.8f, 0, 3.0f, 200, 1), ("Bucket_Wooden_1", -2.9f, 0, 4.2f, 0, 1.2f), ("Bed_Twin1", -3.75f, 0, -3.3f, 0, 1), ("Cabinet", 0.6f, 0, -4.5f, 0, 1), ("Carrot", 0.4f, 1.05f, -4.4f, 80, 1), ("Pot_1", 0.9f, 1.0f, -4.5f, 0, 1),
-                        ("Shelf_Arch", 0.6f, 2.1f, -4.76f, 0, 1), ("PilhaLenha", 4.4f, 0, -2.6f, -90, 0.8f), ("VasoPlanta", -4.2f, 0, 4.2f, 0, 0.9f), ("Bench", 4.4f, 0, -1.0f, 90, 0.7f), ("QuadroMontanha", -4.74f, 1.95f, -1.0f, 90, 0.8f));
+                        ("Shelf_Arch", 0.6f, 2.1f, -4.76f, 0, 1), ("PilhaLenha", 4.4f, 0, -2.6f, -90, 0.8f), ("VasoPlanta", -4.2f, 0, 4.2f, 0, 0.9f), ("Bench", 4.4f, 0, -1.0f, 90, 0.7f), ("QuadroMontanha", -4.74f, 1.95f, 0f, 90, 0.8f));
                 },
                 ("Lavrador", "Os javalis comeram a horta, o espantalho e o meu chapéu. Nessa ordem."), ("Lavradora", "Leva um nabo. Leva dois. Por favor, leva todos."),
                 ("Lavrador", "Acordo com o galo. O galo acorda comigo. Ninguém sabe quem começou."), ("Lavradora", "Cenoura faz bem pra vista. Come uma e vê se acha o porco."));
@@ -390,9 +412,9 @@ namespace Heroi.Editor
             Casa("inverno", 10f, 10f, 4f, new Estilo { parede = "UnevenBrick", reboco = new Color(0.9f, 0.94f, 1f), pano = new Color(0.7f, 0.24f, 0.26f), luz = new Color(1f, 0.78f, 0.55f) }, "J---J", "-J---", "---J-", "J---J",
                 new[] { new Vector4(1.5f, 0, -1.4f, 200f), new Vector4(-1.7f, 0, -1.3f, 160f) }, s =>
                 {
-                    PorLareira(s, new Vector3(0f, 0, -4.72f), 0f, 1.08f); Tapete(s, 0f, -2.1f, 0f, 1.2f, new Color(0.75f, 0.26f, 0.28f)); Tapete(s, 0.2f, 2.0f, 0f, 1f, new Color(0.86f, 0.82f, 0.76f), true);
+                    Prateleiras(s, -4.5f, 1.3f, 90f, 0.9f, false); PorLareira(s, new Vector3(0f, 0, -4.72f), 0f, 1.08f); Tapete(s, 0f, -2.1f, 0f, 1.2f, new Color(0.75f, 0.26f, 0.28f)); Tapete(s, 0.2f, 2.0f, 0f, 1f, new Color(0.86f, 0.82f, 0.76f), true);
                     Moveis(s, ("PilhaLenha", -2.3f, 0, -4.5f, 0, 0.95f), ("PilhaLenha", 2.4f, 0, -4.5f, 0, 1), ("Bed_Twin2", -3.75f, 0, -1.8f, 90, 1), ("Bed_Twin1", 3.4f, 0, -1.8f, -90, 1), ("Bench", 0f, 0, -0.9f, 0, 0.8f), ("Barrel", -4.2f, 0, 4.1f, 0, 1.1f), ("Barrel", -3.3f, 0, 4.3f, 50, 1), ("Chest_Wood", 4.2f, 0, 0.3f, -90, 1),
-                        ("Cabinet", 4.5f, 0, 2.2f, -90, 1), ("Mug", 4.5f, 1.0f, 2.0f, 0, 1), ("Pot_1_Lid", 4.5f, 1.0f, 2.5f, 0, 1), ("Bookcase_2", -4.5f, 0, 1.3f, 90, 0.9f), ("Table_Large", 1.9f, 0, 3.6f, 0, 0.9f), ("Stool", 1.2f, 0, 2.7f, 0, 1), ("Stool", 2.6f, 0, 2.7f, 0, 1), ("CandleStick_Triple", 1.9f, 0.74f, 3.6f, 0, 1), ("VasoPlanta", 4.3f, 0, 4.3f, 0, 0.8f), ("QuadroMontanha", 4.74f, 1.95f, 3.4f, -90, 0.85f));
+                        ("Cabinet", 4.5f, 0, 2.2f, -90, 1), ("Mug", 4.5f, 1.0f, 2.0f, 0, 1), ("Pot_1_Lid", 4.5f, 1.0f, 2.5f, 0, 1), ("Bookcase_2", -4.5f, 0, 1.3f, 90, 0.9f), ("Table_Large", 1.9f, 0, 3.6f, 0, 0.9f), ("Stool", 1.2f, 0, 2.7f, 0, 1), ("Stool", 2.6f, 0, 2.7f, 0, 1), ("CandleStick_Triple", 1.9f, 0.74f, 3.6f, 0, 1), ("VasoPlanta", 4.3f, 0, 4.3f, 0, 0.8f), ("QuadroMontanha", 4.74f, 1.95f, 0.2f, -90, 0.85f));
                 },
                 ("Morador", "Fecha a porta! ...Tarde demais. Agora a sala também é lá fora."), ("Moradora", "Aqui a gente não toma sopa. A gente mastiga."), ("Morador", "O fogo é da família há três gerações. Ninguém nunca deixou apagar. Pressão."),
                 ("Moradora", "Senta perto da lareira. Mais perto. Mais. Agora sai, que a gente também quer."), ("Morador", "Minha barba congelou em novembro. Descobri que eu não tinha barba em março."));
@@ -410,10 +432,10 @@ namespace Heroi.Editor
             Movel(s, "Balcao", new Vector3(0f, 0, -2.1f), 0f, 1.05f); Movel(s, "BalcaoLiso", new Vector3(3.15f, 0, -2.1f), 0f, 1f);
             Moveis(s, ("Potion_1", 2.2f, 1.08f, -1.7f, 0, 1.6f), ("Potion_2", 2.6f, 1.08f, -1.6f, 0, 1.4f), ("Potion_4", 3.0f, 1.08f, -1.75f, 0, 1.6f), ("SmallBottles_1", 3.5f, 1.08f, -1.6f, 20, 1.8f), ("Coin_Pile", 0.1f, 1.12f, -1.7f, 0, 1.2f), ("CandleStick_Triple", 4.2f, 1.08f, -1.8f, 0, 1),
                 ("Barrel_Apples", -6.1f, 0, 3.9f, 0, 1.1f), ("Crate_Wooden", 6.1f, 0, 4.0f, 20, 1), ("Crate_Wooden", 6.1f, 0.88f, 4.0f, -6, 0.85f), ("Bag", 5.0f, 0, 4.1f, 0, 1.1f), ("FarmCrate_Carrot", -5.0f, 0, 4.1f, 0, 1.2f), ("FarmCrate_Apple", -4.0f, 0, 4.1f, 0, 1.2f),
-                ("VasoPlanta", -6.2f, 0, -0.4f, 0, 0.9f), ("Relogio", -6.74f, 0.6f, 0.9f, 90, 1.1f), ("QuadroAvisos", 6.74f, 1.2f, 2.6f, -90, 0.8f), ("Vase_2", 6.2f, 0, -4.0f, 0, 0.9f));
+                ("VasoPlanta", -6.3f, 0, -3.4f, 0, 0.9f), ("Relogio", -6.74f, 0.6f, 0f, 90, 1.1f), ("QuadroAvisos", 6.74f, 1.2f, 2.6f, -90, 0.8f), ("Vase_2", 6.2f, 0, -4.0f, 0, 0.9f));
             // canto da forja (o lojista também melhora equipamento)
-            Moveis(s, ("Anvil_Log", 5.2f, 0, 0.6f, -60, 1), ("WeaponStand", 6.0f, 0, -0.9f, -90, 0.95f), ("Shield_Wooden", 6.72f, 2.0f, -0.9f, -90, 1.1f), ("Whetstone", -5.6f, 0, 1.9f, 110, 0.9f));
-            var espada = Movel(s, "Sword_Bronze", new Vector3(6.66f, 2.6f, 0.3f), 0f, 1f, false); if (espada) espada.transform.localRotation = Quaternion.Euler(0f, 90f, 140f);
+            Moveis(s, ("Anvil_Log", 5.2f, 0, 0.6f, -60, 1), ("WeaponStand", 6.0f, 0, -0.9f, -90, 0.95f), ("Shield_Wooden", 6.72f, 2.0f, -0.3f, -90, 1.1f), ("Whetstone", -5.6f, 0, 1.9f, 110, 0.9f));
+            var espada = Movel(s, "Sword_Bronze", new Vector3(6.66f, 2.6f, 1.0f), 0f, 1f, false); if (espada) espada.transform.localRotation = Quaternion.Euler(0f, 90f, 140f);
             var lojista = MoradorBase("NpcFeirante", 3, c + new Vector3(0, 0, -3f), 0f, "Lojista", s.raiz);
             lojista.gameObject.AddComponent<Loja>();
             SaidaDinamica(s, "saida_loja");
@@ -436,7 +458,7 @@ namespace Heroi.Editor
             foreach (float x in new[] { -4.4f, 4.4f }) { Movel(s, "Chandelier", new Vector3(x, 6.1f, 1.4f), 0f, 1.5f, false); LuzSala(s, new Vector3(x, 3.6f, 1.4f), new Color(1f, 0.78f, 0.46f), 8f, 1.5f); }
             Escada(s, new Vector3(7.85f, 0, -2.0f), 0f);
             PorLareira(s, new Vector3(1.9f, 0, -6.72f), 0f, 1.15f);
-            Moveis(s, ("PilhaLenha", 4.0f, 0, -6.45f, 0, 1), ("Bench", 1.9f, 0, -3.4f, 0, 0.9f), ("QuadroPorco", -8.74f, 1.7f, 2.0f, 90, 1), ("QuadroMontanha", 8.74f, 1.95f, 2.2f, -90, 1.1f), ("Relogio", -0.7f, 0.6f, -6.74f, 0, 1.15f), ("VasoPlanta", -8.2f, 0, 6.2f, 0, 1.1f), ("VasoPlanta", 8.2f, 0, 6.2f, 70, 1.1f), ("Bag", 8.2f, 0, 4.9f, 0, 1), ("QuadroAvisos", -8.74f, 1.2f, -3.4f, 90, 0.75f));
+            Moveis(s, ("PilhaLenha", 4.0f, 0, -6.45f, 0, 1), ("Bench", 1.9f, 0, -3.4f, 0, 0.9f), ("QuadroPorco", -8.74f, 1.7f, 2.0f, 90, 1), ("QuadroMontanha", 8.74f, 1.95f, 2.2f, -90, 1.1f), ("Relogio", -0.7f, 0.6f, -6.74f, 0, 1.15f), ("VasoPlanta", -8.2f, 0, 6.2f, 0, 1.1f), ("VasoPlanta", 8.2f, 0, 6.2f, 70, 1.1f), ("Bag", 8.2f, 0, 4.9f, 0, 1), ("QuadroAvisos", -8.74f, 1.2f, -2.0f, 90, 0.75f));
             var dono = MoradorBase("NpcLavrador", 5, c + new Vector3(-4f, 0, -4.95f), 0f, "Estalajadeiro", s.raiz);
             dono.gameObject.AddComponent<Pousada>();
             var sala = s.raiz.gameObject.AddComponent<SalaCompartilhada>(); sala.tipo = "pousada";
@@ -498,7 +520,7 @@ namespace Heroi.Editor
             var senha = Movel(s, "PlacaSenha", new Vector3(2.9f, 3.15f, Z + 0.35f), 0f, 1.1f, false);
             if (senha) foreach (float x in new[] { -0.93f, 0.93f }) Primitiva(PrimitiveType.Cylinder, s.fixo, new Vector3(2.9f + x, 4.9f, Z + 0.35f), new Vector3(0.03f, 0.35f, 0.03f), MaterialMiolo());
             // atrás do balcão: estantes, escriturários e torres de formulário
-            foreach (float x in new[] { -6.0f, -4.4f, -2.8f, 2.8f, 4.4f, 6.0f }) Movel(s, "Bookcase_2", new Vector3(x, 0, -6.5f), 0f, 1.15f);
+            foreach (float x in new[] { -6.0f, -4.4f, -2.8f, 2.8f, 4.4f, 6.0f }) { Movel(s, "Bookcase_2", new Vector3(x, 0, -6.5f), 0f, 1.15f); Prateleiras(s, x, -6.5f, 0f, 1.15f); }
             Moveis(s, ("Relogio", 0f, 0.9f, -6.74f, 0, 1.5f), ("MesaEscriba", 3.9f, 0, -4.7f, 0, 1), ("MesaEscriba", -3.7f, 0, -4.7f, 0, 1), ("PilhaPapeis", 1.6f, 0, -5.9f, 0, 1.25f), ("PilhaPapeis", -1.5f, 0, -6.1f, 80, 1.1f), ("PilhaPapeis", 6.2f, 0, -3.7f, 30, 1.2f), ("PilhaPapeis", 2.2f, 0, -5.2f, 50, 0.9f), ("PilhaPapeis", -1.7f, 0, -5.2f, 200, 0.8f), ("Chest_Wood", -6.2f, 0, -4.9f, 90, 1),
                 ("MesaEscriba", -5.98f, 0, -1.95f, 0, 0.78f), ("PilhaPapeis", -5.7f, 0.66f, -1.95f, 0, 0.6f));   // a mesa do "reconhecimento de firma", sem ninguém atendendo
             foreach (var (x, frase) in new[] { (3.9f, "Falta a via azul."), (-3.7f, "Carimbo é só às terças. Hoje é terça? Então é às quartas.") })

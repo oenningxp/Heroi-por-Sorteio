@@ -19,13 +19,39 @@ namespace Heroi
         {
             // o salão de baile: chão de mármore, paredes, lustres
             var piso = Caixa(new Vector3(34, 0.3f, 34), SALAO + V(0, 0.1f, 0), new Color(0.85f, 0.8f, 0.78f));
-            var parede = new Color(0.45f, 0.12f, 0.18f);
-            foreach (float lado in new[] { -1f, 1f }) Caixa(new Vector3(1, 8, 34), SALAO + V(17f * lado, 4, 0), parede);
-            Caixa(new Vector3(34, 8, 1), SALAO + V(0, 4, -17), parede);
-            foreach (float lado in new[] { -1f, 1f }) Caixa(new Vector3(13, 8, 1), SALAO + V(10.5f * lado, 4, 17), parede);
+            piso.GetComponent<Renderer>().sharedMaterial = Texturado(new Color(1f, 0.94f, 0.95f), "xadrez", 4f, 0f);
+            Material papel = Texturado(new Color(0.62f, 0.17f, 0.26f), "papel", 3f), lambri = Texturado(new Color(0.42f, 0.26f, 0.2f), "tabuas", 2.2f), friso = Liso(new Color(0.9f, 0.7f, 0.32f));
+            void Parede(Vector3 tam, Vector3 g)
+            {
+                bool deitada = tam.x > tam.z;   // papel de parede em cima, lambri embaixo e frisos dourados
+                Caixa(tam, g, Color.white).GetComponent<Renderer>().sharedMaterial = papel;
+                void Faixa(float y, float alt, float esp, Material m)
+                {
+                    var f = Caixa(deitada ? new Vector3(tam.x, alt, tam.z + esp) : new Vector3(tam.x + esp, alt, tam.z), new Vector3(g.x, y, g.z), Color.white);
+                    f.GetComponent<Renderer>().sharedMaterial = m; Object.Destroy(f.GetComponent<Collider>());
+                }
+                Faixa(0.95f, 1.7f, 0.16f, lambri); Faixa(1.86f, 0.14f, 0.3f, friso); Faixa(7.95f, 0.24f, 0.4f, friso);
+            }
+            foreach (float lado in new[] { -1f, 1f }) Parede(new Vector3(1, 8, 34), SALAO + V(17f * lado, 4, 0));
+            Parede(new Vector3(34, 8, 1), SALAO + V(0, 4, -17));
+            foreach (float lado in new[] { -1f, 1f }) Parede(new Vector3(13, 8, 1), SALAO + V(10.5f * lado, 4, 17));
+            Vector3 No(float x, float y, float z) => Chao(SALAO + V(x, 0, z)) + Vector3.up * y;
+            // colunas, vitrais, estandartes e candelabros
+            foreach (float lado in new[] { -1f, 1f })
+            {
+                foreach (float z in new[] { -13f, -4.4f, 4.4f, 13f }) Solido(Modelo("ColunaPalacio", No(-15.2f * lado, 0.25f, z), 0f, new Vector3(0.95f, 1.08f, 0.95f)), 0.6f, 7f);
+                foreach (float z in new[] { -8.7f, 0f, 8.7f }) Aceso(Modelo("Vitral", No(-16.42f * lado, 1.95f, z), 90f * lado, Vector3.one * 1.25f));
+                Tingir(Modelo("Estandarte", No(-7.6f * lado, 2.6f, -16.42f), 0f, Vector3.one * 1.15f), new Color(0.75f, 0.2f, 0.3f));
+                Solido(Modelo("Candelabro", No(-4.6f * lado, 0.25f, -15.4f), 20f * lado, Vector3.one * 1.3f), 0.3f, 2f);
+                Solido(Modelo("Candelabro", No(-12.6f * lado, 0.25f, 15.2f), 60f * lado, Vector3.one * 1.3f), 0.3f, 2f);
+            }
+            Aceso(Modelo("Vitral", No(0, 2.0f, -16.42f), 0f, Vector3.one * 1.45f));
+            // vigas que seguram os lustres
+            foreach (float z in new[] { -8f, 8f }) Object.Destroy(Caixa(new Vector3(33f, 0.45f, 0.4f), SALAO + V(0, 7.9f, z), new Color(0.4f, 0.26f, 0.18f)).GetComponent<Collider>());
             foreach (float x in new[] { -8f, 8f }) foreach (float z in new[] { -8f, 8f })
                 {
-                    Luz(SALAO + V(x, 6.5f, z), new Color(1f, 0.75f, 0.55f), 2.2f, 14f);
+                    Luz(SALAO + V(x, 5.4f, z), new Color(1f, 0.75f, 0.55f), 2.4f, 15f);
+                    if (Modelo("Lustre", No(x, 7.75f, z), x * z, Vector3.one * 1.9f)) continue;
                     var l = Cilindro(0.9f, 0.8f, SALAO + V(x, 7f, z), Color.white, false);
                     l.GetComponent<Renderer>().sharedMaterial = Efeitos.MaterialBrilho(new Color(1f, 0.85f, 0.55f));
                 }

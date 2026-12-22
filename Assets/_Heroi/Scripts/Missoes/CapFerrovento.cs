@@ -27,17 +27,17 @@ namespace Heroi
             // forja secreta: salão com a parede de cajados
             foreach (float lado in new[] { -1f, 1f }) Caixa(new Vector3(1f, 6f, 26f), FORJA + V(13f * lado, 3f, 0), new Color(0.3f, 0.27f, 0.25f));
             Caixa(new Vector3(27f, 6f, 1f), FORJA + V(0, 3f, -13f), new Color(0.3f, 0.27f, 0.25f));
-            for (int i = 0; i < 10; i++)
-            {
-                var c = Cilindro(0.07f, 2.4f, FORJA + V(-9f + i * 2f, 1.4f, -12.2f), new Color(0.55f, 0.38f, 0.22f), false);
-                c.transform.rotation = Quaternion.Euler(0, 0, 8f);
-            }
+            for (int i = 0; i < 5; i++) Modelo("SuporteCajados", Chao(FORJA + V(-8.4f + i * 4.2f, 0, -12.46f)));
             Luz(FORJA + V(0, 3, -8), new Color(1f, 0.55f, 0.25f), 4f, 16f);
-            Caixa(new Vector3(3, 1.2f, 2), FORJA + V(6, 0.6f, -9), new Color(0.25f, 0.22f, 0.22f));
+            var fj = Caixa(new Vector3(3, 1.2f, 2), FORJA + V(6, 0.6f, -9), new Color(0.25f, 0.22f, 0.22f));
+            if (Modelo("ForjaPedra", Chao(FORJA + V(6, 0, -9)), 0f, fj)) FogoVivo.Novo(raiz, Chao(FORJA + V(6, 0, -8.85f)) + Vector3.up * 1.2f, 1.1f, 12f, 3f);
             NomeLugar("Forja Secreta", FORJA, 12f);
             if (!Feito)
                 for (int i = 0; i < 3; i++)
-                    _passagem.Add(Caixa(new Vector3(3.5f, 3.5f, 3.5f), FORJA + V(-3.5f + i * 3.5f, 1.75f, 14.5f), new Color(0.45f, 0.42f, 0.4f), 17f * i));
+                {
+                    var pd = Caixa(new Vector3(3.5f, 3.5f, 3.5f), FORJA + V(-3.5f + i * 3.5f, 1.75f, 14.5f), new Color(0.45f, 0.42f, 0.4f), 17f * i);
+                    _passagem.Add(pd); var rc = Rochedo(pd, new Color(0.45f, 0.42f, 0.4f)); if (rc) _passagem.Add(rc);
+                }
 
             _capita = Npc("Capitã Bigorna", VILA + V(0, 8), Mathf.PI, 0.8f);
             _tunico = Npc("Tunico", VILA + V(-7, 3), Mathf.PI / 2f, 0.8f);
@@ -125,7 +125,7 @@ namespace Heroi
 
         IEnumerator Carrinho()
         {
-            var c = Veiculo(MINA + V(-6, 10), new Color(0.4f, 0.35f, 0.3f), new Vector3(1.6f, 0.9f, 2.2f));
+            var c = Veiculo(MINA + V(-6, 10), new Color(0.4f, 0.35f, 0.3f), new Vector3(1.6f, 0.9f, 2.4f), "CarrinhoMina");
             var ondas = Bando(new[] { "golem" }, 2, MINA + V(-18, 24), 4f);
             ondas.AddRange(Bando(new[] { "morcego", "golem" }, 3, V(25, 15), 5f));
             yield return Escolta(c, new[] { MINA + V(-15, 20), V(25, 15), VILA + V(12, 6) }, 3f);

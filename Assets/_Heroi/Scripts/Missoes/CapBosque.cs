@@ -19,13 +19,15 @@ namespace Heroi
             {
                 float a = Mathf.PI * 2f * i / 12f;
                 var p = FESTA + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 11f;
-                Cilindro(0.06f, 3f, p + V(0, 1.5f, 0), new Color(0.4f, 0.28f, 0.2f), false);
-                var lan = Caixa(new Vector3(0.5f, 0.6f, 0.5f), p + V(0, 3.1f, 0), Color.white);
+                var haste = Cilindro(0.06f, 3f, p + V(0, 1.5f, 0), new Color(0.4f, 0.28f, 0.2f), false);
+                Solido(Modelo("PosteLanterna", Chao(p), i * 30f, haste), 0.14f, 3f);
+                var lan = GameObject.CreatePrimitive(PrimitiveType.Sphere); lan.transform.SetParent(raiz, true);
+                lan.transform.position = Chao(p) + Vector3.up * 3.1f; lan.transform.localScale = new Vector3(0.52f, 0.66f, 0.52f);
                 Object.Destroy(lan.GetComponent<Collider>());
                 lan.GetComponent<Renderer>().sharedMaterial = Efeitos.MaterialBrilho(new Color(1f, new[] { 0.55f, 0.75f, 0.5f }[i % 3], new[] { 0.4f, 0.5f, 0.8f }[i % 3]));
                 if (i % 3 == 0) Luz(p + V(0, 3f, 0), new Color(1f, 0.7f, 0.5f), 1.5f, 7f);
             }
-            Caixa(new Vector3(8, 0.6f, 5), FESTA + V(0, 0.3f, -6), new Color(0.6f, 0.42f, 0.3f));   // palco
+            Modelo("PalcoFestival", Chao(FESTA + V(0, 0, -6)), 0f, Caixa(new Vector3(8, 0.6f, 5), FESTA + V(0, 0.3f, -6), new Color(0.6f, 0.42f, 0.3f)));
             NomeLugar("Festival da Colheita", FESTA, 14f);
             NomeLugar("Bosque das Ilusões", ILUSOES, 14f);
             NomeLugar("Clareira da Mirabel", CLAREIRA, 16f);

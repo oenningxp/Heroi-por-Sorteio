@@ -52,7 +52,7 @@ namespace Heroi.Editor
             }
             // cartório (leste da praça)
             res.cartorio = CasaU(casas, Terreno.CARTORIO, -90f, 8, 8, 2, sem++, grande: true);
-            Placa(casas, res.cartorio + new Vector3(0, 0, 3.2f), -90f, new Color(0.55f, 0.38f, 0.24f));
+            Edital(casas, res.cartorio + new Vector3(0, 0, 3.4f), -90f);
             NomeLugar(casas, "Cartório de Aventureiros", Terreno.CARTORIO, 9f);
             // anel de fora
             for (float th = 9f; th < 360f; th += 18f)
@@ -73,7 +73,7 @@ namespace Heroi.Editor
                     CasaU(casas, pal + new Vector3(lado * 11f, 0, z), 0f, 4, 4, 4, 110 + (int)(lado * 3 + z), torre: true, porta: false);
             }
             var tapete = NovoToon("Tapete", new Color(0.72f, 0.2f, 0.26f), null); tapete = Salvar(tapete, MATS + "/Tapete.mat");
-            var degrau = AssetDatabase.LoadAssetAtPath<Material>(MATS + "/Casa_Base.mat");
+            var degrau = MaterialBase();
             for (int k = 1; k <= 3; k++)
                 Primitiva(PrimitiveType.Cube, casas, new Vector3(0, 0.12f * k, pal.z + 5.5f + (3 - k) * 0.9f), new Vector3(7f, 0.24f * k, 0.9f), degrau);
             foreach (float x in new[] { -2.6f, 2.6f })
@@ -92,22 +92,20 @@ namespace Heroi.Editor
             NomeLugar(casas, "Portão Oeste", Terreno.PORTAO_OESTE, 9f);
             Ruas(casas);
             // palanque do Arauto e o quadro do edital
-            var madeira = NovoToon("Palanque", new Color(0.6f, 0.43f, 0.28f), null); madeira = Salvar(madeira, MATS + "/Palanque.mat");
-            var pal2 = Primitiva(PrimitiveType.Cube, casas, new Vector3(-9f, 0.4f, -7f), new Vector3(3f, 0.8f, 3f), madeira);
-            pal2.AddComponent<BoxCollider>();
-            Placa(casas, new Vector3(-6f, 0, -9.8f), 180f, new Color(0.55f, 0.38f, 0.24f));
+            var pal2 = new GameObject("Palanque"); pal2.transform.SetParent(casas); pal2.transform.position = new Vector3(-9f, 0, -7f);
+            Caixa(pal2, new Vector3(3.1f, 0.8f, 3.1f), new Vector3(0, 0.4f, 0));
+            Caixa(pal2, new Vector3(0.64f, 0.27f, 0.8f), new Vector3(1.85f, 0.135f, -0.75f)); Caixa(pal2, new Vector3(0.32f, 0.54f, 0.8f), new Vector3(1.69f, 0.27f, -0.75f));
+            Cenario("Palanque", pal2.transform, pal2.transform.position, 0f);
+            Edital(casas, new Vector3(-6f, 0, -9.8f), 32f);
             return res;
         }
 
-        static void Placa(Transform pai, Vector3 pos, float yaw, Color cor)
+        /// <summary>Quadro de editais do reino: o sorteio do herói, o cartaz do porco e uns bilhetes.</summary>
+        static void Edital(Transform pai, Vector3 pos, float yaw)
         {
-            var m = NovoToon("Placa", cor, null);
-            var papel = NovoToon("PlacaPapel", new Color(0.98f, 0.95f, 0.85f), null);
-            var go = new GameObject("Placa"); go.transform.SetParent(pai); go.transform.position = NoChao(pos.x, pos.z); go.transform.rotation = Quaternion.Euler(0, yaw, 0);
-            Primitiva(PrimitiveType.Cube, go.transform, new Vector3(0, 1.3f, 0), new Vector3(2.2f, 1.4f, 0.15f), m);
-            Primitiva(PrimitiveType.Cube, go.transform, new Vector3(0, 1.3f, 0.09f), new Vector3(1.8f, 1.05f, 0.02f), papel);
-            foreach (float x in new[] { -0.95f, 0.95f }) Primitiva(PrimitiveType.Cube, go.transform, new Vector3(x, 0.6f, 0), new Vector3(0.14f, 1.2f, 0.14f), m);
-            Caixa(go, new Vector3(2.2f, 2f, 0.3f), new Vector3(0, 1f, 0));
+            var go = new GameObject("Quadro de editais"); go.transform.SetParent(pai); go.transform.position = NoChao(pos.x, pos.z); go.transform.rotation = Quaternion.Euler(0, yaw, 0);
+            Caixa(go, new Vector3(2.75f, 2.7f, 0.35f), new Vector3(0, 1.35f, 0));
+            Cenario("QuadroEdital", go.transform, go.transform.position, yaw);
         }
 
         static void NomeLugar(Transform pai, string nome, Vector3 pos, float raio)
@@ -166,36 +164,12 @@ namespace Heroi.Editor
             m = Salvar(m, GERADO + "/Muralha.asset");
             var go = new GameObject("Muralha"); go.transform.SetParent(pai);
             go.AddComponent<MeshFilter>().sharedMesh = m;
-            var mat = NovoToon("Muralha", new Color(0.92f, 0.9f, 0.86f), TexturaTijolos());
+            var mat = NovoToon("Muralha", new Color(0.8f, 0.75f, 0.68f), TexJogo("blocos"));
             mat.SetFloat("_OutlineWidth", 0f);
             mat = Salvar(mat, MATS + "/Muralha.mat");
             go.AddComponent<MeshRenderer>().sharedMaterial = mat;
             go.AddComponent<MeshCollider>().sharedMesh = m;
             Estatico(go);
-        }
-
-        static Texture2D TexturaTijolos()
-        {
-            const int N = 256;
-            var tex = new Texture2D(N, N, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
-            var px = new Color[N * N];
-            var rng = new System.Random(5);
-            var cores = new Color[64];
-            for (int i = 0; i < 64; i++) { float k = 0.85f + (float)rng.NextDouble() * 0.15f; cores[i] = new Color(0.78f * k, 0.74f * k, 0.68f * k); }
-            for (int y = 0; y < N; y++)
-                for (int x = 0; x < N; x++)
-                {
-                    int linha = y / 32; int desl = (linha % 2) * 32;
-                    int col = (x + desl) / 64;
-                    int lx = (x + desl) % 64, ly = y % 32;
-                    bool rejunte = lx < 3 || ly < 3;
-                    float r = 0.94f + 0.08f * Mathf.PerlinNoise(x * 0.1f, y * 0.1f);
-                    px[y * N + x] = rejunte ? new Color(0.5f, 0.47f, 0.44f) : cores[(linha * 7 + col) % 64] * r;
-                }
-            tex.SetPixels(px); tex.Apply();
-            string c = GERADO + "/Tijolos.png";
-            File.WriteAllBytes(c, tex.EncodeToPNG()); AssetDatabase.ImportAsset(c);
-            return AssetDatabase.LoadAssetAtPath<Texture2D>(c);
         }
 
         /// <summary>Ruas calçadas: anel entre as duas fileiras de casas e as avenidas até os portões, o palácio e o cartório.</summary>
@@ -262,7 +236,7 @@ namespace Heroi.Editor
             NomeLugar(raiz, "Rio Claro", Terreno.PONTE_VELHA, 14f);
             NomeLugar(raiz, "Lago Espelhado", Terreno.LAGO, Terreno.RAIO_LAGO + 8f);
             // píer do lago
-            var tabua = NovoToon("Tabua", new Color(0.55f, 0.4f, 0.26f), null); tabua = Salvar(tabua, MATS + "/Tabua.mat");
+            var tabua = NaMedida(NovoToon("Tabua", new Color(0.62f, 0.44f, 0.28f), null), "tabuas", 2.2f); tabua = Salvar(tabua, MATS + "/Tabua.mat");
             var pier = new GameObject("Pier"); pier.transform.SetParent(raiz);
             Vector3 ini = Terreno.LAGO + new Vector3(Terreno.RAIO_LAGO - 6f, 0, 0);
             for (int i = 0; i < 9; i++)
@@ -322,7 +296,7 @@ namespace Heroi.Editor
             // taverna do Javali Bêbado
             var tav = Terreno.TAVERNA;
             CasaU(raiz, tav, 90f, 8, 8, 2, sem++, grande: true);
-            Placa(raiz, tav + new Vector3(8f, 0, -6.5f), 90f, new Color(0.55f, 0.38f, 0.24f));
+            Edital(raiz, tav + new Vector3(8f, 0, -6.5f), 90f);
             foreach (var p in new[] { new Vector3(6, 0, 5), new Vector3(6.8f, 0, 5.6f), new Vector3(6, 0, -5) })
             { var b = Kit("Props", "Barrel", raiz, NoChao(tav.x + p.x, tav.z + p.z), (float)_rng.NextDouble() * 360f, 1f, "prop"); if (b) ColisorPelosLimites(b); }
             Kit("Props", "Bench", raiz, NoChao(tav.x + 7.5f, tav.z + 1.5f), 90f, 1f, "prop");
@@ -425,7 +399,7 @@ namespace Heroi.Editor
             var bar = new GameObject("Barreira da Vistoria"); bar.transform.SetParent(raiz); bar.transform.position = new Vector3(pt.x, 0, pt.z - 12f);
             var amarelo = NovoToon("Barreira", new Color(0.95f, 0.85f, 0.3f), null); amarelo = Salvar(amarelo, MATS + "/Barreira.mat");
             foreach (float x in new[] { -1.7f, 0f, 1.7f }) Primitiva(PrimitiveType.Cube, bar.transform, new Vector3(x, Altura(pt.x, pt.z - 12f) + 0.9f, 0), new Vector3(1.5f, 1.1f, 0.22f), amarelo);
-            Placa(bar.transform, new Vector3(pt.x + 3.4f, 0, pt.z - 12.5f), 180f, new Color(0.55f, 0.38f, 0.24f));
+            Edital(raiz, new Vector3(pt.x + 4.4f, 0, pt.z - 13.2f), 180f);
             var bc = bar.AddComponent<BoxCollider>(); bc.size = new Vector3(7f, 4f, 0.6f); bc.center = new Vector3(0, Altura(pt.x, pt.z - 12f) + 1.5f, 0);
             r.barreira = bar;
             NomeLugar(raiz, "Colinas do Leste", Terreno.COLINAS_LESTE, 40f);
@@ -742,6 +716,7 @@ namespace Heroi.Editor
             var grupos = new System.Collections.Generic.Dictionary<(UnityEngine.Material, int, UnityEngine.Rendering.ShadowCastingMode, UnityEngine.Vector2Int), System.Collections.Generic.List<UnityEngine.CombineInstance>>();
             var contagem = new System.Collections.Generic.Dictionary<(UnityEngine.Material, int, UnityEngine.Rendering.ShadowCastingMode, UnityEngine.Vector2Int), int>();
             var remover = new System.Collections.Generic.List<UnityEngine.MeshRenderer>();
+            var volta = raiz.worldToLocalMatrix;   // a malha nasce no espaço da raiz (as salas ficam longe da origem)
             foreach (var mr in raiz.GetComponentsInChildren<UnityEngine.MeshRenderer>(true))
             {
                 bool fora = false;
@@ -766,7 +741,7 @@ namespace Heroi.Editor
                     }
                     var k = (mat, mr.gameObject.layer, mr.shadowCastingMode, cel);
                     if (!grupos.TryGetValue(k, out var l)) { l = new System.Collections.Generic.List<UnityEngine.CombineInstance>(); grupos[k] = l; contagem[k] = 0; }
-                    l.Add(new UnityEngine.CombineInstance { mesh = mesh, subMeshIndex = s, transform = mr.localToWorldMatrix });
+                    l.Add(new UnityEngine.CombineInstance { mesh = mesh, subMeshIndex = s, transform = volta * mr.localToWorldMatrix });
                 }
                 remover.Add(mr);
             }

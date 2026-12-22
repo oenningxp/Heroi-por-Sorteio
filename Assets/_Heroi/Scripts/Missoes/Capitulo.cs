@@ -328,7 +328,7 @@ namespace Heroi
         }
 
         /// <summary>Algo para escoltar (carrinho, carroça): caixas coloridas com rodas.</summary>
-        protected Transform Veiculo(Vector3 g, Color cor, Vector3? tamanho = null)
+        protected Transform Veiculo(Vector3 g, Color cor, Vector3? tamanho = null, string modelo = "Carroca")
         {
             var tam = tamanho ?? new Vector3(1.6f, 1f, 2.4f);
             var n = new GameObject("Veiculo").transform; n.SetParent(raiz); n.position = G(g);
@@ -345,7 +345,7 @@ namespace Heroi
             var obst = n.gameObject.AddComponent<UnityEngine.AI.NavMeshObstacle>();
             obst.shape = UnityEngine.AI.NavMeshObstacleShape.Box; obst.size = caixa.size; obst.center = caixa.center; obst.carving = false;
             // modelo do Blender (carroça), se existir, no lugar das caixas simples
-            var pf = Resources.Load<GameObject>("Cenarios/Carroca");
+            var pf = Resources.Load<GameObject>("Cenarios/" + modelo);
             if (pf)
             {
                 var m = Object.Instantiate(pf, n);
@@ -513,66 +513,120 @@ namespace Heroi
             var sh = Shader.Find("Heroi/Toon") ?? Shader.Find("Universal Render Pipeline/Lit");
             m = new Material(sh);
             m.SetColor("_BaseColor", c);
+            // caixa lisa não: tom de madeira ganha tábuas e tom de pedra ganha blocos, na medida da peça
+            Color.RGBToHSV(c, out float h, out float s, out float v);
+            if (h > 0.03f && h < 0.13f && s > 0.28f && v < 0.72f) Texturar(m, c * 1.12f, "tabuas", 2.2f);
+            else if (s <= 0.28f && v < 0.88f) Texturar(m, c * 1.2f, "blocos", 3.2f);
             _mats[k] = m;
             return m;
         }
 
-        // ------------------------------------------------------------ textura de pedra para muralhas de caixa
-
-        static Texture2D _tijolos;
-
-        /// <summary>Tijolos de pedra (feitos em código, 256 px, 4 fileiras desencontradas), cor branca: o tom vem do material.</summary>
-        public static Texture2D Tijolos()
+        /// <summary>Cor lisa, sem textura (cinza, neve, areia).</summary>
+        public static Material Liso(Color c)
         {
-            if (_tijolos) return _tijolos;
-            const int T = 256, FIL = 4, COL = 2;
-            var tex = new Texture2D(T, T, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear, name = "Tijolos" };
-            var px = new Color32[T * T];
-            var rng = new System.Random(5);
-            var tons = new float[FIL * (COL + 1)];
-            for (int i = 0; i < tons.Length; i++) tons[i] = 0.82f + (float)rng.NextDouble() * 0.18f;
-            float alt = T / (float)FIL, larg = T / (float)COL;
-            for (int y = 0; y < T; y++)
-            {
-                int fil = (int)(y / alt);
-                float fy = y - fil * alt;
-                float desl = (fil % 2) * larg * 0.5f;
-                for (int x = 0; x < T; x++)
-                {
-                    float xx = (x + desl) % T;
-                    int col = (int)(xx / larg);
-                    float fx = xx - col * larg;
-                    float borda = Mathf.Min(Mathf.Min(fx, larg - fx), Mathf.Min(fy, alt - fy));
-                    float v;
-                    if (borda < 3f) v = 0.55f;                                       // argamassa
-                    else
-                    {
-                        v = tons[fil * (COL + 1) + col];
-                        v *= 0.94f + 0.06f * Mathf.PerlinNoise(x * 0.09f, y * 0.09f);  // granulado
-                        if (borda < 6f) v *= 0.9f;                                   // canto chanfrado
-                    }
-                    byte b = (byte)(Mathf.Clamp01(v) * 255);
-                    px[y * T + x] = new Color32(b, b, b, 255);
-                }
-            }
-            tex.SetPixels32(px); tex.Apply(true, true);
-            _tijolos = tex;
-            return tex;
+            string k = "liso" + c;
+            if (_texturados.TryGetValue(k, out var m) && m) return m;
+            m = new Material(Shader.Find("Heroi/Toon") ?? Shader.Find("Universal Render Pipeline/Lit")); m.SetColor("_BaseColor", c);
+            _texturados[k] = m; return m;
         }
 
-        /// <summary>Troca o material da caixa por pedra com tijolos, na escala do mundo (cerca de 1,6 m por fileira).</summary>
+        static readonly Dictionary<string, Texture2D> _texturas = new();
+        static readonly Dictionary<string, Material> _texturados = new();
+
+        /// <summary>Textura própria do jogo (Resources/Mats/Texturas): tabuas, blocos, lava, papel, xadrez.</summary>
+        public static Texture2D Textura(string nome)
+        {
+            if (!_texturas.TryGetValue(nome, out var t) || !t) _texturas[nome] = t = Resources.Load<Texture2D>("Mats/Texturas/" + nome);
+            return t;
+        }
+
+        static void Texturar(Material m, Color c, string textura, float metros)
+        {
+            var t = Textura(textura); if (!t) return;
+            c.a = 1f; m.SetColor("_BaseColor", c); m.SetTexture("_BaseMap", t); m.SetFloat("_Caixa", 1f); m.SetFloat("_CaixaMetros", metros);
+        }
+
+        /// <summary>Material com uma textura do jogo repetida a cada tantos metros, no tom pedido.</summary>
+        public static Material Texturado(Color c, string textura, float metros, float contorno = 1f)
+        {
+            string k = textura + metros + c + contorno;
+            if (_texturados.TryGetValue(k, out var m) && m) return m;
+            m = new Material(Shader.Find("Heroi/Toon") ?? Shader.Find("Universal Render Pipeline/Lit"));
+            m.SetColor("_BaseColor", c); m.SetFloat("_OutlineWidth", contorno);
+            Texturar(m, c, textura, metros);
+            _texturados[k] = m;
+            return m;
+        }
+
+        static Material _lava;
+        /// <summary>Lava endurecida: crosta escura com rachaduras que brilham.</summary>
+        public static Material Lava()
+        {
+            if (_lava) return _lava;
+            _lava = new Material(Texturado(Color.white, "lava", 9f, 0f)) { name = "Lava" };
+            _lava.SetFloat("_Emissao", 1f); _lava.SetFloat("_EmissaoTex", 1f); _lava.SetColor("_EmissaoCor", new Color(1.7f, 1.25f, 1f)); _lava.SetFloat("_RimForca", 0f);
+            return _lava;
+        }
+
+        // ------------------------------------------------------------ pedra das muralhas e modelos tingidos
+
+        /// <summary>Troca o material da caixa por blocos grandes de pedra, na escala do mundo.</summary>
         protected static void Pedrificar(GameObject caixa, Color cor)
         {
-            if (!caixa) return;
-            var sh = Shader.Find("Heroi/Toon") ?? Shader.Find("Universal Render Pipeline/Lit");
-            var m = new Material(sh);
-            cor.a = 1f;
-            m.SetColor("_BaseColor", cor);
-            m.SetTexture("_BaseMap", Tijolos());
-            var s = caixa.transform.lossyScale;
-            float comprido = Mathf.Max(s.x, s.z);
-            m.SetTextureScale("_BaseMap", new Vector2(Mathf.Max(1f, comprido / 6.4f), Mathf.Max(1f, s.y / 6.4f)));
-            caixa.GetComponent<Renderer>().sharedMaterial = m;
+            if (caixa) caixa.GetComponent<Renderer>().sharedMaterial = Texturado(cor, "blocos", 5.6f);
+        }
+
+        static readonly Dictionary<(Material, Color), Material> _tingidos = new();
+
+        /// <summary>Pinta um modelo neutro (rochedo, lona) com a cor do lugar.</summary>
+        protected static void Tingir(GameObject modelo, Color cor)
+        {
+            if (!modelo) return;
+            foreach (var r in modelo.GetComponentsInChildren<Renderer>())
+            {
+                var b = r.sharedMaterial; if (!b) continue;
+                if (!_tingidos.TryGetValue((b, cor), out var m) || !m) { m = new Material(b); m.SetColor("_BaseColor", cor); _tingidos[(b, cor)] = m; }
+                r.sharedMaterial = m;
+            }
+        }
+
+        int _nRochedo;
+        /// <summary>Paredão de pedra de verdade no lugar da caixa (que fica só para a colisão).</summary>
+        protected GameObject Rochedo(GameObject caixa, Color cor)
+        {
+            var t = caixa.transform; var tam = t.localScale; int i = _nRochedo++;
+            var m = Modelo(i % 2 == 0 ? "RochedoA" : "RochedoB", t.position - Vector3.up * (tam.y / 2f + 0.25f), t.eulerAngles.y + (i % 3 == 1 ? 180f : 0f) + (i * 47 % 30 - 15), new Vector3(tam.x / 5.6f, tam.y / 5f, tam.z / 3.6f), caixa);
+            Tingir(m, new Color(Mathf.Min(1f, cor.r / 0.66f), Mathf.Min(1f, cor.g / 0.66f), Mathf.Min(1f, cor.b / 0.66f)));
+            return m;
+        }
+
+        /// <summary>Fogueira de acampamento completa: pedras, toras, chama e luz.</summary>
+        protected void FogueiraEm(Vector3 g)
+        {
+            var p = Chao(g);
+            var b = Modelo("FogueiraBase", p, 0f, Vector3.one * 1.25f); Solido(b, 0.75f, 0.6f);
+            FogoVivo.Novo(raiz, p + Vector3.up * 0.18f, 1.35f, 12f, 3f);
+        }
+
+        static readonly Dictionary<Material, Material> _acesos = new();
+        /// <summary>Vitral com o dia batendo por trás: brilha com as próprias cores.</summary>
+        protected static void Aceso(GameObject modelo)
+        {
+            if (!modelo) return;
+            foreach (var r in modelo.GetComponentsInChildren<Renderer>())
+            {
+                var b = r.sharedMaterial; if (!b) continue;
+                if (!_acesos.TryGetValue(b, out var m) || !m) { m = new Material(b); m.SetFloat("_Emissao", 1f); m.SetFloat("_EmissaoTex", 1f); m.SetColor("_EmissaoCor", new Color(0.8f, 0.8f, 0.8f)); _acesos[b] = m; }
+                r.sharedMaterial = m;
+            }
+        }
+
+        /// <summary>Corpo sólido simples para um modelo que não tinha colisão.</summary>
+        protected static void Solido(GameObject modelo, float raio, float altura)
+        {
+            if (!modelo) return;
+            var s = modelo.transform.lossyScale; var c = modelo.AddComponent<CapsuleCollider>();
+            c.radius = raio / Mathf.Max(0.01f, Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.z))); c.height = Mathf.Max(altura / Mathf.Max(0.01f, Mathf.Abs(s.y)), c.radius * 2f); c.center = new Vector3(0, c.height / 2f, 0);
         }
 
         protected GameObject Peca(PrimitiveType tipo, Transform pai, Vector3 local, Vector3 escala, Color cor, bool colisor = false)

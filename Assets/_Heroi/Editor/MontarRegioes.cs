@@ -493,7 +493,7 @@ namespace Heroi.Editor
             foreach (var ms in d.missoes)
             {
                 float a = 30f + k * (360f / d.missoes.Length) + 60f;
-                var pos = c + Dir(a) * 6.5f;
+                var pos = c + Dir(a) * 6.5f; pos.y = 0f;   // quem pede missão pisa no chão (a altura do terreno entra dentro do MoradorBase)
                 var conv = MoradorBase(ms.baseNpc, 7 + k * 3, pos, YawPara(pos, c) + 180f, ms.quem, raiz, k % 2 == 0 ? "Idle_Loop" : "Idle_Talking_Loop");
                 var s = conv.gameObject.AddComponent<Secundaria>();
                 s.id = d.id + "_" + ms.id; s.titulo = ms.titulo; s.texto = ms.texto; s.tipo = ms.tipo; s.quantidade = ms.qtd;
@@ -730,9 +730,7 @@ namespace Heroi.Editor
                 if (b.variantes.Count > 0) foreach (var r in go.GetComponentsInChildren<Renderer>()) r.sharedMaterial = b.variantes[(i * 3 + 2) % b.variantes.Count];
                 var conv = go.GetComponent<Conversavel>(); conv.nome = "Na fila"; conv.falas = new List<Fala> { new("Na fila", falas[i]) };
             }
-            var mPapel = NovoToon("PlacaFila", new Color(0.98f, 0.95f, 0.85f), null);
-            var placa = Primitiva(PrimitiveType.Cube, fila.transform, cartorio + new Vector3(-5.6f, 2.2f, -3.4f), new Vector3(1.6f, 0.6f, 0.06f), mPapel);
-            Primitiva(PrimitiveType.Cylinder, fila.transform, cartorio + new Vector3(-5.6f, 1f, -3.5f), new Vector3(0.08f, 1f, 0.08f), AssetDatabase.LoadAssetAtPath<Material>(MATS + "/Tabua.mat"));
+            var pl = Cenario("PlacaFila", fila.transform, cartorio + new Vector3(-6.35f, 0f, -3.25f), 38f); if (pl) Caixa(pl, new Vector3(0.4f, 2.6f, 0.4f), new Vector3(0, 1.3f, 0));
         }
 
         // ================================================================== generais dos capítulos 2–10 e o final

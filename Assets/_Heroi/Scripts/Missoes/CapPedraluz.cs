@@ -22,17 +22,41 @@ namespace Heroi
             if (Feito) SecundariasCap6();
         }
 
-        /// <summary>Torre de vigia de madeira com escada (dá para subir andando).</summary>
+        /// <summary>
+        /// Torre de vigia de madeira (modelo do Blender) com a escada virada para a praça. O piso fica a 3,6 m; uma rampa
+        /// invisível acompanha os degraus, então dá para subir andando.
+        /// </summary>
         void Torre(Vector3 b)
         {
-            var dir = (PRACA - b); dir.y = 0; dir = dir.normalized;
+            const float T = 3.6f, CORRE = 4.95f, Q = 1.76f;
+            var u = Chao(b); var dir = Chao(PRACA) - u; dir.y = 0;
             float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
-            var cor = new Color(0.6f, 0.45f, 0.3f);
-            for (int i = 0; i < 9; i++)
-                _torres.Add(Caixa(new Vector3(1.6f, 0.4f * (i + 1), 0.8f), b + dir * (6f - i * 0.8f) + V(0, 0.2f * (i + 1), 0), cor, yaw));
-            _torres.Add(Caixa(new Vector3(4f, 0.4f, 4f), b + V(0, 3.8f, 0), new Color(0.55f, 0.4f, 0.26f)));
-            foreach (float x in new[] { -1.7f, 1.7f }) foreach (float z in new[] { -1.7f, 1.7f })
-                    _torres.Add(Cilindro(0.15f, 3.8f, b + V(x, 1.9f, z), new Color(0.45f, 0.32f, 0.2f)));
+            var t = new GameObject("Torre de Vigia").transform; t.SetParent(raiz, true); t.position = u; t.rotation = Quaternion.Euler(0, yaw, 0);
+            void Col(Vector3 c, Vector3 tam, Quaternion? giro = null)
+            {
+                var g = new GameObject("Colisao"); g.transform.SetParent(t, false);
+                g.transform.localPosition = c; g.transform.localRotation = giro ?? Quaternion.identity; g.AddComponent<BoxCollider>().size = tam;
+            }
+            Col(new Vector3(0, T - 0.15f, 0), new Vector3(4.05f, 0.3f, 4.05f));
+            // escada: rampa e corrimãos
+            var sobe = new Vector3(0, T, -CORRE); float comp = sobe.magnitude; var giroR = Quaternion.LookRotation(sobe); var meio = new Vector3(0, T / 2f, 2f + CORRE / 2f);
+            Col(meio + Vector3.up * 0.16f + giroR * Vector3.down * 0.2f, new Vector3(1.62f, 0.4f, comp + 0.25f), giroR);
+            foreach (float x in new[] { -0.9f, 0.9f }) Col(meio + new Vector3(x, 0.55f, 0), new Vector3(0.1f, 1.1f, comp), giroR);
+            // postes e guarda-corpo
+            foreach (float x in new[] { -Q, Q })
+            {
+                Col(new Vector3(x, 2.4f, Q), new Vector3(0.32f, 4.8f, 0.32f)); Col(new Vector3(x, 2.8f, -Q), new Vector3(0.32f, 5.6f, 0.32f));
+                Col(new Vector3(x, T + 0.55f, 0), new Vector3(0.14f, 1.1f, 3.5f)); Col(new Vector3(x * 0.76f, T + 0.55f, Q), new Vector3(0.84f, 1.1f, 0.14f));
+            }
+            Col(new Vector3(0, T + 0.55f, -Q), new Vector3(3.5f, 1.1f, 0.14f));
+            // quem anda pelo NavMesh contorna a torre e a escada
+            foreach (var (c, tam) in new[] { (new Vector3(0, 1f, 0), new Vector3(4.4f, 2f, 4.4f)), (new Vector3(0, 1f, 2f + CORRE / 2f), new Vector3(2.1f, 2f, CORRE)) })
+            {
+                var o = new GameObject("Desvio").AddComponent<UnityEngine.AI.NavMeshObstacle>(); o.transform.SetParent(t, false);
+                o.shape = UnityEngine.AI.NavMeshObstacleShape.Box; o.center = c; o.size = tam; o.carving = true;
+            }
+            var m = Modelo("TorreVigia", u, yaw); if (m) m.transform.SetParent(t, true);
+            _torres.Add(t.gameObject);
             NomeLugar("Torre de Vigia", b, 6f);
         }
 

@@ -58,12 +58,7 @@ namespace Heroi
             Faixa(_centro.x, _centro.z, out float mn, out float mx);
             _topo = mx + 0.3f;                        // palco de pedra
             float fundo = mn - 1f;
-            var sh = Shader.Find("Heroi/Toon") ?? Shader.Find("Universal Render Pipeline/Lit");
-            var mPiso = new Material(sh);
-            mPiso.SetColor("_BaseColor", new Color(0.74f, 0.73f, 0.72f));
-            mPiso.SetTexture("_BaseMap", Capitulo.Tijolos());
-            mPiso.SetTextureScale("_BaseMap", new Vector2(14f, 14f));
-            var mBorda = new Material(mPiso); mBorda.SetColor("_BaseColor", new Color(0.6f, 0.59f, 0.6f)); mBorda.SetTextureScale("_BaseMap", new Vector2(22f, 1f));
+            Material mPiso = Capitulo.Texturado(new Color(0.84f, 0.82f, 0.8f), "blocos", 3.4f, 0.8f), mBorda = Capitulo.Texturado(new Color(0.68f, 0.66f, 0.67f), "blocos", 2.4f, 0.8f);
             // palco: cilindro largo (a parte de baixo fica enterrada)
             var piso = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             piso.name = "Palco"; piso.transform.SetParent(raiz, true);
@@ -114,15 +109,7 @@ namespace Heroi
                 c.name = "Coluna";
                 if (i % 2 == 0)
                 {
-                    var luz = new GameObject("Braseiro").AddComponent<Light>();
-                    luz.transform.SetParent(raiz, true);
-                    luz.transform.position = pc + Vector3.up * 4.2f;
-                    luz.type = LightType.Point; luz.range = 12f; luz.intensity = 2.4f; luz.color = new Color(1f, 0.65f, 0.3f);
-                    var fogo = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    fogo.name = "Chama"; fogo.transform.SetParent(raiz, true);
-                    fogo.transform.position = pc + Vector3.up * 4.0f; fogo.transform.localScale = Vector3.one * 0.5f;
-                    Destroy(fogo.GetComponent<Collider>());
-                    fogo.GetComponent<Renderer>().sharedMaterial = Efeitos.MaterialBrilho(new Color(1f, 0.55f, 0.2f));
+                    FogoVivo.Novo(raiz, pc + Vector3.up * 3.75f, 1.1f, 12f, 2.4f);
                 }
             }
             NomeArena(raiz);

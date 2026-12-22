@@ -23,6 +23,8 @@ Shader "Heroi/Toon"
         [Toggle] _Emissao ("Brilha (emissão)", Float) = 0
         _EmissaoCor ("Cor da emissão", Color) = (0,0,0,1)
         _EmissaoTex ("Emissão com a cor da textura", Range(0,1)) = 0
+        _Caixa ("Textura na medida da peça (caixas e postes)", Float) = 0
+        _CaixaMetros ("Metros por repetição da textura", Float) = 2
     }
 
     SubShader
@@ -50,6 +52,8 @@ Shader "Heroi/Toon"
             half _Cull;
             half4 _TingirCor;
             half _Tingir;
+            half _Caixa;
+            float _CaixaMetros;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         ENDHLSL
@@ -76,6 +80,7 @@ Shader "Heroi/Toon"
             struct Varyings {
                 float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; float3 positionWS:TEXCOORD1;
                 half3 normalWS:TEXCOORD2; half4 color:TEXCOORD3; half fog:TEXCOORD4;
+                float3 posPeca:TEXCOORD5; half3 norPeca:TEXCOORD6; nointerpolation half3 tamPeca:TEXCOORD7;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -94,7 +99,22 @@ Shader "Heroi/Toon"
                 o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
                 o.color = v.color;
                 o.fog = ComputeFogFactor(p.positionCS.z);
+                // medida real da peça: a textura não estica quando a caixa é comprida
+                float4x4 M = GetObjectToWorldMatrix();
+                float3 tam = float3(length(M._m00_m10_m20), length(M._m01_m11_m21), length(M._m02_m12_m22));
+                o.posPeca = v.positionOS.xyz * tam; o.norPeca = v.normalOS; o.tamPeca = tam;
                 return o;
+            }
+
+            // projeta a textura pela face virada para fora, com o veio (U) ao longo do lado mais comprido
+            float2 UvPeca(float3 p, half3 n, half3 tam)
+            {
+                half3 a = abs(n);
+                float2 uv;
+                if (a.y >= a.x && a.y >= a.z) uv = tam.x >= tam.z ? p.xz : p.zx;
+                else if (a.x >= a.z) uv = tam.y > tam.z * 1.2 ? p.yz : p.zy;
+                else uv = tam.y > tam.x * 1.2 ? p.yx : p.xy;
+                return uv / max(0.01, _CaixaMetros);
             }
 
             half Faixa(half ndl) { return smoothstep(_Faixa - _Suave, _Faixa + _Suave, ndl); }
@@ -102,7 +122,8 @@ Shader "Heroi/Toon"
             half4 frag(Varyings i, bool frente : SV_IsFrontFace) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
-                half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
+                float2 uv = _Caixa > 0.5 ? UvPeca(i.posPeca, i.norPeca, i.tamPeca) : i.uv;
+                half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv);
                 half3 albedo = tex.rgb * _BaseColor.rgb;
                 albedo *= lerp(half3(1,1,1), i.color.rgb, _UsarVertCor);
                 half lum = dot(albedo, half3(0.299, 0.587, 0.114));

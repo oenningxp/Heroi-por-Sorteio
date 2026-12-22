@@ -27,12 +27,14 @@ namespace Heroi
             {
                 float a = Mathf.PI * 2f * i / 14f;
                 if (Mathf.Abs(Mathf.DeltaAngle(a * Mathf.Rad2Deg, 90f)) < 20f) continue;
-                Caixa(new Vector3(5, 7, 4), COVIL + V(Mathf.Cos(a) * 19f, 3.5f, Mathf.Sin(a) * 19f), new Color(0.7f, 0.55f, 0.38f), -a * Mathf.Rad2Deg);
+                Rochedo(Caixa(new Vector3(5, 7, 4), COVIL + V(Mathf.Cos(a) * 19f, 3.5f, Mathf.Sin(a) * 19f), new Color(0.7f, 0.55f, 0.38f), -a * Mathf.Rad2Deg), new Color(0.7f, 0.55f, 0.38f));
             }
             for (int i = 0; i < 5; i++)
             {
                 float a = Mathf.PI * 2f * i / 5f + 0.3f;
-                Cilindro(1.6f, 1.2f, COVIL + V(Mathf.Cos(a) * 12f, 0.6f, Mathf.Sin(a) * 12f), new Color(1f, 0.82f, 0.25f), false);
+                var po = COVIL + V(Mathf.Cos(a) * 12f, 0, Mathf.Sin(a) * 12f);
+                var monte = Modelo("MonteOuro", Chao(po), i * 73f);
+                if (monte) Solido(monte, 1.35f, 1.3f); else Cilindro(1.6f, 1.2f, po + V(0, 0.6f, 0), new Color(1f, 0.82f, 0.25f));
             }
             NomeLugar("Covil do Tesouro", COVIL, 18f);
 
