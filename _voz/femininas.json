@@ -1,0 +1,1037 @@
+{
+ "MAR_C3_001": {
+  "quem": "Pescadora Maré",
+  "texto": "Torneio de pesca do porto! Quem pescar três peixes antes de eu terminar a cantiga, ganha.",
+  "arquivo": "CapMares.cs"
+ },
+ "HIL_C3_001": {
+  "quem": "Hilda",
+  "texto": "Pescar é dormir com uma vara na mão. Sou ótima nisso.",
+  "arquivo": "CapMares.cs"
+ },
+ "CEL_C3_001": {
+  "quem": "Celestina",
+  "texto": "Resgate com seguro? Doze moedas por marinheiro.",
+  "arquivo": "CapMares.cs"
+ },
+ "CEL_C3_002": {
+  "quem": "Celestina",
+  "texto": "Difícil de negociar? Deixa comigo.",
+  "arquivo": "CapMares.cs"
+ },
+ "CEL_C3_003": {
+  "quem": "Celestina",
+  "texto": "Oitenta? Ofereço vinte e uma bênção.",
+  "arquivo": "CapMares.cs"
+ },
+ "CEL_C3_004": {
+  "quem": "Celestina",
+  "texto": "Vinte e cinco e eu rezo pelo seu barco.",
+  "arquivo": "CapMares.cs"
+ },
+ "CEL_C3_005": {
+  "quem": "Celestina",
+  "texto": "Ótimo! Pago com a bolsa do grupo... que... onde está a bolsa do grupo?",
+  "arquivo": "CapMares.cs"
+ },
+ "CEL_C3_006": {
+  "quem": "Celestina",
+  "texto": "Caiu no mar. Mas o negócio está fechado! Pagamos com o que sobrou.",
+  "arquivo": "CapMares.cs"
+ },
+ "CEL_C3_007": {
+  "quem": "Celestina",
+  "texto": "ESSA É A BOLSA DO GRUPO!",
+  "arquivo": "CapMares.cs"
+ },
+ "CEL_C3_011": {
+  "quem": "Celestina",
+  "texto": "Que nome horroroso pra um navio.",
+  "arquivo": "CapMares.cs"
+ },
+ "HIL_C3_004": {
+  "quem": "Hilda",
+  "texto": "Que navio? Cochilei.",
+  "arquivo": "CapMares.cs"
+ },
+ "CEL_C3_008": {
+  "quem": "Celestina",
+  "texto": "Quarenta moedas no fundo do mar. Eu vou chorar.",
+  "arquivo": "CapMares.cs"
+ },
+ "HIL_C3_002": {
+  "quem": "Hilda",
+  "texto": "(acordando, se espreguiçando) Ahh... que cochilo bom. Balançou um pouquinho, né?",
+  "arquivo": "CapMares.cs"
+ },
+ "LIR_C3_001": {
+  "quem": "Lira",
+  "texto": "(só sons, apontando o mar, depois a Hilda, desesperada) HM! HM-HM!",
+  "arquivo": "CapMares.cs"
+ },
+ "HIL_C3_003": {
+  "quem": "Hilda",
+  "texto": "Naufrágio? Que naufrágio? Foi um ótimo cochilo.",
+  "arquivo": "CapMares.cs"
+ },
+ "MAS_C3_001": {
+  "quem": "Almirante Maresia",
+  "texto": "Quem ousa subir no Vômito Negro?! Eu sou o Almirante Mares— (urgh)",
+  "arquivo": "CapMares.cs"
+ },
+ "MAS_C3_002": {
+  "quem": "Almirante Maresia",
+  "texto": "Estou ÓTIMO. O mar é minha casa. Minha casa só... balança muito. (urgh)",
+  "arquivo": "CapMares.cs"
+ },
+ "MAS_C3_003": {
+  "quem": "Almirante Maresia",
+  "texto": "E o meu chefe nunca está de dia pra me dar folga! Só à noite! Quem trabalha só à noite?!",
+  "arquivo": "CapMares.cs"
+ },
+ "MAS_C3_004": {
+  "quem": "Almirante Maresia",
+  "texto": "Chega... eu me rendo... só me leva pra terra firme... (BLEEEH)",
+  "arquivo": "CapMares.cs"
+ },
+ "CEL_C3_009": {
+  "quem": "Celestina",
+  "texto": "Cura de enjoo: oito moedas.",
+  "arquivo": "CapMares.cs"
+ },
+ "MAS_C3_005": {
+  "quem": "Almirante Maresia",
+  "texto": "PAGO! PAGO O QUE FOR!",
+  "arquivo": "CapMares.cs"
+ },
+ "CEL_C3_010": {
+  "quem": "Celestina",
+  "texto": "(contando as moedas, radiante) O mar é lindo.",
+  "arquivo": "CapMares.cs"
+ },
+ "MAR_C3_002": {
+  "quem": "Pescadora Maré",
+  "texto": "Três peixes! Campeão do porto!",
+  "arquivo": "CapMares.cs"
+ },
+ "HIL_C3_005": {
+  "quem": "Hilda",
+  "texto": "Eu dormi e pesquei uma bota. Conta?",
+  "arquivo": "CapMares.cs"
+ },
+ "MAR_C3_003": {
+  "quem": "Pescadora Maré",
+  "texto": "Os peixes riram de você. Tenta de novo outra hora!",
+  "arquivo": "CapMares.cs"
+ },
+ "CEL_C3_012": {
+  "quem": "Celestina",
+  "texto": "E o seguro? Trinta e seis moedas.",
+  "arquivo": "CapMares.cs"
+ },
+ "BRA_C7_001": {
+  "quem": "Mestra Brasa",
+  "texto": "Sem o vulcão, as forjas apagaram. Mas ainda tem brasa viva no rio de lava endurecida.",
+  "arquivo": "CapPicos.cs"
+ },
+ "HIL_C7_001": {
+  "quem": "Hilda",
+  "texto": "Brasa é quentinha. Posso dormir em cima?",
+  "arquivo": "CapPicos.cs"
+ },
+ "BRA_C7_002": {
+  "quem": "Mestra Brasa",
+  "texto": "...Não.",
+  "arquivo": "CapPicos.cs"
+ },
+ "FUL_C7_001": {
+  "quem": "Caçadora Fuligem",
+  "texto": "As salamandras de fogo ficaram loucas com o frio. Estão atacando quem passa.",
+  "arquivo": "CapPicos.cs"
+ },
+ "CEL_C7_001": {
+  "quem": "Celestina",
+  "texto": "Cobertor abençoado: seis moedas.",
+  "arquivo": "CapPicos.cs"
+ },
+ "HIL_C7_002": {
+  "quem": "Hilda",
+  "texto": "(encostada numa rocha) Essa pedra ainda tá quente. Fico aqui. Não sinto frio nenhum.",
+  "arquivo": "CapPicos.cs"
+ },
+ "BRA_C7_003": {
+  "quem": "Mestra Brasa",
+  "texto": "O vulcão esfriou e a lava endureceu. O reino inteiro tá congelando.",
+  "arquivo": "CapPicos.cs"
+ },
+ "BRA_C7_004": {
+  "quem": "Mestra Brasa",
+  "texto": "O guardião do vulcão é o Ignatius, um demônio do fogo. E ele... pegou um resfriado.",
+  "arquivo": "CapPicos.cs"
+ },
+ "BRA_C7_005": {
+  "quem": "Mestra Brasa",
+  "texto": "Cada espirro dele apaga a própria chama. Por isso o vulcão apagou.",
+  "arquivo": "CapPicos.cs"
+ },
+ "LIR_C7_001": {
+  "quem": "Lira",
+  "texto": "(só sons, fazendo um relógio com o dedo e depois tremendo de frio) Hm-hm!",
+  "arquivo": "CapPicos.cs"
+ },
+ "HIL_C7_003": {
+  "quem": "Hilda",
+  "texto": "Ela disse que tá com frio. Eu não tô.",
+  "arquivo": "CapPicos.cs"
+ },
+ "CEL_C7_002": {
+  "quem": "Celestina",
+  "texto": "A cura completa do resfriado sai por vinte moedas. A primeira dose você já pagou.",
+  "arquivo": "CapPicos.cs"
+ },
+ "CEL_C7_003": {
+  "quem": "Celestina",
+  "texto": "Ei, demônio! Remédio pra gripe: cinco moedas a dose. Quer?",
+  "arquivo": "CapPicos.cs"
+ },
+ "CEL_C7_004": {
+  "quem": "Celestina",
+  "texto": "Negócio é negócio.",
+  "arquivo": "CapPicos.cs"
+ },
+ "CEL_C7_005": {
+  "quem": "Celestina",
+  "texto": "Ele espirra do mesmo jeito com poeira. E agora o grupo tem mais cinco moedas.",
+  "arquivo": "CapPicos.cs"
+ },
+ "BRA_C7_006": {
+  "quem": "Mestra Brasa",
+  "texto": "As três forjas acesas! Ferrovento que se cuide. Toma, uma armadura forjada no capricho.",
+  "arquivo": "CapPicos.cs"
+ },
+ "FUL_C7_002": {
+  "quem": "Caçadora Fuligem",
+  "texto": "Cinco salamandras! O caminho tá livre de novo. Valeu, Herói.",
+  "arquivo": "CapPicos.cs"
+ },
+ "HIL_C10_001": {
+  "quem": "Hilda",
+  "texto": "Sopa! Meu sonho do prólogo!",
+  "arquivo": "CapCrepusculo.cs"
+ },
+ "CEL_C10_001": {
+  "quem": "Celestina",
+  "texto": "Se a gente morrer aqui, ninguém me reembolsa. Então ninguém morre.",
+  "arquivo": "CapCrepusculo.cs"
+ },
+ "LIR_C10_001": {
+  "quem": "Lira",
+  "texto": "(só sons, segurando o cajado lendário com as duas mãos) Hm.",
+  "arquivo": "CapCrepusculo.cs"
+ },
+ "HIL_C10_002": {
+  "quem": "Hilda",
+  "texto": "Castelo grande. Muitas camas. Vamos.",
+  "arquivo": "CapCrepusculo.cs"
+ },
+ "CEL_C10_002": {
+  "quem": "Celestina",
+  "texto": "Sindicato? Cobrança de contribuição? Quero participar.",
+  "arquivo": "CapCrepusculo.cs"
+ },
+ "CEL_FN_001": {
+  "quem": "Celestina",
+  "texto": "Não. Não, não, não. Ele paga em dia.",
+  "arquivo": "CapCrepusculo.cs"
+ },
+ "HIL_FN_001": {
+  "quem": "Hilda",
+  "texto": "Gente. Antes de entrar. Eu durmo em todo lugar porque, acordada, eu tenho medo de não proteger vocês.",
+  "arquivo": "CapCrepusculo.cs"
+ },
+ "HIL_FN_002": {
+  "quem": "Hilda",
+  "texto": "Então hoje eu fico acordada. O tempo todo. ...Quase todo.",
+  "arquivo": "CapCrepusculo.cs"
+ },
+ "LIR_FN_001": {
+  "quem": "Lira",
+  "texto": "(só sons, segurando a mão de cada um, um por um, e depois apontando pro próprio peito) Hm.",
+  "arquivo": "CapCrepusculo.cs"
+ },
+ "CEL_FN_002": {
+  "quem": "Celestina",
+  "texto": "Eu... vou curar vocês de graça hoje. Só hoje. Não se acostumem. E não contem pra ninguém.",
+  "arquivo": "CapCrepusculo.cs"
+ },
+ "CEL_FN_003": {
+  "quem": "Celestina",
+  "texto": "...Ele não paga em dia. Ele É o atraso.",
+  "arquivo": "CapCrepusculo.cs"
+ },
+ "HIL_C10_003": {
+  "quem": "Hilda",
+  "texto": "(já dormindo na tigela)",
+  "arquivo": "CapCrepusculo.cs"
+ },
+ "HIL_C2_001": {
+  "quem": "Hilda",
+  "texto": "Cristal é bom. Brilha no escuro. Dá pra dormir olhando.",
+  "arquivo": "CapFerrovento.cs"
+ },
+ "CEL_C2_001": {
+  "quem": "Celestina",
+  "texto": "E os piores descontos.",
+  "arquivo": "CapFerrovento.cs"
+ },
+ "BIG_C2_001": {
+  "quem": "Capitã Bigorna",
+  "texto": "Herói Oficial? Que alívio. Alguém anda espancando meus guardas com um cajado.",
+  "arquivo": "CapFerrovento.cs"
+ },
+ "BIG_C2_002": {
+  "quem": "Capitã Bigorna",
+  "texto": "Sem magia, sem feitiço. Só cajadada. Muito bem dada, aliás.",
+  "arquivo": "CapFerrovento.cs"
+ },
+ "BIG_C2_003": {
+  "quem": "Capitã Bigorna",
+  "texto": "Os ataques sempre vêm da Mina do Rochedo. Investigue lá.",
+  "arquivo": "CapFerrovento.cs"
+ },
+ "CEL_C2_002": {
+  "quem": "Celestina",
+  "texto": "Moedas de Pedraluz? Deixa eu ver se não são minhas.",
+  "arquivo": "CapFerrovento.cs"
+ },
+ "HIL_C2_002": {
+  "quem": "Hilda",
+  "texto": "Pedra no caminho. Deixa comigo.",
+  "arquivo": "CapFerrovento.cs"
+ },
+ "LIR_C2_001": {
+  "quem": "Lira",
+  "texto": "Hm-hm! (aponta pro cajado, fascinada)",
+  "arquivo": "CapFerrovento.cs"
+ },
+ "LIR_C2_002": {
+  "quem": "Lira",
+  "texto": "(só sons, fazendo gestos enormes de cajado e estrela) Hm! Hmmm-hm!",
+  "arquivo": "CapFerrovento.cs"
+ },
+ "LIR_C2_003": {
+  "quem": "Lira",
+  "texto": "(chorando de alegria, sem som)",
+  "arquivo": "CapFerrovento.cs"
+ },
+ "RUB_C2_001": {
+  "quem": "Rubi",
+  "texto": "...Tunico? Isso é pra mim? É horrível. Eu amei.",
+  "arquivo": "CapFerrovento.cs"
+ },
+ "CEL_C2_003": {
+  "quem": "Celestina",
+  "texto": "Casamento? Cerimônia completa, cinquenta moedas. Com desconto de amigos, cinquenta moedas.",
+  "arquivo": "CapFerrovento.cs"
+ },
+ "BRI_C5_001": {
+  "quem": "Dançarina Brisa",
+  "texto": "Concurso de dança do festival! Siga o ritmo e impressione os jurados!",
+  "arquivo": "CapBosque.cs"
+ },
+ "LIR_C5_001": {
+  "quem": "Lira",
+  "texto": "(só sons, já dançando) Hm! Hm! Hm-hm!",
+  "arquivo": "CapBosque.cs"
+ },
+ "HIL_C5_001": {
+  "quem": "Hilda",
+  "texto": "Esquecer quem é. Acontece comigo toda manhã.",
+  "arquivo": "CapBosque.cs"
+ },
+ "FOL_C5_001": {
+  "quem": "Anciã Folha",
+  "texto": "Bem-vindos ao Festival da Colheita! Comam, dancem, celebrem!",
+  "arquivo": "CapBosque.cs"
+ },
+ "CEL_C5_001": {
+  "quem": "Celestina",
+  "texto": "De graça?",
+  "arquivo": "CapBosque.cs"
+ },
+ "FOL_C5_002": {
+  "quem": "Anciã Folha",
+  "texto": "De graça.",
+  "arquivo": "CapBosque.cs"
+ },
+ "CEL_C5_002": {
+  "quem": "Celestina",
+  "texto": "(emocionada) Eu amo os elfos.",
+  "arquivo": "CapBosque.cs"
+ },
+ "FOL_C5_003": {
+  "quem": "Anciã Folha",
+  "texto": "Só uma coisa esquisita: tem elfo repetido na festa. O mesmo rosto, em vários lugares.",
+  "arquivo": "CapBosque.cs"
+ },
+ "FOL_C5_004": {
+  "quem": "Anciã Folha",
+  "texto": "Só pode ser a Mirabel, a ilusionista do Rei Demônio. O esconderijo dela fica além do bosque das ilusões.",
+  "arquivo": "CapBosque.cs"
+ },
+ "MIR_C5_001": {
+  "quem": "Mirabel",
+  "texto": "Bem-vindos à minha festa particular! Eu sou a Mirabel! E eu! E eu! E eu também!",
+  "arquivo": "CapBosque.cs"
+ },
+ "MIR_C5_002": {
+  "quem": "Mirabel",
+  "texto": "Sou eu! Quer dizer... espera. Sou eu? Ou é aquela?",
+  "arquivo": "CapBosque.cs"
+ },
+ "MIR_C5_003": {
+  "quem": "Mirabel",
+  "texto": "Tá bom, tá bom, eu me rendo! Todas nós nos rendemos!",
+  "arquivo": "CapBosque.cs"
+ },
+ "MIR_C5_004": {
+  "quem": "Mirabel",
+  "texto": "E esquece aquela cópia. Aquela com coroa. Foi sem querer. Totalmente sem querer.",
+  "arquivo": "CapBosque.cs"
+ },
+ "MIR_C5_005": {
+  "quem": "Mirabel",
+  "texto": "(vermelha) PORQUE EU VEJO O ROSTO DELE TODO DIA, OK? ...Digo. Nas moedas. Nas moedas!",
+  "arquivo": "CapBosque.cs"
+ },
+ "BRI_C5_002": {
+  "quem": "Dançarina Brisa",
+  "texto": "E o vencedor do concurso de dança é...",
+  "arquivo": "CapBosque.cs"
+ },
+ "BRI_C5_003": {
+  "quem": "Dançarina Brisa",
+  "texto": "...a moça das mímicas! Ela não disse uma palavra e contou uma história inteira!",
+  "arquivo": "CapBosque.cs"
+ },
+ "LIR_C5_002": {
+  "quem": "Lira",
+  "texto": "(só sons, fazendo reverência) Hm-hm!",
+  "arquivo": "CapBosque.cs"
+ },
+ "BRI_C5_004": {
+  "quem": "Dançarina Brisa",
+  "texto": "Você dançou como um javali de pedra. Com carinho.",
+  "arquivo": "CapBosque.cs"
+ },
+ "CEL_C5_003": {
+  "quem": "Celestina",
+  "texto": "Não preciso, mas posso.",
+  "arquivo": "CapBosque.cs"
+ },
+ "NEV_C8_001": {
+  "quem": "Guia Nevasca",
+  "texto": "Corrida de trenó! Passa por todas as bandeiras antes do sino.",
+  "arquivo": "CapGelo.cs"
+ },
+ "HIL_C8_001": {
+  "quem": "Hilda",
+  "texto": "Trenó é cama com patins. Já gostei.",
+  "arquivo": "CapGelo.cs"
+ },
+ "CEL_C8_001": {
+  "quem": "Celestina",
+  "texto": "Resgate na neve: taxa de frio. Dez moedas.",
+  "arquivo": "CapGelo.cs"
+ },
+ "CEL_C8_002": {
+  "quem": "Celestina",
+  "texto": "Meus dedos congelaram. Contar moedas vai ficar difícil. Mas não impossível.",
+  "arquivo": "CapGelo.cs"
+ },
+ "LIR_C8_001": {
+  "quem": "Lira",
+  "texto": "(só sons, batendo no gelo) Hm! HM!",
+  "arquivo": "CapGelo.cs"
+ },
+ "CEL_C8_003": {
+  "quem": "Celestina",
+  "texto": "Descongelamento milagroso: quinze moedas. Ou a gente carrega ela até a fogueira de graça.",
+  "arquivo": "CapGelo.cs"
+ },
+ "HIL_C8_002": {
+  "quem": "Hilda",
+  "texto": "(derretendo) ...Ué. Por que tá todo mundo me olhando? Foi só um cochilo.",
+  "arquivo": "CapGelo.cs"
+ },
+ "HIL_C8_003": {
+  "quem": "Hilda",
+  "texto": "Picolé que dorme bem. Recomendo.",
+  "arquivo": "CapGelo.cs"
+ },
+ "NEV_C8_002": {
+  "quem": "Guia Nevasca",
+  "texto": "O inverno devia ter acabado há meses. Mas a Madame Ponteira, a bruxa do tempo, prendeu as estações na torre do relógio.",
+  "arquivo": "CapGelo.cs"
+ },
+ "NEV_C8_003": {
+  "quem": "Guia Nevasca",
+  "texto": "Acendam os três faróis de gelo. Eles abrem o caminho pela nevasca até a torre.",
+  "arquivo": "CapGelo.cs"
+ },
+ "CEL_C8_004": {
+  "quem": "Celestina",
+  "texto": "Atrasada pra própria luta. Isso é falta de respeito com o cliente.",
+  "arquivo": "CapGelo.cs"
+ },
+ "HIL_C8_004": {
+  "quem": "Hilda",
+  "texto": "Ótimo. Dá tempo de cochilar.",
+  "arquivo": "CapGelo.cs"
+ },
+ "PON_C8_001": {
+  "quem": "Madame Ponteira",
+  "texto": "Desculpem o atraso! O relógio adiantou, depois atrasou, depois eu esqueci de olhar!",
+  "arquivo": "CapGelo.cs"
+ },
+ "PON_C8_002": {
+  "quem": "Madame Ponteira",
+  "texto": "E o chefe mudou a reunião DE NOVO, \"por causa do expediente no palácio\". Que palácio tem expediente à noite?!",
+  "arquivo": "CapGelo.cs"
+ },
+ "PON_C8_003": {
+  "quem": "Madame Ponteira",
+  "texto": "Tá bom, tá bom... eu solto as estações. A primavera chega... na terça. Ou quarta. Mais ou menos.",
+  "arquivo": "CapGelo.cs"
+ },
+ "NEV_C8_004": {
+  "quem": "Guia Nevasca",
+  "texto": "Recorde! Toma, prêmio dos campeões.",
+  "arquivo": "CapGelo.cs"
+ },
+ "NEV_C8_005": {
+  "quem": "Guia Nevasca",
+  "texto": "O sino tocou antes. Tenta de novo!",
+  "arquivo": "CapGelo.cs"
+ },
+ "MIR_C4_001": {
+  "quem": "Joqueta Miragem",
+  "texto": "Corrida de camelos! Cinco bandeiras antes de o sol mexer. Topa?",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "MIR_C4_002": {
+  "quem": "Joqueta Miragem",
+  "texto": "Você corre a pé. Os camelos também. É uma corrida justa.",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "DUN_C4_005": {
+  "quem": "Caravaneira Duna",
+  "texto": "O tesouro! As cidades vão poder respirar. Me ajuda a levar os baús?",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "CEL_C4_001": {
+  "quem": "Celestina",
+  "texto": "Que calor. Bênção de sombra: duas moedas por minuto.",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "HIL_C4_001": {
+  "quem": "Hilda",
+  "texto": "Areia quente. Parece cama de pedra aquecida. Gostei.",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "DUN_C4_001": {
+  "quem": "Caravaneira Duna",
+  "texto": "Um dragão roubou o ouro de todas as cidades do deserto e se escondeu.",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "DUN_C4_002": {
+  "quem": "Caravaneira Duna",
+  "texto": "O estranho é que ele espirra o tempo todo. Dá pra ouvir de longe: ATCHIM!",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "DUN_C4_003": {
+  "quem": "Caravaneira Duna",
+  "texto": "Ninguém sabe. Minha caravana vai até as ruínas. Me escolta e eu mostro o caminho.",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "DUN_C4_004": {
+  "quem": "Caravaneira Duna",
+  "texto": "Chegamos às ruínas! Daqui pra frente vocês seguem sozinhos.",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "LIR_C4_001": {
+  "quem": "Lira",
+  "texto": "(só sons, imitando um espirro enorme) Hm... HMM-CHIM!",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "CEL_C4_002": {
+  "quem": "Celestina",
+  "texto": "Papel de rico. Deixa eu guardar, vale alguma coisa.",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "CEL_C4_003": {
+  "quem": "Celestina",
+  "texto": "Jogar... MOEDAS? Fora. Fora de cogitação. Absurdo.",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "CEL_C4_004": {
+  "quem": "Celestina",
+  "texto": "...Tá bom. TÁ BOM! Se é pra salvar o deserto...",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "CEL_C4_005": {
+  "quem": "Celestina",
+  "texto": "Adeus, minhas economias. Adeus, minha aposentadoria. Adeus, minha bolsinha de veludo.",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "CEL_C4_006": {
+  "quem": "Celestina",
+  "texto": "TOMA, SEU LAGARTO ALÉRGICO!",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "MIR_C4_003": {
+  "quem": "Joqueta Miragem",
+  "texto": "Você ganhou dos camelos! A pé! Leva o prêmio.",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "HIL_C4_002": {
+  "quem": "Hilda",
+  "texto": "Os camelos dormiram no meio da corrida. Me identifiquei.",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "MIR_C4_004": {
+  "quem": "Joqueta Miragem",
+  "texto": "Os camelos ganharam. Eles sempre ganham. Tenta de novo!",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "DUN_C4_006": {
+  "quem": "Caravaneira Duna",
+  "texto": "Tudo devolvido! As cidades do deserto agradecem, Herói honesto.",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "CEL_C4_007": {
+  "quem": "Celestina",
+  "texto": "Honesto. Que palavra feia.",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "CEL_C4_008": {
+  "quem": "Celestina",
+  "texto": "Só uma moedinha... de cada baú... das grandes...",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "DUN_C4_007": {
+  "quem": "Caravaneira Duna",
+  "texto": "Vou fingir que não vi. Leva isso também, vai.",
+  "arquivo": "CapSolcaldo.cs"
+ },
+ "CEL_C9_001": {
+  "quem": "Celestina",
+  "texto": "Danço com o Herói. Por dez moedas.",
+  "arquivo": "CapRubro.cs"
+ },
+ "ROS_C9_001": {
+  "quem": "Governanta Rosa",
+  "texto": "Os criados do vale foram enfeitiçados pela Condessa. Andam como sonâmbulos.",
+  "arquivo": "CapRubro.cs"
+ },
+ "HIL_C9_001": {
+  "quem": "Hilda",
+  "texto": "Sonâmbulos! Meus colegas de profissão.",
+  "arquivo": "CapRubro.cs"
+ },
+ "CEL_C9_002": {
+  "quem": "Celestina",
+  "texto": "Que lugar sinistro. Os preços aqui devem ser ótimos.",
+  "arquivo": "CapRubro.cs"
+ },
+ "LIR_C9_001": {
+  "quem": "Lira",
+  "texto": "(só sons, fazendo uma coroa, um ponto de interrogação e um X) Hm. HM.",
+  "arquivo": "CapRubro.cs"
+ },
+ "HIL_C9_002": {
+  "quem": "Hilda",
+  "texto": "(com um brilho estranho nos olhos) Sangue, é? Eu tenho bastante.",
+  "arquivo": "CapRubro.cs"
+ },
+ "VLR_C9_001": {
+  "quem": "Condessa Valéria",
+  "texto": "Herói Oficial. Que prazer. Que pescoço. Vamos dançar a última valsa da sua vida?",
+  "arquivo": "CapRubro.cs"
+ },
+ "VLR_C9_002": {
+  "quem": "Condessa Valéria",
+  "texto": "Ninguém prefere.",
+  "arquivo": "CapRubro.cs"
+ },
+ "VLR_C9_003": {
+  "quem": "Condessa Valéria",
+  "texto": "(acordando, tonta) Ai... o tapete... tinha uma gota... no tapete...",
+  "arquivo": "CapRubro.cs"
+ },
+ "VLR_C9_004": {
+  "quem": "Condessa Valéria",
+  "texto": "Tá bom, eu me rendo. Mas ninguém conta pro exército que eu desmaio. Tenho uma reputação.",
+  "arquivo": "CapRubro.cs"
+ },
+ "HIL_C9_003": {
+  "quem": "Hilda",
+  "texto": "(cheia de curativos, radiante) Esse foi o MELHOR dia da minha vida.",
+  "arquivo": "CapRubro.cs"
+ },
+ "CEL_C9_003": {
+  "quem": "Celestina",
+  "texto": "Cada curativo foi uma moeda. Foram quarenta e dois curativos.",
+  "arquivo": "CapRubro.cs"
+ },
+ "CEL_C9_004": {
+  "quem": "Celestina",
+  "texto": "Dez moedas. O prêmio é meu, o esforço foi seu.",
+  "arquivo": "CapRubro.cs"
+ },
+ "ROS_C9_002": {
+  "quem": "Governanta Rosa",
+  "texto": "Todos acordados! O vale agradece, Herói.",
+  "arquivo": "CapRubro.cs"
+ },
+ "ESC_P_001": {
+  "quem": "Escrivã",
+  "texto": "Cancelamento de registro? Formulário 7-B, em três vias, com firma reconhecida.",
+  "arquivo": "Historia.cs"
+ },
+ "ESC_P_002": {
+  "quem": "Escrivã",
+  "texto": "Na fila ao lado. Previsão de atendimento: depois de amanhã.",
+  "arquivo": "Historia.cs"
+ },
+ "ESC_P_003": {
+  "quem": "Escrivã",
+  "texto": "Então parabéns. O senhor está concorrendo.",
+  "arquivo": "Historia.cs"
+ },
+ "CEL_P_001": {
+  "quem": "Celestina",
+  "texto": "Que a luz dos céus o abençoe, Herói Oficial!",
+  "arquivo": "Historia.cs"
+ },
+ "CEL_P_002": {
+  "quem": "Celestina",
+  "texto": "Sou Celestina, arquisacerdotisa da Igreja de Pedraluz. Soube que o Herói Oficial recebe verba da Igreja para despesas de cura.",
+  "arquivo": "Historia.cs"
+ },
+ "CEL_P_003": {
+  "quem": "Celestina",
+  "texto": "Há sete minutos. Vim correndo.",
+  "arquivo": "Historia.cs"
+ },
+ "CEL_P_004": {
+  "quem": "Celestina",
+  "texto": "Aqui está minha tabela. Cura de arranhão: duas moedas. Osso quebrado: vinte. Ressurreição...",
+  "arquivo": "Historia.cs"
+ },
+ "CEL_P_005": {
+  "quem": "Celestina",
+  "texto": "Depende de quanto você gostava da pessoa.",
+  "arquivo": "Historia.cs"
+ },
+ "CEL_P_006": {
+  "quem": "Celestina",
+  "texto": "Claro que não! Colega de grupo tem dez por cento de desconto.",
+  "arquivo": "Historia.cs"
+ },
+ "CEL_P_009": {
+  "quem": "Celestina",
+  "texto": "Engraçado, eu tinha uma bolsinha igualzinha a essa...",
+  "arquivo": "Historia.cs"
+ },
+ "LIR_P_001": {
+  "quem": "Lira",
+  "texto": "Finalmente! O destino nos uniu, Herói da Loteria!",
+  "arquivo": "Historia.cs"
+ },
+ "LIR_P_002": {
+  "quem": "Lira",
+  "texto": "Lira! A maior maga que a Academia de Magia já expulsou!",
+  "arquivo": "Historia.cs"
+ },
+ "LIR_P_003": {
+  "quem": "Lira",
+  "texto": "Um pequeno incidente na prova final. A ala leste da Academia não existe mais. A oeste está bem. Quase toda.",
+  "arquivo": "Historia.cs"
+ },
+ "LIR_P_004": {
+  "quem": "Lira",
+  "texto": "Meu poder é o mais devastador do reino, mas só posso usar uma vez por dia. Quer ver?",
+  "arquivo": "Historia.cs"
+ },
+ "LIR_P_013": {
+  "quem": "Lira",
+  "texto": "Lá fora, então! Tá vendo aquela colina? Ninguém mora nela. Ainda.",
+  "arquivo": "Historia.cs"
+ },
+ "LIR_P_009": {
+  "quem": "Lira",
+  "texto": "(só sons) Hmm! Hm-hm! Hmmmm!",
+  "arquivo": "Historia.cs"
+ },
+ "CEL_P_010": {
+  "quem": "Celestina",
+  "texto": "Ela está pedindo uma cura. Cura de garganta: cinco moedas.",
+  "arquivo": "Historia.cs"
+ },
+ "LIR_P_010": {
+  "quem": "Lira",
+  "texto": "(só sons) HM! Hm-hm-hmmm!",
+  "arquivo": "Historia.cs"
+ },
+ "HIL_P_001": {
+  "quem": "Hilda",
+  "texto": "(ronco longo e alto)",
+  "arquivo": "Historia.cs"
+ },
+ "HIL_P_002": {
+  "quem": "Hilda",
+  "texto": "Hm? Já chegou minha vez na fila?",
+  "arquivo": "Historia.cs"
+ },
+ "HIL_P_003": {
+  "quem": "Hilda",
+  "texto": "Hilda Travesseiro... alistada como... guarda-costas do Herói Oficial. Ué. Eu tava na fila do exército.",
+  "arquivo": "Historia.cs"
+ },
+ "HIL_P_004": {
+  "quem": "Hilda",
+  "texto": "Acontece toda semana. Semana passada acordei de padeira. Fiz pão por três dias.",
+  "arquivo": "Historia.cs"
+ },
+ "HIL_P_010": {
+  "quem": "Hilda",
+  "texto": "Muitos lobos... Ótimo. Vou tirar um cochilo bem no meio deles.",
+  "arquivo": "Historia.cs"
+ },
+ "HIL_P_007": {
+  "quem": "Hilda",
+  "texto": "Ganhamos? Que bom. Eu tava sonhando com sopa.",
+  "arquivo": "Historia.cs"
+ },
+ "CEL_P_011": {
+  "quem": "Celestina",
+  "texto": "Que maravilha ter alguém pra proteger o grupo. Menos gente pra curar... quer dizer, menos sofrimento!",
+  "arquivo": "Historia.cs"
+ },
+ "CEL_P_012": {
+  "quem": "Celestina",
+  "texto": "O jantar fica três moedas por pessoa. O Herói paga, claro.",
+  "arquivo": "Historia.cs"
+ },
+ "CEL_P_013": {
+  "quem": "Celestina",
+  "texto": "Mas quem rezou pela alma do coelho fui eu.",
+  "arquivo": "Historia.cs"
+ },
+ "LIR_P_011": {
+  "quem": "Lira",
+  "texto": "(só sons) Hm! Hm-hm! Mmmm-hm!",
+  "arquivo": "Historia.cs"
+ },
+ "HIL_P_008": {
+  "quem": "Hilda",
+  "texto": "Acho que ela quer o pedaço maior. Ou tá dizendo que vai chover. Ou os dois.",
+  "arquivo": "Historia.cs"
+ },
+ "CEL_P_014": {
+  "quem": "Celestina",
+  "texto": "Essas são minhas!",
+  "arquivo": "Historia.cs"
+ },
+ "HIL_P_009": {
+  "quem": "Hilda",
+  "texto": "(ronco curto)",
+  "arquivo": "Historia.cs"
+ },
+ "LIR_P_012": {
+  "quem": "Lira",
+  "texto": "(só sons, apontando a carta) Hmm-hm!",
+  "arquivo": "Historia.cs"
+ },
+ "CEL_C1_002": {
+  "quem": "Celestina",
+  "texto": "Cortar névoa com faca gasta a lâmina. Afiação: quatro moedas.",
+  "arquivo": "Historia.cs"
+ },
+ "HIL_C1_001": {
+  "quem": "Hilda",
+  "texto": "Névoa é bom. Parece cobertor.",
+  "arquivo": "Historia.cs"
+ },
+ "GAR_C1_001": {
+  "quem": "Prefeita Garoa",
+  "texto": "Graças aos céus, o Herói Oficial! Estamos presos há três semanas.",
+  "arquivo": "Historia.cs"
+ },
+ "GAR_C1_002": {
+  "quem": "Prefeita Garoa",
+  "texto": "Um cavaleiro muito educado fechou a ponte \"para vistoria\". Sem a ponte, não chega comida nem remédio.",
+  "arquivo": "Historia.cs"
+ },
+ "GAR_C1_003": {
+  "quem": "Prefeita Garoa",
+  "texto": "Ele diz que reabre se alguém apresentar o Formulário de Desinterdição com sete carimbos.",
+  "arquivo": "Historia.cs"
+ },
+ "GAR_C1_004": {
+  "quem": "Prefeita Garoa",
+  "texto": "Mas antes: a Erva-Doce precisa de ervas do brejo para os doentes. Pode ajudar?",
+  "arquivo": "Historia.cs"
+ },
+ "ERV_C1_001": {
+  "quem": "Erva-Doce",
+  "texto": "Que lindas! Com isso faço xarope pra vila toda.",
+  "arquivo": "Historia.cs"
+ },
+ "CEL_C1_003": {
+  "quem": "Celestina",
+  "texto": "Xarope eu faço de graça... não, espera, eu nunca faço nada de graça.",
+  "arquivo": "Historia.cs"
+ },
+ "ERV_C1_002": {
+  "quem": "Erva-Doce",
+  "texto": "Leva essas poções. Por conta da casa.",
+  "arquivo": "Historia.cs"
+ },
+ "CEL_C1_004": {
+  "quem": "Celestina",
+  "texto": "\"Por conta da casa\"... que expressão linda e estranha.",
+  "arquivo": "Historia.cs"
+ },
+ "CEL_C1_005": {
+  "quem": "Celestina",
+  "texto": "Carimbo é tudo igual. Igual moeda. Aliás, cadê a minha bolsa?",
+  "arquivo": "Historia.cs"
+ },
+ "GAR_C1_005": {
+  "quem": "Prefeita Garoa",
+  "texto": "A ponte está aberta! Brumavale está livre!",
+  "arquivo": "Historia.cs"
+ },
+ "LIR_C1_001": {
+  "quem": "Lira",
+  "texto": "(só sons, pulando) Hm! Hm-hm!",
+  "arquivo": "Historia.cs"
+ },
+ "HIL_C1_002": {
+  "quem": "Hilda",
+  "texto": "Ela tá dizendo que tá feliz. Ou que tem sapo na bota dela.",
+  "arquivo": "Historia.cs"
+ },
+ "LIR_C1_002": {
+  "quem": "Lira",
+  "texto": "Um inimigo! Esse é meu!",
+  "arquivo": "Historia.cs"
+ },
+ "LIR_C1_003": {
+  "quem": "Lira",
+  "texto": "Ó forças primordiais...!",
+  "arquivo": "Historia.cs"
+ },
+ "LIR_C1_004": {
+  "quem": "Lira",
+  "texto": "(só sons, orgulhosa) Hm-hm!",
+  "arquivo": "Historia.cs"
+ },
+ "CEL_C1_006": {
+  "quem": "Celestina",
+  "texto": "E agora ela fica muda até amanhã. Ótimo investimento.",
+  "arquivo": "Historia.cs"
+ },
+ "CEL_C1_001": {
+  "quem": "Celestina",
+  "texto": "Ensopado de sapo. Vou cobrar a bênção da panela à parte.",
+  "arquivo": "Historia.cs"
+ },
+ "CEL_C6_001": {
+  "quem": "Celestina",
+  "texto": "Minhas economias estão aqui! As que sobraram!",
+  "arquivo": "CapPedraluz.cs"
+ },
+ "HIL_C6_001": {
+  "quem": "Hilda",
+  "texto": "Eu também olho pro chão. É onde a gente deita.",
+  "arquivo": "CapPedraluz.cs"
+ },
+ "CEL_C6_002": {
+  "quem": "Celestina",
+  "texto": "Perfume caro. Sabia que esse homem tinha bom gosto.",
+  "arquivo": "CapPedraluz.cs"
+ },
+ "CEL_C6_003": {
+  "quem": "Celestina",
+  "texto": "Ele só é velho e cansado. Rei é tudo assim. E paga em dia. Gosto dele.",
+  "arquivo": "CapPedraluz.cs"
+ },
+ "LIR_C6_001": {
+  "quem": "Lira",
+  "texto": "(só sons, fazendo uma coroa com as mãos e depois chifres) Hm... hm-hm.",
+  "arquivo": "CapPedraluz.cs"
+ },
+ "HIL_C6_002": {
+  "quem": "Hilda",
+  "texto": "Ela tá dizendo que o rei precisa de um cochilo. Concordo.",
+  "arquivo": "CapPedraluz.cs"
+ },
+ "NIN_C6_001": {
+  "quem": "Fazendeira Nina",
+  "texto": "Herói! O porco fugiu de novo! O mesmo porco!",
+  "arquivo": "CapPedraluz.cs"
+ },
+ "HIL_C6_003": {
+  "quem": "Hilda",
+  "texto": "A taverna tinha o melhor banco pra dormir do reino. Isso é pessoal.",
+  "arquivo": "CapPedraluz.cs"
+ },
+ "NIN_C6_002": {
+  "quem": "Fazendeira Nina",
+  "texto": "Ele fugiu de novo, mas pelo menos agora vocês já são velhos conhecidos. Toma.",
+  "arquivo": "CapPedraluz.cs"
+ },
+ "HIL_EP_001": {
+  "quem": "Hilda",
+  "texto": "(roncando ao lado dele) ZZZ...",
+  "arquivo": "CapPedraluz.cs"
+ },
+ "CEL_EP_001": {
+  "quem": "Celestina",
+  "texto": "Conselheiro ganha salário? Quanto? Eu cuido das finanças.",
+  "arquivo": "CapPedraluz.cs"
+ },
+ "HIL_EP_002": {
+  "quem": "Hilda",
+  "texto": "Dez da noite, Majestade. Cama.",
+  "arquivo": "CapPedraluz.cs"
+ },
+ "HIL_EP_003": {
+  "quem": "Hilda",
+  "texto": "CAMA.",
+  "arquivo": "CapPedraluz.cs"
+ },
+ "LIR_EP_001": {
+  "quem": "Lira",
+  "texto": "Gente. GENTE. Eu voltei a falar e preciso dizer: NINGUÉM entendeu NENHUMA mímica minha. NENHUMA!",
+  "arquivo": "CapPedraluz.cs"
+ },
+ "HIL_EP_004": {
+  "quem": "Hilda",
+  "texto": "Eu entendi todas. Era tudo sobre cochilo.",
+  "arquivo": "CapPedraluz.cs"
+ },
+ "LIR_EP_002": {
+  "quem": "Lira",
+  "texto": "NÃO ERA SOBRE COCHILO!",
+  "arquivo": "CapPedraluz.cs"
+ },
+ "CEL_EP_002": {
+  "quem": "Celestina",
+  "texto": "ESSA MOEDA É MINHA!",
+  "arquivo": "CapPedraluz.cs"
+ }
+}
