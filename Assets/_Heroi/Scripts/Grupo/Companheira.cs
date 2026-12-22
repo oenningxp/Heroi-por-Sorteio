@@ -107,6 +107,14 @@ namespace Heroi
             Animar(v.magnitude, dt);
         }
 
+        readonly Pisada _pisada = new();
+        void LateUpdate()
+        {
+            if (Time.deltaTime <= 0f || !modelo || !_ag.enabled) return;
+            Vector3 v = _ag.velocity; v.y = 0;
+            _pisada.Atualizar(anim, transform, modelo, v.magnitude, true, _boia > 0.05f ? 0f : 0.4f, true);
+        }
+
         float _boia; string _animNado = "";
         /// <summary>O agente anda pelo fundo do rio; o modelo sobe até a linha d'água e nada.</summary>
         void Boiar(float dt)
@@ -116,7 +124,11 @@ namespace Heroi
             _boia = Mathf.MoveTowards(_boia, subir, (subir > 0f ? 5f : 8f) * dt);
             if (modelo) modelo.localPosition = new Vector3(0, _boia + (subir > 0f ? Mathf.Sin(Time.time * 2f + lado.x) * 0.05f : 0f), 0);
             string nado = subir <= 0f ? "" : _ag.velocity.sqrMagnitude > 0.4f ? "Swim_Fwd_Loop" : "Swim_Idle_Loop";
-            if (nado == _animNado || !anim) return;
+            MostrarEspada(subir <= 0f);
+            if (!anim) return;
+            // dentro d'água a pose de nado volta sempre que outra coisa a tirou (troca de personagem, uma ação...)
+            bool perdeu = nado != "" && !anim.IsInTransition(0) && !anim.GetCurrentAnimatorStateInfo(0).IsName(nado);
+            if (nado == _animNado && !perdeu) return;
             _animNado = nado; anim.speed = 1f;
             if (nado == "") anim.CrossFadeInFixedTime("Locomocao", 0.25f);
             else if (anim.HasState(0, Animator.StringToHash(nado))) anim.CrossFadeInFixedTime(nado, 0.25f);
@@ -168,8 +180,21 @@ namespace Heroi
             if (esperar > 0f) _cdAcao = esperar;
         }
 
+        Transform _espada, _espadaDe;
+        /// <summary>A espada (só o Dario tem) some da mão que dá a braçada.</summary>
+        void MostrarEspada(bool sim)
+        {
+            if (_espadaDe != modelo)
+            {
+                _espadaDe = modelo; _espada = null;
+                if (modelo) foreach (var t in modelo.GetComponentsInChildren<Transform>(true)) if (t.name == "Espada") { _espada = t; break; }
+            }
+            if (_espada && _espada.gameObject.activeSelf != sim) _espada.gameObject.SetActive(sim);
+        }
+
         public void VoltarLocomocao()
         {
+            _animNado = "";   // o corpo ganhou outro modelo ou saiu de uma ação: o nado é decidido de novo
             if (anim) { anim.speed = 1f; anim.CrossFadeInFixedTime("Locomocao", 0.2f); }
         }
 

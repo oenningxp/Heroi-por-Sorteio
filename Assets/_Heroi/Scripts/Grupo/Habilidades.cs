@@ -312,6 +312,31 @@ namespace Heroi
             Atual.StartCoroutine(Depois(voltar, () => { if (c && c.Roncando <= 0f && !c.Parado) c.VoltarLocomocao(); }));
         }
 
+        /// <summary>Para onde o corpo está virado, em graus.</summary>
+        static float Rumo(Transform corpo, bool jogador)
+        {
+            var f = jogador ? Dario.Atual.Frente() : corpo.TryGetComponent<Companheira>(out var c) && c.modelo ? c.modelo.forward : corpo.forward;
+            return Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg;
+        }
+
+        static Transform Mao(Transform corpo, bool jogador)
+        {
+            var a = jogador ? Dario.Atual.anim : corpo.TryGetComponent<Companheira>(out var c) ? c.anim : null;
+            return a && a.isHuman ? a.GetBoneTransform(HumanBodyBones.RightHand) : null;
+        }
+
+        /// <summary>Coluna de luz em cada um do grupo que estiver no alcance.</summary>
+        static void LuzNoGrupo(Vector3 centro, float raio, Color cor)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                var q = (Quem)i;
+                if (!Troca.NoGrupo(q)) continue;
+                var t = Troca.CorpoDe(q);
+                if (t && Vector3.Distance(t.position, centro) <= raio) Espetaculo.Coluna(t.position, cor, 0.7f, 3.2f);
+            }
+        }
+
         static void Olhar(Transform corpo, Vector3 p, bool jogador)
         {
             if (jogador) Dario.Atual.VirarPara(p);
@@ -403,6 +428,10 @@ namespace Heroi
                             yield return new WaitForSeconds(0.25f);
                             Vector3 o = corpo.position + Vector3.up * 1.2f;
                             Vector3 dir = alvo - corpo.position; dir.y = 0; dir = dir.sqrMagnitude > 0.01f ? dir.normalized : Vector3.forward;
+                            var luzFlecha = new Color(1f, 0.85f, 0.4f);
+                            Espetaculo.Disparo(o, o + dir * 18f, luzFlecha, 0.3f, 0.14f, true);
+                            Espetaculo.Corte(o + dir * 0.4f, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, 1.2f, luzFlecha, 120f, 90f);
+                            if (jogador) { d.cam.KickFov(5f); d.cam.Tremer(0.2f); }
                             for (int i = 1; i <= 9; i++) Efeitos.Brilho(o + dir * i * 2f, new Color(1f, 0.9f, 0.55f));
                             foreach (var a in Combate.Alvos.ToArray())
                             {
@@ -422,8 +451,15 @@ namespace Heroi
                             Olhar(corpo, alvo, jogador);
                             if (jogador) d.UsarHabilidade("Spell_Simple_Shoot", 0.7f, 1.2f); else AnimIA(corpo, "Spell_Simple_Shoot", 1.2f, 0.9f);
                             Falar(Quem.Lira, "Ei! Isso é plágio!");
-                            yield return new WaitForSeconds(0.35f);
+                            var fogo = new Color(1f, 0.45f, 0.12f);
+                            var maoFogo = Mao(corpo, jogador);
+                            Espetaculo.Carga(maoFogo, corpo.position + Vector3.up * 1.3f, fogo, 0.55f, 0.18f);
+                            yield return new WaitForSeconds(0.18f);
+                            Espetaculo.Disparo(maoFogo ? maoFogo.position : corpo.position + Vector3.up * 1.3f, alvo + Vector3.up * 0.8f, fogo, 0.6f, 0.17f);
+                            yield return new WaitForSeconds(0.17f);
                             Efeitos.Explosao(alvo, 4f);
+                            Espetaculo.Coluna(alvo, fogo, 2.6f, 5f);
+                            if (jogador) { d.cam.Tremer(0.35f); d.cam.KickFov(4f); }
                             Som.Tocar("magia_fogo", 0.7f);
                             foreach (var a in Perto(alvo, 4.5f)) Bater(a, alvo, 26f * k * DanoBase, Random.value < 0.2f, 7f, true);
                             Troca.GanharEnergia(q, 8f);
@@ -433,6 +469,7 @@ namespace Heroi
                             if (jogador) d.UsarHabilidade("Spell_Simple_Shoot", 0.7f, 1.2f); else AnimIA(corpo, "Spell_Simple_Shoot", 1.2f, 0.9f);
                             yield return new WaitForSeconds(0.3f);
                             CurarGrupo(corpo.position, 14f, 0.15f * k);
+                            LuzNoGrupo(corpo.position, 14f, new Color(0.45f, 1f, 0.55f));
                             Som.Tocar("cura", 0.8f);
                             Falar(Quem.Celestina, "De GRAÇA?! Isso é concorrência desleal!");
                             break;
@@ -440,6 +477,9 @@ namespace Heroi
                             if (jogador) { d.UsarHabilidade("Sword_Heavy_A", 0.6f, 1.1f); Proteger(5f, 0.4f / k); Grupo.Isca = d; }
                             else AnimIA(corpo, "Sword_Regular_A", 1f, 0.8f);
                             Efeitos.Ondas(corpo.position);
+                            Espetaculo.Escudo(corpo, new Color(0.45f, 0.7f, 1f), 5f);
+                            Espetaculo.Coluna(corpo.position, new Color(0.45f, 0.7f, 1f), 1.6f, 4f, 0.7f);
+                            if (jogador) d.cam.Tremer(0.3f);
                             Hud.Atual?.Numero(corpo.position + Vector3.up * 2.2f, "MURALHA!", new Color(0.8f, 0.9f, 1f), true);
                             Som.Tocar("acerto", 0.6f);
                             if (jogador)
@@ -449,10 +489,17 @@ namespace Heroi
                             }
                             break;
                         default: // espadachim: corte giratório
-                            if (jogador) d.UsarHabilidade("Sword_Light_C", 0.75f, 1.3f, 720f, false, 0.5f); else AnimIA(corpo, "Sword_Regular_A", 1.3f, 0.8f);
+                            if (jogador) { d.UsarHabilidade("Sword_Light_C", 0.75f, 1.3f, 720f, false, 0.5f); StartCoroutine(Espetaculo.Salto(d, 0.7f, 0.5f)); } else AnimIA(corpo, "Sword_Regular_A", 1.3f, 0.8f);
                             Som.Tocar("golpe", 1f);
-                            yield return new WaitForSeconds(0.3f);
+                            var aco = new Color(0.55f, 0.85f, 1f);
+                            float giro = Rumo(corpo, jogador);
+                            Espetaculo.Corte(corpo.position + Vector3.up * 1.2f, giro, 3f, aco, 340f, 8f);
+                            yield return new WaitForSeconds(0.15f);
+                            Espetaculo.Corte(corpo.position + Vector3.up * 0.8f, giro + 180f, 3.4f, aco, 340f, -10f);
+                            Som.Tocar("golpe", 0.9f);
+                            yield return new WaitForSeconds(0.15f);
                             Efeitos.Impacto(corpo.position, 3.4f);
+                            Efeitos.Poeira(corpo.position);
                             bool acertou = false;
                             foreach (var a in Perto(corpo.position, 3.4f)) { Bater(a, corpo.position, 18f * k * DanoBase, Random.value < (jogador ? d.chanceCritico : 0.15f), 7f, true); acertou = true; }
                             if (acertou) { Som.Tocar("acerto", 1f); if (jogador) d.cam.Tremer(0.25f); Troca.GanharEnergia(q, 8f); }
@@ -464,6 +511,8 @@ namespace Heroi
                     if (jogador) d.UsarHabilidade("Spell_Simple_Shoot", 0.8f, 1.2f); else AnimIA(corpo, "Spell_Simple_Shoot", 1.2f, 1f);
                     yield return new WaitForSeconds(0.35f);
                     CurarGrupo(corpo.position, 13f, 0.2f + 0.05f * (nv - 1));
+                    LuzNoGrupo(corpo.position, 13f, new Color(1f, 0.7f, 0.82f));
+                    Espetaculo.Moedas(corpo.position + Vector3.up * 1.6f, 3);
                     Jogo.GastarMoedas(3);
                     Som.Tocar("cura", 0.8f);
                     Hud.Atual?.Numero(corpo.position + Vector3.up * 2.2f, "-3 moedas", new Color(1f, 0.85f, 0.35f), false);
@@ -481,10 +530,12 @@ namespace Heroi
                     int n = 0;
                     foreach (var a in Perto(corpo.position, 6.5f))
                     {
-                        if (a is Inimigo ini) { ini.Atordoar(dur); n++; }
+                        if (a is Inimigo ini) { ini.Atordoar(dur); n++; Destroy(Efeitos.Estrelinhas(a.transform, a.AlturaMira + 0.8f), dur); }
                         Hud.Atual?.Numero(a.transform.position + Vector3.up * (a.AlturaMira + 1f), "???", new Color(0.85f, 0.8f, 1f), false);
                     }
                     Efeitos.Ondas(corpo.position);
+                    Espetaculo.Coluna(corpo.position, new Color(0.7f, 0.55f, 1f), 1.4f, 4.5f);
+                    Espetaculo.Corte(corpo.position + Vector3.up * 0.6f, 0f, 6.5f, new Color(0.7f, 0.55f, 1f), 360f, 0f, 1f, 0.5f);
                     Som.Tocar("magia2", 0.7f);
                     if (n > 0) Troca.GanharEnergia(q, 5f);
                     break;
@@ -492,8 +543,13 @@ namespace Heroi
 
                 case Quem.Hilda:
                     if (jogador) d.UsarHabilidade("Sword_Heavy_A", 0.6f, 1.25f); else AnimIA(corpo, "Sword_Regular_A", 1.2f, 0.8f);
-                    yield return new WaitForSeconds(0.28f);
+                    yield return new WaitForSeconds(0.14f);
+                    Espetaculo.Travesseiro(corpo.position, Rumo(corpo, jogador));
+                    Espetaculo.Corte(corpo.position + Vector3.up * 0.9f, Rumo(corpo, jogador), 3f, new Color(1f, 0.94f, 0.78f), 230f, -8f);
+                    yield return new WaitForSeconds(0.14f);
                     Efeitos.Impacto(corpo.position, 3.2f);
+                    Efeitos.Estouro(corpo.position + Vector3.up * 1.2f, Color.white, 40, 5f, 0.16f, 1.1f, 0.5f);   // penas
+                    if (jogador) d.cam.Tremer(0.4f);
                     Som.Tocar("acerto", 0.9f);
                     Hud.Atual?.Numero(corpo.position + Vector3.up * 2.2f, "FOFT!", new Color(1f, 0.94f, 0.78f), true);
                     foreach (var a in Perto(corpo.position, 3.4f))
@@ -523,8 +579,15 @@ namespace Heroi
                     Jogo.Aviso("GOLPE DA SORTE!");
                     int golpes = 6 + 2 * (nv - 1);
                     float chance = 0.5f + 0.1f * (nv - 1);
-                    if (jogador) d.UsarHabilidade("Sword_Light_C", 0.15f * golpes + 0.3f, 1.6f, 900f, false, 0.15f * golpes + 0.5f);
+                    var sorte = new Color(1f, 0.8f, 0.25f);
+                    if (jogador)
+                    {
+                        Combate.CameraLenta(0.35f, 0.5f); d.cam.KickFov(9f);
+                        d.UsarHabilidade("Sword_Light_C", 0.15f * golpes + 0.3f, 1.6f, 900f, false, 0.15f * golpes + 1.3f);
+                    }
                     else AnimIA(corpo, "Sword_Regular_A", 1.6f, 1.2f);
+                    Espetaculo.Coluna(corpo.position, sorte, 1.8f, 6f);
+                    Efeitos.Ondas(corpo.position);
                     for (int i = 0; i < golpes; i++)
                     {
                         var alvos = Perto(corpo.position, 6f);
@@ -533,11 +596,25 @@ namespace Heroi
                             var a = alvos[Random.Range(0, alvos.Count)];
                             bool crit = Random.value < chance;
                             Bater(a, corpo.position, 16f * DanoBase, crit, 4f, crit);
-                            if (crit) { Jogo.GanharMoedas(1); Hud.Atual?.Numero(a.transform.position + Vector3.up * 1.4f, "+1 moeda", new Color(1f, 0.85f, 0.35f), false); }
+                            Espetaculo.Corte(a.transform.position + Vector3.up * a.AlturaMira, Random.Range(0f, 360f), 1.6f, crit ? sorte : Color.white, 200f, Random.Range(-70f, 70f), i % 2 == 0 ? 1f : -1f);
+                            if (crit) { Espetaculo.Moedas(a.transform.position + Vector3.up * a.AlturaMira, 2); Jogo.GanharMoedas(1); Hud.Atual?.Numero(a.transform.position + Vector3.up * 1.4f, "+1 moeda", new Color(1f, 0.85f, 0.35f), false); }
                             Som.Tocar("acerto", crit ? 1f : 0.7f);
                             if (jogador) d.cam.Tremer(crit ? 0.2f : 0.1f);
                         }
+                        Espetaculo.Corte(corpo.position + Vector3.up * (0.7f + 0.25f * (i % 3)), i * 137f, 2.8f, sorte, 260f, (i % 3 - 1) * 14f);
                         yield return new WaitForSeconds(0.15f);
+                    }
+                    // fecho: salto e pancada no chão (só o espetáculo: o dano já foi nos golpes)
+                    if (jogador && !d.Morto && Troca.Ativo == Quem.Dario)
+                    {
+                        d.UsarHabilidade("Sword_GroundPound", 0.75f, 1.5f, 0f, false, 0.9f);
+                        yield return Espetaculo.Salto(d, 1.7f, 0.45f);
+                        Efeitos.Impacto(corpo.position, 6f);
+                        Espetaculo.Coluna(corpo.position, sorte, 3f, 8f);
+                        Espetaculo.Corte(corpo.position + Vector3.up * 0.3f, 0f, 6f, sorte, 360f, 0f, 1f, 0.45f);
+                        Espetaculo.Moedas(corpo.position + Vector3.up * 1.2f, 10);
+                        Som.Tocar("critico", 1f);
+                        d.cam.Tremer(0.6f); d.cam.KickFov(7f);
                     }
                     break;
                 }
@@ -549,6 +626,12 @@ namespace Heroi
                     Som.Tocar("cura", 1f);
                     yield return new WaitForSeconds(0.5f);
                     CurarGrupo(corpo.position, 40f, 1f);
+                    var graca = new Color(1f, 0.85f, 0.5f);
+                    Espetaculo.Coluna(corpo.position, graca, 3.5f, 14f, 1.6f);
+                    LuzNoGrupo(corpo.position, 40f, graca);
+                    Espetaculo.Moedas(corpo.position + Vector3.up * 3f, 20);
+                    Efeitos.Ondas(corpo.position);
+                    if (jogador) d.cam.KickFov(8f);
                     for (int i = 0; i < 4; i++) Troca.Fichas[i].caida = 0f;
                     if (d.Morto) d.Reviver(false);
                     Proteger(3f, 0f);
@@ -577,6 +660,7 @@ namespace Heroi
                             if (Troca.Ativo != Quem.Hilda) break;
                             Hud.Atual?.Numero(d.transform.position + Vector3.up * 1.9f + Random.insideUnitSphere * 0.3f, "Z", new Color(0.85f, 0.9f, 1f), false);
                             d.Curar(d.vidaMax * 0.014f);
+                            Espetaculo.Corte(d.transform.position + Vector3.up * 0.4f, t * 90f, 3.5f, new Color(0.6f, 0.75f, 1f), 360f, 0f, 1f, 0.65f);
                             yield return new WaitForSeconds(0.7f);
                         }
                         if (Grupo.Isca == (IAliado)d) Grupo.Isca = null;
@@ -618,6 +702,9 @@ namespace Heroi
             if (_circulo) Destroy(_circulo);
             if (_anel) Destroy(_anel);
             _cataclismaJogador = false;
+            Combate.CameraLenta(0.3f, 0.6f);
+            d.cam.KickFov(10f); d.cam.Tremer(0.6f);
+            Espetaculo.Coluna(alvo, new Color(0.75f, 0.6f, 1f), 6f, 22f, 1.4f);
             g.LancarEm(alvo, 15f + 3f * (nv - 1));
         }
 

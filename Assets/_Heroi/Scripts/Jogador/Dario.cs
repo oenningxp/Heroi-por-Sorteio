@@ -173,7 +173,6 @@ namespace Heroi
                 if (nado != _animNado) { _animNado = nado; if (nado != "") Tocar(nado, 1f, 0.25f); else if (_estado == Estado.Livre) Tocar("Locomocao", 1f, 0.2f); }
             }
             Regenerar(dt);
-            Passos(dt);
             if (transform.position.y < -30f) Teleportar(_inicio);
         }
 
@@ -439,13 +438,12 @@ namespace Heroi
             Tocar(qtd >= 12f ? "Hit_Knockback" : "Hit_Chest", 1.2f, 0.05f);
         }
 
-        float _tPasso;
-        void Passos(float dt)
+        readonly Pisada _pisada = new();
+        /// <summary>Depois da animação, para ler os pés onde eles estão neste quadro.</summary>
+        void LateUpdate()
         {
-            float v = VelocidadeAtual;
-            if (!_noChao || v < 1f || _estado != Estado.Livre) { _tPasso = 0.15f; return; }
-            _tPasso -= dt * v / 5f;
-            if (_tPasso <= 0f) { _tPasso = 0.36f; Som.Tocar("passo", 0.35f); }
+            if (Time.deltaTime <= 0f || !modelo) return;
+            _pisada.Atualizar(anim, transform, modelo, _estado == Estado.Livre ? VelocidadeAtual : 0f, _noChao || Nadando || _coyote > 0f, Nadando ? 0f : 1f, false);
         }
 
         void Regenerar(float dt)

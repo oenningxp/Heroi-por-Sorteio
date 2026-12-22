@@ -71,6 +71,7 @@ namespace Heroi.Editor
             Reinos(mundo.transform, pf);
             Tesouros(mundo.transform, pf);
             GarantirColisores(mundo.transform);
+            AnotarCalcamento(mundo.transform);
             AjustarAudio(); TexturasSemCopia();
             CriarNavMesh(mundo, chao);
             var grupo = CriarGrupo(dario);
@@ -536,6 +537,32 @@ namespace Heroi.Editor
             foreach (float x in new[] { -4.8f, 4.8f }) { var ms = Cenario("MastroEstandarte", praca, new Vector3(x, 0, -16.4f), 0f); if (ms) Caixa(ms, new Vector3(0.9f, 4f, 0.9f), new Vector3(0, 2f, 0)); }
         }
 
+        /// <summary>Anota os quadradinhos cobertos por calçamento (para o som dos passos).</summary>
+        static void AnotarCalcamento(Transform mundo)
+        {
+            var celulas = new HashSet<long>();
+            foreach (var mr in mundo.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (!mr.sharedMaterial || mr.sharedMaterial.name != "Calcamento") continue;
+                var mf = mr.GetComponent<MeshFilter>(); if (!mf || !mf.sharedMesh) continue;
+                var v = mf.sharedMesh.vertices; var t = mf.sharedMesh.triangles;
+                for (int i = 0; i < v.Length; i++) v[i] = mf.transform.TransformPoint(v[i]);
+                for (int i = 0; i < t.Length; i += 3)
+                {
+                    Vector3 a = v[t[i]], b = v[t[i + 1]], c = v[t[i + 2]];
+                    int n = Mathf.Max(1, Mathf.CeilToInt(Mathf.Max((b - a).magnitude, (c - a).magnitude, (c - b).magnitude) / (Heroi.Pisos.LADO * 0.6f)));
+                    for (int u = 0; u <= n; u++)
+                        for (int w = 0; w <= n - u; w++)
+                        {
+                            var p = a + (b - a) * (u / (float)n) + (c - a) * (w / (float)n);
+                            celulas.Add(Heroi.Pisos.Celula(p.x, p.z));
+                        }
+                }
+            }
+            new GameObject("Pisos").AddComponent<Heroi.Pisos>().calcados = celulas.ToList();
+            Debug.Log($"[Heroi] Calçamento anotado: {celulas.Count} quadradinhos.");
+        }
+
         static void Calcamento(Transform pai)
         {
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
@@ -892,7 +919,7 @@ namespace Heroi.Editor
             foreach (var n in new[] { "Sword_Light_A", "Sword_Light_A_Rec", "Sword_Light_B", "Sword_Light_B_Rec", "Sword_Light_C", "Sword_Light_C_Rec",
                                       "Sword_Heavy_A", "Sword_Heavy_A_Rec", "Sword_Dash", "Roll", "Hit_Chest", "Hit_Knockback", "Death01",
                                       // habilidades do grupo jogável (Tab): magias, travesseirada, arremesso
-                                      "Spell_Simple_Shoot", "Spell_Double_Idle_Loop", "Spell_Double_Shoot_Loop", "Melee_Hook", "OverhandThrow", "Bow_Shoot",
+                                      "Spell_Simple_Shoot", "Spell_Double_Idle_Loop", "Spell_Double_Shoot_Loop", "Melee_Hook", "OverhandThrow", "Bow_Shoot", "Sword_GroundPound",
                                       // rios, lago e mar
                                       "Swim_Idle_Loop", "Swim_Fwd_Loop" })
             {
@@ -969,18 +996,18 @@ namespace Heroi.Editor
             {
                 var suporte = new GameObject("Espada").transform;
                 suporte.SetParent(mao, false);
-                suporte.localPosition = new Vector3(0.0f, -0.03f, 0.02f);
-                suporte.localRotation = Quaternion.Euler(0f, 0f, -90f);
-                var e = Kit("Props", "Sword_Bronze", suporte, Vector3.zero, 0f, 0.9f, "prop");
+                NaPalma(suporte, mao, modelo.transform);
+                // 75 cm no total (antes 1,02 m num herói de 1,68); sobe 4 cm para o meio do punho cair na palma
+                var e = Kit("Props", "Sword_Bronze", suporte, new Vector3(0f, 0.04f, 0f), 0f, 0.66f, "prop");
                 if (e) { e.transform.localRotation = Quaternion.identity; foreach (var t in e.GetComponentsInChildren<Transform>()) t.gameObject.layer = _camadaPersonagem; }
                 espada = suporte;
                 // rastro na ponta
                 var ponta = new GameObject("Rastro");
                 ponta.transform.SetParent(suporte, false);
-                ponta.transform.localPosition = new Vector3(0, 0.85f, 0);
+                ponta.transform.localPosition = new Vector3(0, 0.6f, 0);
                 var tr = ponta.AddComponent<TrailRenderer>();
                 tr.time = 0.16f; tr.minVertexDistance = 0.03f;
-                tr.widthCurve = new AnimationCurve(new Keyframe(0, 0.5f), new Keyframe(1, 0f));
+                tr.widthCurve = new AnimationCurve(new Keyframe(0, 0.38f), new Keyframe(1, 0f));
                 var g = new Gradient();
                 g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.98f, 0.9f), 0), new GradientColorKey(new Color(1f, 0.82f, 0.45f), 1) },
                           new[] { new GradientAlphaKey(0.85f, 0), new GradientAlphaKey(0f, 1) });
@@ -1001,6 +1028,29 @@ namespace Heroi.Editor
             cam.alvo = raiz.transform;
             cam.transform.position = raiz.transform.position + new Vector3(0, 2.2f, 4.5f);
             return d;
+        }
+
+        /// <summary>
+        /// Põe o cabo dentro do punho fechado (antes ficava preso no osso do pulso): o meio da palma, com a lâmina saindo
+        /// do lado do indicador e o fio virado para onde apontam os nós dos dedos. Medido nos ossos da pose de montagem.
+        /// </summary>
+        static void NaPalma(Transform suporte, Transform mao, Transform modelo)
+        {
+            Transform Dedo(string fim) => modelo.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name.EndsWith(fim));
+            var medio = Dedo("RightHandMiddle1"); var indicador = Dedo("RightHandIndex1"); var minimo = Dedo("RightHandPinky1"); var polegar = Dedo("RightHandThumb2");
+            if (!medio || !indicador || !minimo)
+            {
+                // rig sem dedos: 7 cm adiante do pulso, na direção do antebraço
+                var ante = (mao.position - mao.parent.position).normalized;
+                suporte.position = mao.position + ante * 0.07f; suporte.localRotation = Quaternion.Euler(0f, 0f, -90f);
+                return;
+            }
+            var dedos = (medio.position - mao.position).normalized;
+            var lamina = Vector3.ProjectOnPlane(indicador.position - minimo.position, dedos).normalized;
+            var palma = Vector3.Cross(dedos, lamina).normalized;
+            if (polegar && Vector3.Dot(polegar.position - mao.position, palma) < 0f) palma = -palma;
+            suporte.position = Vector3.Lerp(mao.position, medio.position, 0.72f) + palma * 0.022f;
+            suporte.rotation = Quaternion.LookRotation(palma, lamina);
         }
 
         static Transform BuscarOsso(Transform raiz, Animator anim, HumanBodyBones osso)

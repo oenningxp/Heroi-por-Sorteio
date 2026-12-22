@@ -44,6 +44,7 @@ namespace Heroi
             l.Add(c);
         }
 
+        public static bool Tem(string nome) => Atual != null && Atual._grupos.ContainsKey(nome);
         public static void Tocar(string nome, float vol = 1f) => Atual?.TocarInterno(nome, vol, null);
         public static void Tocar(string nome, float vol, Vector3 pos) => Atual?.TocarInterno(nome, vol, pos);
 

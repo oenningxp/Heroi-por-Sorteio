@@ -67,6 +67,8 @@ namespace Heroi
             return ps;
         }
 
+        public static void Estouro(Vector3 pos, Color cor, int qtd, float vel, float tam, float vida, float gravidade = 0f) => Novo("Estouro", pos, cor, qtd, vel, tam, vida, gravidade);
+
         public static void Faisca(Vector3 pos, bool critico)
         {
             if (BibliotecaEfeitos.Tocar(critico ? "acerto_critico" : "acerto", pos, critico ? 0.7f : 0.5f, 0.15f, 1.5f)) return;

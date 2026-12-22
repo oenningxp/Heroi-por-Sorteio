@@ -127,13 +127,83 @@ namespace Heroi.Editor
                 if (!_semGramado.TryGetValue(nome, out var g)) { var mal = SemGramado(nome, pf, out float alt); _semGramado[nome] = g = (mal, alt); }
                 var mf = go.GetComponentInChildren<MeshFilter>(); if (g.malha && mf && mf.name != "Miolo") mf.sharedMesh = g.malha;
                 if (g.altura > 0f) go.transform.position += Vector3.down * (g.altura * esc + 0.02f);
-                var bc = go.GetComponent<BoxCollider>(); if (nome == "CasaBosque" && bc) bc.size = new Vector3(b.size.x * 0.56f, b.size.y, b.size.z * 0.56f);   // o colisor fica só no tronco
+            }
+            if (colisor && nome.StartsWith("Casa"))
+            {
+                float chao = go.transform.InverseTransformPoint(b.min).y + (_semGramado.TryGetValue(nome, out var sg) ? sg.altura : 0f);
+                AjustarColisaoDaCasa(nome, go, chao, esc);
             }
             go.transform.localScale = Vector3.one * esc;
             go.transform.rotation = Quaternion.Euler(0, yaw, 0);
             if (nome == "CasaBosque" && _semGramado.TryGetValue(nome, out var gb)) Montinho(go, pai, gb.altura);
             Estatico(go);
             return go;
+        }
+
+        /// <summary>
+        /// A parede invisível acompanha a parede que se vê, medida na altura do corpo. A árvore-casa é redonda (antes uma
+        /// caixa estreita deixava o herói e a câmera entrarem até 1 m no tronco): ganha um casco no formato do tronco.
+        /// Nas outras, a caixa só cresce onde a parede passava dela. chao e a saída são na escala 1 do modelo.
+        /// </summary>
+        static void AjustarColisaoDaCasa(string nome, GameObject go, float chao, float esc)
+        {
+            var bc = go.GetComponent<BoxCollider>(); if (!bc) return;
+            var pts = new List<Vector2>();
+            foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var m = mf.sharedMesh; if (!m || mf.name == "Miolo" || mf.name == "Frontao") continue;
+                var mtx = go.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+                var v = m.vertices; for (int i = 0; i < v.Length; i++) v[i] = mtx.MultiplyPoint3x4(v[i]);
+                var t = m.triangles;
+                foreach (float metros in new[] { 0.45f, 1f, 1.6f })
+                {
+                    float h = chao + metros / esc;
+                    for (int i = 0; i < t.Length; i += 3)
+                        for (int e = 0; e < 3; e++)
+                        {
+                            Vector3 a = v[t[i + e]], c = v[t[i + (e + 1) % 3]];
+                            if ((a.y - h) * (c.y - h) >= 0f) continue;
+                            var p = Vector3.Lerp(a, c, (h - a.y) / (c.y - a.y));
+                            pts.Add(new Vector2(p.x, p.z));
+                        }
+                }
+            }
+            if (pts.Count < 12) { Debug.LogWarning("[Heroi] Sem parede para medir: " + nome); return; }
+            var meio = new Vector2(bc.center.x, bc.center.z);
+            if (nome != "CasaBosque")
+            {
+                float mx = 0f, mz = 0f;
+                foreach (var p in pts) { mx = Mathf.Max(mx, Mathf.Abs(p.x - meio.x)); mz = Mathf.Max(mz, Mathf.Abs(p.y - meio.y)); }
+                bc.size = new Vector3(Mathf.Max(bc.size.x, mx * 2f), bc.size.y, Mathf.Max(bc.size.z, mz * 2f));
+                return;
+            }
+            const int N = 32;
+            var raio = new float[N];
+            foreach (var p in pts)
+            {
+                var d = p - meio; int s = (int)((Mathf.Atan2(d.y, d.x) + Mathf.PI) / (2f * Mathf.PI) * N) % N;
+                raio[s] = Mathf.Max(raio[s], d.magnitude);
+            }
+            var ordem = raio.Where(r => r > 0f).OrderBy(r => r).ToList();
+            float mediana = ordem[ordem.Count / 2], teto = ordem[(int)(ordem.Count * 0.85f)];   // raiz ou galho solto não vira parede
+            var vert = new Vector3[N * 2]; var tri = new List<int>();
+            float y0 = chao - 0.6f / esc, y1 = chao + 4f / esc;
+            for (int i = 0; i < N; i++)
+            {
+                float r = raio[i] <= 0f ? mediana : Mathf.Clamp(raio[i], mediana * 0.8f, teto);
+                float ang = (i + 0.5f) / N * 2f * Mathf.PI - Mathf.PI;
+                float x = meio.x + Mathf.Cos(ang) * r, z = meio.y + Mathf.Sin(ang) * r;
+                vert[i] = new Vector3(x, y0, z); vert[N + i] = new Vector3(x, y1, z);
+                int j = (i + 1) % N;
+                tri.AddRange(new[] { i, N + i, j, j, N + i, N + j });
+                if (i > 0 && i < N - 1) tri.AddRange(new[] { 0, i, i + 1, N, N + i + 1, N + i });
+            }
+            var casco = new Mesh { name = "Colisao_" + nome, vertices = vert, triangles = tri.ToArray() };
+            casco.RecalculateBounds();
+            if (!AssetDatabase.IsValidFolder(GERADO + "/Colisao")) AssetDatabase.CreateFolder(GERADO, "Colisao");
+            casco = Salvar(casco, $"{GERADO}/Colisao/{nome}.asset");
+            Object.DestroyImmediate(bc);
+            var mc = go.AddComponent<MeshCollider>(); mc.sharedMesh = casco; mc.convex = true;
         }
 
         // ---- medir o modelo por dentro com raios (o modelo vai para longe, ganha um colisor de malha e some no fim)
@@ -375,7 +445,8 @@ namespace Heroi.Editor
         static float MeiaProfundidade(GameObject go)
         {
             var bc = go.GetComponent<BoxCollider>();
-            if (go.name.StartsWith("CasaBosque")) return bc ? bc.size.z * 0.5f * go.transform.localScale.z : 3f;   // a porta fica no tronco, não na beira do gramado
+            var casco = go.GetComponent<MeshCollider>();
+            if (go.name.StartsWith("CasaBosque")) return casco && casco.sharedMesh ? casco.sharedMesh.bounds.extents.z * go.transform.localScale.z : 3f;   // a porta fica no tronco, não na beira do gramado
             if (bc && GiroDaPorta(go.name.Replace("(Clone)", "")) != 0f) return bc.size.x * 0.5f / 0.86f * go.transform.localScale.x;
             return bc ? bc.size.z * 0.5f / 0.86f * go.transform.localScale.z : 4f;
         }
