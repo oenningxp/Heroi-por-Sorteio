@@ -128,8 +128,11 @@ namespace Heroi
             _horaT = Rotulo(linha, "09:00", 20, new Color(1f, 0.95f, 0.82f), nunito, true); Sombra(_horaT);
 
             // missão (abaixo do minimapa)
-            var missao = Caixa(_raiz, 54, 258, null, null, 440, -1);
+            var missao = Caixa(_raiz, 38, 248, null, null, 480, -1);
             Linha(missao, 14); missao.style.alignItems = Align.FlexStart;
+            // sombreado atrás do texto: na neve e no palácio claro as letras brancas sumiam
+            missao.style.paddingLeft = 16; missao.style.paddingRight = 24; missao.style.paddingTop = 10; missao.style.paddingBottom = 14; Redondo(missao, 16);
+            missao.style.backgroundImage = DegradeHorizontal(new Color(0.04f, 0.07f, 0.14f, 0.5f), new Color(0.04f, 0.07f, 0.14f, 0f));
             var marca = new Icone(Icone.Tipo.Losango, 22, Creme) { cheio = true };
             marca.style.marginTop = 4;
             missao.Add(marca);
@@ -1521,7 +1524,7 @@ namespace Heroi
 
         static void Sombra(Label l)
         {
-            l.style.textShadow = new TextShadow { offset = new Vector2(0, 1.5f), blurRadius = 4f, color = new Color(0, 0, 0, 0.7f) };
+            l.style.textShadow = new TextShadow { offset = new Vector2(0, 1.5f), blurRadius = 4f, color = new Color(0, 0, 0, 0.9f) };
         }
 
         static VisualElement SombraIcone(Icone i)

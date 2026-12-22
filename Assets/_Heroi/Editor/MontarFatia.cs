@@ -182,13 +182,16 @@ namespace Heroi.Editor
             RenderSettings.fogEndDistance = 290f;
 
             var perfil = ScriptableObject.CreateInstance<VolumeProfile>();
-            var ton = perfil.Add<Tonemapping>(true); ton.mode.Override(TonemappingMode.Neutral);
+            var ton = perfil.Add<Tonemapping>(true); ton.mode.Override(TonemappingMode.None);   // o Neutro apagava o céu e a grama
             var bloom = perfil.Add<Bloom>(true); bloom.intensity.Override(0.35f); bloom.threshold.Override(1.05f); bloom.scatter.Override(0.65f);
-            var cor = perfil.Add<ColorAdjustments>(true); cor.saturation.Override(12f); cor.contrast.Override(6f); cor.postExposure.Override(0f);
-            var vin = perfil.Add<Vignette>(true); vin.intensity.Override(0.2f); vin.smoothness.Override(0.5f);
+            var cor = perfil.Add<ColorAdjustments>(true); cor.saturation.Override(15f); cor.contrast.Override(9f); cor.postExposure.Override(0.1f);
+            var vin = perfil.Add<Vignette>(true); vin.intensity.Override(0.17f); vin.smoothness.Override(0.5f);
             var wb = perfil.Add<WhiteBalance>(true); wb.temperature.Override(4f);
             var lgg = perfil.Add<LiftGammaGain>(true); lgg.lift.Override(new Vector4(0.98f, 1.0f, 1.04f, 0.0f));
             perfil = Salvar(perfil, MATS + "/PosProcesso.asset");
+            // cada efeito precisa virar subitem do arquivo: sem isso o perfil volta vazio quando o Editor reabre, e a build saía sem cor nenhuma
+            foreach (var c in perfil.components) { c.name = c.GetType().Name; c.hideFlags = HideFlags.HideInHierarchy | HideFlags.HideInInspector; AssetDatabase.AddObjectToAsset(c, perfil); }
+            EditorUtility.SetDirty(perfil); AssetDatabase.SaveAssets();
             var vol = new GameObject("Pos-processamento").AddComponent<Volume>();
             vol.isGlobal = true; vol.sharedProfile = perfil;
         }

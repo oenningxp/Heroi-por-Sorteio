@@ -498,8 +498,8 @@ def porco_pata():
     """Pata do porco; a origem é a junta de cima."""
     H.limpar(); obs = []
     rosa = H.material("PP_Rosa", ROSA, 0.07, escala=3); casco = H.material("PP_Casco", [(0, "#5a3a3c"), (1, "#8a5f5c")], 0.08)
-    bl(obs, 0.092, rosa, (0, 0, -0.02), sub=3); tn(obs, [(0, 0), (0.088, 0), (0.08, -0.08), (0.066, -0.17), (0.068, -0.215), (0, -0.215)], rosa, lados=16)
-    tn(obs, [(0, -0.205), (0.07, -0.205), (0.078, -0.25), (0.08, -0.285), (0, -0.285)], casco, lados=16); cx(obs, (0.012, 0.06, 0.07), H.material("PP_Risco", [(0, "#2e1c1e"), (1, "#2e1c1e")], 0.0), (0, -0.062, -0.25), chanfro=0)
+    bl(obs, 0.092, rosa, (0, 0, -0.02), sub=3); tn(obs, [(0, -0.215), (0.068, -0.215), (0.066, -0.17), (0.08, -0.08), (0.088, 0), (0, 0)], rosa, lados=16)
+    tn(obs, [(0, -0.285), (0.08, -0.285), (0.078, -0.25), (0.07, -0.205), (0, -0.205)], casco, lados=16); cx(obs, (0.012, 0.06, 0.07), H.material("PP_Risco", [(0, "#2e1c1e"), (1, "#2e1c1e")], 0.0), (0, -0.062, -0.25), chanfro=0)
     return entregar(obs, "PorcoPata", res=256)
 
 
