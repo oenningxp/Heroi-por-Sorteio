@@ -39,8 +39,17 @@ namespace Heroi
 
         static string Flag(string id) => "lenda_" + id;
 
+        static Lendarias _atual;
+        /// <summary>Onde moram as feras lendárias que ainda não foram vencidas.</summary>
+        public static IEnumerable<(string nome, Vector3 lugar)> PorVencer()
+        {
+            if (!_atual) yield break;
+            foreach (var f in _atual._feras) if (!Progresso.Flags.Contains(Flag(f.id))) yield return (f.nome, f.lugar);
+        }
+
         void Start()
         {
+            _atual = this;
             var ninhos = FindObjectsByType<Ninho>();
             var rng = new System.Random(20261218);
             float R() => (float)rng.NextDouble();

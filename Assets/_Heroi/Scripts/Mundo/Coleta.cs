@@ -30,6 +30,18 @@ namespace Heroi
         }
         public static void Remover(IColetavel c) { _itens.Remove(c); }
 
+        /// <summary>Todas as plantas que dá para colher agora.</summary>
+        public static IEnumerable<(string item, Vector3 pos)> Plantas()
+        {
+            foreach (var c in _itens) if (c is Planta p && p && p.Disponivel) yield return (p.item, p.transform.position);
+        }
+
+        /// <summary>Onde há essa planta para colher agora.</summary>
+        public static IEnumerable<Vector3> Onde(string item)
+        {
+            foreach (var c in _itens) if (c is Planta p && p && p.item == item && p.Disponivel) yield return p.transform.position;
+        }
+
         void OnDestroy() { if (_atual == this) _atual = null; }
 
         void Update()

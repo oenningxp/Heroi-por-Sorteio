@@ -85,6 +85,7 @@ namespace Heroi.Editor
             Interface(retratos, dario);
             Sons();
             CriarEfeitos();
+            CriarIconesSkills();
 
             // junta as malhas (desempenho): o mundo, menos o que liga/desliga ou se mexe
             var pastaC = GERADO + "/Combinado";
@@ -1616,6 +1617,23 @@ namespace Heroi.Editor
             var dlg = go.AddComponent<Dialogo>(); dlg.hud = hud;
         }
 
+        /// <summary>Desenhos das skills: os do pacote Swordsman Skills e os feitos para o jogo (Arte/Icones).</summary>
+        static void CriarIconesSkills()
+        {
+            var lib = new GameObject("Ícones das Skills").AddComponent<IconesSkills>();
+            string pacote = "Assets/Swordsman Skills Free Icons Art/PNG";
+            foreach (var n in new[] { 1, 2, 3, 7, 8, 13, 14, 16, 25, 33, 38, 47 })
+            {
+                var t = AssetDatabase.LoadAssetAtPath<Texture2D>($"{pacote}/{n}.png");
+                if (t) lib.texturas.Add(t); else Debug.LogWarning("[Heroi] Falta o ícone " + n);
+            }
+            foreach (var nome in new[] { "cel1", "cel2", "cel3", "cel4", "lir1", "lir2", "lir3", "lir4" })
+            {
+                var t = AssetDatabase.LoadAssetAtPath<Texture2D>($"{ARTE}/Icones/{nome}.png");
+                if (t) lib.texturas.Add(t); else Debug.LogWarning("[Heroi] Falta o ícone " + nome);
+            }
+        }
+
         static void CriarEfeitos()
         {
             Heroi.Editor.ConverterHovl.Converter();
@@ -1626,7 +1644,12 @@ namespace Heroi.Editor
                 ("acerto", "Sparks/Sparks explode white"), ("acerto_critico", "Hits and explosions/Star hit"),
                 ("poeira", "Smoke effects/Dust puff"), ("cura", "Character auras/Healing"),
                 ("circulo_magico", "Magic circles/Magic circle"), ("explosao", "Hits and explosions/Explosion"),
-                ("meteoros", "AoE effects/Meteors AOE"), ("impacto_chao", "AoE effects/Ground AOE explosion") })
+                ("meteoros", "AoE effects/Meteors AOE"), ("impacto_chao", "AoE effects/Ground AOE explosion"),
+                ("circulo_cura", "Magic circles/Healing circle"), ("circulo_gelo", "Magic circles/Freeze circle"), ("circulo_fogo", "Magic circles/Magic circle 2"),
+                ("corte_area", "AoE effects/AoE slash orange"), ("aoe_chao", "AoE effects/Smoke AOE explosion"), ("gelo_area", "AoE effects/Snow AOE"),
+                ("explosao_fogo", "Hits and explosions/Explosion"),
+                ("acerto_estrela", "Hits and explosions/Star hit"), ("acerto_sagrado", "Hits and explosions/Holy hit"),
+                ("acerto_neve", "Hits and explosions/Snow hit"), ("acerto_pedra", "Hits and explosions/Stones hit") })
             {
                 var pf = AssetDatabase.LoadAssetAtPath<GameObject>(P + arq + ".prefab");
                 if (pf) b.itens.Add(new BibliotecaEfeitos.Item { nome = nome, prefab = pf });

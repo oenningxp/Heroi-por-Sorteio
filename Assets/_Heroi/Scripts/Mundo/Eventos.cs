@@ -68,10 +68,14 @@ namespace Heroi
             // mochila enorme nas costas (para ele ser reconhecido de longe)
             var pfM = Resources.Load<GameObject>("Cenarios/MochilaMercador");
             if (pfM) { var mochila = Instantiate(pfM, go.transform); mochila.transform.localPosition = new Vector3(0, 0.62f, -0.17f); mochila.transform.localRotation = Quaternion.identity; }
-            _mercador = go; _mercadorResta = 240f; _comprouPedra = false;
+            _mercador = go; _ondeMercador = go; _mercadorResta = 240f; _comprouPedra = false;
             Jogo.Aviso("Um mercador viajante está na estrada!");
             Efeitos.Brilho(p + Vector3.up, new Color(1f, 0.85f, 0.4f));
         }
+
+        /// <summary>Onde o mercador está agora (null se não passou).</summary>
+        public static Vector3? MercadorPos => _ondeMercador ? _ondeMercador.transform.position : null;
+        static GameObject _ondeMercador;
 
         void Negociar(string nome)
         {

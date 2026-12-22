@@ -4,7 +4,7 @@ namespace Heroi
 {
     /// <summary>
     /// Equipamento do grupo: cada herói tem arma, armadura e amuleto, de +0 a +5, melhorados na forja das lojas.
-    /// Arma: +8% de dano por nível. Armadura: -6% de dano recebido por nível. Amuleto: +10% de energia da suprema e -4% de recarga da E por nível.
+    /// Arma: +8% de dano por nível. Armadura: -6% de dano recebido por nível. Amuleto: suprema 10% mais rápida e -4% de recarga das skills por nível.
     /// Nível salvo nas flags ("eq:dario:arma:3").
     /// </summary>
     public static class Equipamento
@@ -50,7 +50,7 @@ namespace Heroi
         {
             Slot.Arma => $"+{8 * n}% de dano",
             Slot.Armadura => $"-{6 * n}% de dano recebido",
-            _ => $"+{10 * n}% de energia · -{4 * n}% de recarga da E",
+            _ => $"suprema +{10 * n}% mais rápida · -{4 * n}% de recarga das skills",
         };
 
         /// <summary>Custo para chegar ao nível "alvo" (1 a 5).</summary>

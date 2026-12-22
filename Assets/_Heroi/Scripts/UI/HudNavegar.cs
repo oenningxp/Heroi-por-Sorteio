@@ -38,7 +38,7 @@ namespace Heroi
         }
 
         static string DicaMapa() => Controles.Atual == Controles.Dispositivo.Teclado
-            ? "Roda do mouse: zoom\nArraste para mover\nM abre e fecha"
+            ? "Roda do mouse ou + e −: zoom\nArraste, WASD ou setas: mover\nBotão direito: seu marcador (guia na tela)\nM abre e fecha"
             : "Direcional: escolher a estátua\nAnalógico direito: mover\nGatilhos: zoom";
 
         /// <summary>Marca um elemento (null apaga o realce).</summary>
@@ -186,7 +186,7 @@ namespace Heroi
             {
                 if (Mathf.Abs(z) > 0.2f)
                 {
-                    float velho = _mapaZoom; _mapaZoom = Mathf.Clamp(_mapaZoom * Mathf.Exp(z * 1.6f * dt), 1f, 5f);
+                    float velho = _mapaZoom; _mapaZoom = Mathf.Clamp(_mapaZoom * Mathf.Exp(z * 1.6f * dt), 1f, ZOOM_MAX);
                     var meio = new Vector2(_mapaJanela.resolvedStyle.width, _mapaJanela.resolvedStyle.height) / 2f;
                     _mapaPos = meio - (meio - _mapaPos) * (_mapaZoom / velho); AjustarMapa();
                 }

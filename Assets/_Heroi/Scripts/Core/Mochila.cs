@@ -35,8 +35,8 @@ namespace Heroi
             new() { id = "cristal_estelar", nome = "Cristal Estelar", tipo = Tipo.Material, cor = new Color(0.55f, 0.5f, 1f), onde = "Baús preciosos e esplêndidos", texto = "Uma estrela inteira cabendo na mão. Para os níveis altos das habilidades." },
             new() { id = "pedra_ascensao", nome = "Pedra de Ascensão", tipo = Tipo.Raro, cor = new Color(1f, 0.75f, 0.3f), onde = "Baús esplêndidos", texto = "Libera os níveis 4 e 5 das habilidades de um herói (menu Habilidades)." },
             // poções da alquimia (pousada)
-            new() { id = "pocao_energia", nome = "Tônico de Energia", tipo = Tipo.Pocao, cor = new Color(0.55f, 0.65f, 1f), onde = "Alquimia na pousada", texto = "+50% de energia da suprema para quem está jogando agora." },
-            new() { id = "pocao_recarga", nome = "Elixir Ligeiro", tipo = Tipo.Pocao, cor = new Color(1f, 0.55f, 0.3f), onde = "Alquimia na pousada", texto = "Zera a recarga da habilidade E do grupo todo." },
+            new() { id = "pocao_energia", nome = "Tônico de Energia", tipo = Tipo.Pocao, cor = new Color(0.55f, 0.65f, 1f), onde = "Alquimia na pousada", texto = "Corta pela metade a espera da suprema de quem está jogando agora." },
+            new() { id = "pocao_recarga", nome = "Elixir Ligeiro", tipo = Tipo.Pocao, cor = new Color(1f, 0.55f, 0.3f), onde = "Alquimia na pousada", texto = "Zera a recarga das skills 1, 2 e 3 do grupo todo." },
         };
 
         static readonly Dictionary<string, int> _q = new();
@@ -105,14 +105,15 @@ namespace Heroi
             if (id == "pocao_energia")
             {
                 var f = Troca.Fichas[(int)Troca.Ativo];
-                if (f.energia >= Habilidades.ENERGIA_SUPREMA - 0.5f) { Jogo.Aviso("Energia já está cheia"); return false; }
-                f.energia = Mathf.Min(Habilidades.ENERGIA_SUPREMA, f.energia + Habilidades.ENERGIA_SUPREMA * 0.5f);
+                if (f.recarga[3] <= 0f) { Jogo.Aviso("A suprema já está pronta"); return false; }
+                f.recarga[3] *= 0.5f;
             }
             else
             {
                 bool algum = false;
-                foreach (var f in Troca.Fichas) if (f.recargaE > 0f) { f.recargaE = 0f; algum = true; }
-                if (!algum) { Jogo.Aviso("Nenhuma habilidade em recarga"); return false; }
+                foreach (var f in Troca.Fichas)
+                    for (int k = 0; k < 3; k++) if (f.recarga[k] > 0f) { f.recarga[k] = 0f; algum = true; }
+                if (!algum) { Jogo.Aviso("Nenhuma skill em recarga"); return false; }
             }
             Gastar(id, 1);
             if (d) Efeitos.Cura(d.transform.position);

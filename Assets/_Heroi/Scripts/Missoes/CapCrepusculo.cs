@@ -231,6 +231,7 @@ namespace Heroi
                 L("Dario", "Eu fui sorteado. Ninguém me escolheu. Mas eu escolho ficar. Vamos.", "DAR_FN_004"));
             var rd = General<ReiDemonio>("reidemonio", TRONO + V(0, 0.9f, -4));
             if (Gr) { Gr.guardarCataclisma = true; if (Gr.magia != Grupo.Magia.Pronta) Gr.magia = Grupo.Magia.Pronta; }
+            Troca.Fichas[(int)Quem.Lira].recarga[3] = 0f;
             yield return Falar(
                 L("Rei Demônio", "Então chegou, Herói da Loteria. Você não devia ter tanta sorte.", "RDM_FN_001"),
                 L("Rei Demônio", "(a voz por trás da máscara parece... conhecida. E muito cansada.)"),

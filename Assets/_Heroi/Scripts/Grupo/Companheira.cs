@@ -209,7 +209,6 @@ namespace Heroi
             float real = qtd * (Roncando > 0f ? fatorRonco : 0.6f) * Equipamento.FatorDefesa(quem);
             vida = Mathf.Max(vida - real, 1f);
             Hud.Atual?.Numero(transform.position + Vector3.up * 2f, "-" + Mathf.CeilToInt(real), new Color(1f, 0.6f, 0.4f), false);
-            Troca.GanharEnergia(quem, qtd * 0.5f);
             // apanhou até o limite: deita e apaga por uns segundos (ninguém mira nela) e levanta com um pouco de vida
             if (vida > 1f || Roncando > 0f) return;
             vida = vidaMax * 0.3f; Roncando = CANSACO; AlvoForcado = null;

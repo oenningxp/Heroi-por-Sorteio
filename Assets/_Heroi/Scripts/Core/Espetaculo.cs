@@ -163,12 +163,12 @@ namespace Heroi
                     float ang = i * Mathf.PI * 2f / N + k * dur * 1.4f;
                     var fora = new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang));
                     var lado = new Vector3(-fora.z, 0f, fora.x);
-                    var meio = fora * 1.15f + Vector3.up * 1f;
+                    var meio = fora * 0.75f + Vector3.up * 0.78f;   // cobre dos pés à cabeça
                     for (int q = 0; q < 6; q++)
                     {
                         float h = q * Mathf.PI / 3f + Mathf.PI / 2f;
-                        v[i * 6 + q] = meio + lado * Mathf.Cos(h) * 0.36f + Vector3.up * Mathf.Sin(h) * 0.62f;
-                        c[i * 6 + q] = Cor(cor, (q == 0 ? 0.55f : 0.22f) * forca);
+                        v[i * 6 + q] = meio + lado * Mathf.Cos(h) * 0.25f + Vector3.up * Mathf.Sin(h) * 0.76f;
+                        c[i * 6 + q] = Cor(cor, (q == 0 ? 0.34f : 0.13f) * forca);
                     }
                 }
                 m.Clear(); m.vertices = v; m.colors = c; m.triangles = t; m.RecalculateBounds();

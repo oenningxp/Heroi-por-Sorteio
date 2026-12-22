@@ -92,7 +92,7 @@ namespace Heroi
             if (Cinema(dt)) return;
             bool cursorLivre = Cursor.lockState != CursorLockMode.Locked;
 
-            if (!cursorLivre)
+            if (!cursorLivre && !Troca.RodaAberta)
             {
                 Vector2 m = Controles.Olhar.ReadValue<Vector2>();
                 Yaw += m.x * sensMouse;

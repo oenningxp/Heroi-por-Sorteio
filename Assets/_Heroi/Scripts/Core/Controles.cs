@@ -10,7 +10,7 @@ namespace Heroi
     public static class Controles
     {
         public static InputAction Mover, Olhar, OlharControle, Pular, Correr, Atacar, Esquivar, Travar, Interagir, Pausar, Mapa,
-            Trocar, HabilidadeE, Suprema, Pocao, Membro1, Membro2, Membro3, Membro4;
+            Trocar, HabilidadeE, Pocao, Membro1, Membro2, Membro3, Membro4;
         static bool _pronto;
 
         public static void Garantir()
@@ -38,10 +38,9 @@ namespace Heroi
             Esquivar = Botao("Esquivar", "<Mouse>/rightButton", "<Gamepad>/buttonEast", "<Keyboard>/k");
             Travar = Botao("Travar", "<Gamepad>/rightStickPress", "<Mouse>/middleButton");
             Interagir = Botao("Interagir", "<Keyboard>/f", "<Gamepad>/buttonNorth");
-            // grupo jogável: Tab troca de personagem, E habilidade de classe, Q suprema, R poção
-            Trocar = Botao("Trocar", "<Keyboard>/tab", "<Gamepad>/leftShoulder");
-            HabilidadeE = Botao("HabilidadeE", "<Keyboard>/e", "<Gamepad>/rightShoulder");
-            Suprema = Botao("Suprema", "<Keyboard>/q", "<Gamepad>/rightTrigger");
+            // grupo jogável: Q troca de personagem (segurar abre a roda), 1–4 skills (no controle: RB + botões), R poção
+            Trocar = Botao("Trocar", "<Keyboard>/q", "<Gamepad>/leftShoulder");
+            HabilidadeE = Botao("HabilidadeE", "<Keyboard>/e", "<Gamepad>/rightShoulder");   // próxima aba nos menus
             Pocao = Botao("Pocao", "<Keyboard>/r", "<Gamepad>/dpad/up");
             Membro1 = Botao("Membro1", "<Keyboard>/1"); Membro2 = Botao("Membro2", "<Keyboard>/2");
             Membro3 = Botao("Membro3", "<Keyboard>/3"); Membro4 = Botao("Membro4", "<Keyboard>/4");
@@ -53,8 +52,22 @@ namespace Heroi
 
         static void Ligar()
         {
-            foreach (var a in new[] { Mover, Olhar, OlharControle, Pular, Correr, Atacar, Esquivar, Travar, Interagir, Pausar, Mapa, Trocar, HabilidadeE, Suprema, Pocao, Membro1, Membro2, Membro3, Membro4 })
+            foreach (var a in new[] { Mover, Olhar, OlharControle, Pular, Correr, Atacar, Esquivar, Travar, Interagir, Pausar, Mapa, Trocar, HabilidadeE, Pocao, Membro1, Membro2, Membro3, Membro4 })
                 a.Enable();
+        }
+
+        /// <summary>RB segurado no controle: os botões da frente viram as skills.</summary>
+        public static bool ModificadorSkill => Gamepad.current != null && Gamepad.current.rightShoulder.isPressed;
+
+        /// <summary>A tecla da skill (0 a 3) foi apertada agora? Teclado 1–4; controle RB + X, Y, B, A.</summary>
+        public static bool SkillApertada(int slot)
+        {
+            var tecla = slot == 0 ? Membro1 : slot == 1 ? Membro2 : slot == 2 ? Membro3 : Membro4;
+            if (tecla.WasPressedThisFrame()) return true;
+            var g = Gamepad.current;
+            if (g == null || !g.rightShoulder.isPressed) return false;
+            var b = slot == 0 ? g.buttonWest : slot == 1 ? g.buttonNorth : slot == 2 ? g.buttonEast : g.buttonSouth;
+            return b.wasPressedThisFrame;
         }
 
         // ------------------------------------------------------------ dispositivo em uso (para as dicas na tela)
@@ -99,19 +112,19 @@ namespace Heroi
                 case Dispositivo.Xbox:
                     return acao switch
                     {
-                        "Interagir" => "Y", "HabilidadeE" => "RB", "Suprema" => "RT", "Pocao" => "↑", "Trocar" => "LB",
+                        "Interagir" => "Y", "HabilidadeE" => "RB", "Pocao" => "↑", "Trocar" => "LB",
                         "Esquivar" => "B", "Atacar" => "X", "Pular" => "A", "Mapa" => "View", "Pausar" => "Menu", "Travar" => "R3", _ => acao,
                     };
                 case Dispositivo.PlayStation:
                     return acao switch
                     {
-                        "Interagir" => "△", "HabilidadeE" => "R1", "Suprema" => "R2", "Pocao" => "↑", "Trocar" => "L1",
+                        "Interagir" => "△", "HabilidadeE" => "R1", "Pocao" => "↑", "Trocar" => "L1",
                         "Esquivar" => "○", "Atacar" => "□", "Pular" => "✕", "Mapa" => "Share", "Pausar" => "Options", "Travar" => "R3", _ => acao,
                     };
                 default:
                     return acao switch
                     {
-                        "Interagir" => "F", "HabilidadeE" => "E", "Suprema" => "Q", "Pocao" => "R", "Trocar" => "Tab",
+                        "Interagir" => "F", "HabilidadeE" => "E", "Pocao" => "R", "Trocar" => "Q",
                         "Esquivar" => "Botão direito", "Atacar" => "Clique", "Pular" => "Espaço", "Mapa" => "M", "Pausar" => "Esc", "Travar" => "Botão do meio", _ => acao,
                     };
             }

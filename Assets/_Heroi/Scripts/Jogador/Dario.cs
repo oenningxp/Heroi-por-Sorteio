@@ -132,9 +132,9 @@ namespace Heroi
 
             if (podeControlar)
             {
-                if (Controles.Atacar.WasPressedThisFrame() && !Jogo.MouseSolto) { _bufferAtaque = 0.25f; _segurando = true; _tSegurando = 0f; }
+                if (Controles.Atacar.WasPressedThisFrame() && !Jogo.MouseSolto && !Habilidades.BloqueiaCliques && !Controles.ModificadorSkill) { _bufferAtaque = 0.25f; _segurando = true; _tSegurando = 0f; }
                 if (!Controles.Atacar.IsPressed()) _segurando = false;   // soltar com o menu aberto também conta
-                if (Controles.Esquivar.WasPressedThisFrame()) _bufferEsquiva = 0.2f;
+                if (Controles.Esquivar.WasPressedThisFrame() && !Habilidades.BloqueiaCliques && !Controles.ModificadorSkill) _bufferEsquiva = 0.2f;
                 if (Controles.Travar.WasPressedThisFrame()) AlternarTrava();
             }
             else _segurando = false;
@@ -215,7 +215,7 @@ namespace Heroi
 
             if (!podeControlar) return;
             if (Nadando) { _bufferAtaque = 0f; _bufferEsquiva = 0f; return; }
-            if (Controles.Pular.WasPressedThisFrame() && _coyote > 0f)
+            if (Controles.Pular.WasPressedThisFrame() && _coyote > 0f && !Controles.ModificadorSkill)
             {
                 _vy = forcaPulo; _coyote = 0f;
                 Tocar("Jump_Start", 1f, 0.05f);
@@ -333,7 +333,6 @@ namespace Heroi
             }
             if (acertouAlguem)
             {
-                Troca.GanharEnergia(Troca.Ativo, g.pesado ? 9f : 5f);
                 Combate.Hitstop(this, g.hitstop);
                 cam.Tremer(g.tremor);
                 Som.Tocar("acerto", g.pesado ? 1f : 0.8f);
@@ -416,7 +415,6 @@ namespace Heroi
                 return;
             }
             qtd *= fatorDanoRecebido * Habilidades.FatorDanoRecebido * Equipamento.FatorDefesa(Troca.Ativo);
-            Troca.GanharEnergia(Troca.Ativo, qtd * 0.4f);
             vida = Mathf.Max(0f, vida - qtd);
             _tSemLutar = 0f;
             VidaMudou?.Invoke(vida, vidaMax);
@@ -607,9 +605,14 @@ namespace Heroi
         /// <summary>Interrompe a habilidade em andamento (troca de personagem, cena...).</summary>
         public void EncerrarHabilidade() { if (_estado == Estado.Habilidade) IrLivre(); }
 
+        Vector3 _arranque; float _arranqueAte;
+        /// <summary>Investida ou salto de uma skill: anda nessa velocidade por um tempo (a física continua valendo).</summary>
+        public void Arrancar(Vector3 velocidadeChao, float dur) { velocidadeChao.y = 0; _arranque = velocidadeChao; _arranqueAte = Time.time + dur; _vel = velocidadeChao; }
+
         bool EstadoHabilidade(float dt, Vector3 dir)
         {
-            if (_habMover && dir.sqrMagnitude > 0.01f) _vel = Vector3.MoveTowards(_vel, dir.normalized * velocidade * 0.45f, 20f * dt);
+            if (Time.time < _arranqueAte) _vel = _arranque;
+            else if (_habMover && dir.sqrMagnitude > 0.01f) _vel = Vector3.MoveTowards(_vel, dir.normalized * velocidade * 0.45f, 20f * dt);
             else _vel = Vector3.MoveTowards(_vel, Vector3.zero, 25f * dt);
             if (_habGiro != 0f) { _yawModelo += _habGiro * dt; modelo.rotation = Quaternion.Euler(0, _yawModelo, 0); }
             if (_t >= _dur) IrLivre();

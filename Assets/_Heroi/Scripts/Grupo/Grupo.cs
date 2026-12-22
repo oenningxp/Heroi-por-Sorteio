@@ -25,12 +25,7 @@ namespace Heroi
         /// <summary>Luta final: a Lira guarda o Cataclisma para o golpe final (o Rei Demônio pede).</summary>
         public bool guardarCataclisma;
 
-        /// <summary>Opção do jogador: o grupo usa a suprema sozinho? Desligado: a suprema de quem está na IA fica guardada para você.</summary>
-        public static bool SupremaAutomatica
-        {
-            get => PlayerPrefs.GetInt("Heroi.SupremaIA", 0) == 1;
-            set => PlayerPrefs.SetInt("Heroi.SupremaIA", value ? 1 : 0);
-        }
+
         float _magiaT;
         bool _falouMeio;
         float _tMimica = 30f;
@@ -162,16 +157,12 @@ namespace Heroi
         {
             var lira = L;
             if (lira == null) return;
-            // E: mímica confusa quando dois ou mais chegam perto dela
-            if (PodeAgir && EmCombate && !lira.Parado && Troca.Fichas[(int)Quem.Lira].recargaE <= 0f && ContarPerto(lira.transform.position, 5f) >= 2)
-                Habilidades.TentarE(Quem.Lira, false);
+            if (PodeAgir && EmCombate && !lira.Parado && magia != Magia.Carregando && magia != Magia.Aguardando) Habilidades.IA(Quem.Lira);
             switch (magia)
             {
                 case Magia.Pronta:
-                    if (!PodeAgir || !EmCombate || guardarCataclisma) { Cajadada(); return; }
-                    // vale a pena: 3 ou mais inimigos juntos
-                    if (SupremaAutomatica && MelhorAlvo().nota >= 3f) Carregar();
-                    else Cajadada();
+                    // o Cataclisma é a suprema: só o jogador lança (controlando a Lira)
+                    Cajadada();
                     break;
                 case Magia.Carregando:
                     _magiaT += dt;
@@ -256,13 +247,16 @@ namespace Heroi
                 lira.Acao("Spell_Simple_Shoot", 1f);
                 StartCoroutine(Depois(1.0f, () => { if (lira) { lira.Parado = false; lira.VoltarLocomocao(); } }));
             }
-            LancarEm(alvo, _demonstrando ? 15f : Habilidades.RaioCataclisma);
+            LancarEm(alvo, _demonstrando ? 15f : RaioDoCataclisma);
         }
 
-        /// <summary>A explosão do Cataclisma (IA ou jogador com a Lira).</summary>
+        public static float RaioDoCataclisma => (15f + 2f * (Habilidades.Nivel(Quem.Lira, 3) - 1)) * (Habilidades.ModDe(Quem.Lira, 3) == Mod.Area ? 1.35f : 1f);
+
+        /// <summary>A explosão do Cataclisma (história ou jogador com a Lira).</summary>
         public void LancarEm(Vector3 alvo, float raio)
         {
             magia = Magia.Usada;
+            Troca.Fichas[(int)Quem.Lira].recarga[3] = Habilidades.RecargaTotal(Quem.Lira, 3);
             _tMimica = 25f;
             Jogo.Aviso("CATACLISMA ESTELAR!");
             Voz.Tocar("LIR_P_008");
@@ -297,9 +291,7 @@ namespace Heroi
             var alvo = EmCombate ? InimigoPerto(hilda.transform.position, 14f) : null;
             hilda.AlvoForcado = hilda.Roncando > 0f ? null : alvo?.transform;
             if (hilda.Roncando > 0f) return;
-            // E: travesseirada em quem chegar colado
-            if (alvo != null && PodeAgir && Troca.Fichas[(int)Quem.Hilda].recargaE <= 0f && Vector3.Distance(alvo.transform.position, hilda.transform.position) < 2.6f)
-            { hilda.Usou(1f); Habilidades.TentarE(Quem.Hilda, false); return; }
+            if (alvo != null && PodeAgir && Habilidades.IA(Quem.Hilda)) { hilda.Usou(1f); return; }
             if (alvo != null && hilda.Pronta && PodeAgir && Vector3.Distance(alvo.transform.position, hilda.transform.position) < 2.4f)
             {
                 hilda.Usou(1.4f);
@@ -308,9 +300,8 @@ namespace Heroi
                 StartCoroutine(Depois(0.35f, () => { if (alvo != null && alvo.Vivo && hilda) { Combate.BaterIA(alvo, (6f + 0.5f * Jogo.Nivel) * Equipamento.MultDano(Quem.Hilda), false, (alvo.transform.position - hilda.transform.position).normalized * 0.4f); Som.Tocar("acerto", 0.5f, hilda.transform.position); } }));
                 StartCoroutine(Depois(0.9f, () => { if (hilda && hilda.Roncando <= 0f) hilda.VoltarLocomocao(); }));
             }
-            if (!EmCombate || _roncoCd > 0f || !PodeAgir || d == null) return;
-            if (Troca.Fichas[(int)Quem.Hilda].energia < Habilidades.ENERGIA_SUPREMA && !_roncoLiberado) return;
-            if (!SupremaAutomatica && !_roncoLiberado) return;
+            // o ronco sozinho só na aula da história (a suprema é do jogador)
+            if (!_roncoLiberado || !EmCombate || _roncoCd > 0f || !PodeAgir || d == null) return;
             int perto = 0; bool emCimaDoDario = false;
             foreach (var e in Combate.Alvos)
             {
@@ -318,12 +309,7 @@ namespace Heroi
                 if (Vector3.Distance(e.transform.position, hilda.transform.position) < 12f) perto++;
                 if (Vector3.Distance(e.transform.position, d.transform.position) < 5f) emCimaDoDario = true;
             }
-            bool darioMal = d.vida < d.vidaMax * 0.4f;
-            if (perto >= 3 || (darioMal && emCimaDoDario))
-            {
-                if (_roncoLiberado) { _roncoLiberado = false; Troca.Fichas[(int)Quem.Hilda].energia = Habilidades.ENERGIA_SUPREMA; }
-                Habilidades.TentarQ(Quem.Hilda, false);
-            }
+            if (perto >= 3 || (d.vida < d.vidaMax * 0.4f && emCimaDoDario)) { _roncoLiberado = false; RoncarIA(8f, 0.3f); }
         }
 
         bool _roncoLiberado;
@@ -382,27 +368,10 @@ namespace Heroi
             if (celestina == null || _revivendo || !PodeAgir || _cdCuraCel > 0f) return;
             var d = Dario.Atual;
             var hilda = H;
-            // Q: milagre quando o jogador está quase caindo
-            if (SupremaAutomatica && d != null && !d.Morto && d.vida < d.vidaMax * 0.3f && EmCombate && Troca.Fichas[(int)Quem.Celestina].energia >= Habilidades.ENERGIA_SUPREMA)
-            {
-                _cdCuraCel = 3f;
-                celestina.OlharPara(d.transform.position);
-                Habilidades.TentarQ(Quem.Celestina, false);
-                return;
-            }
+            if (Habilidades.IA(Quem.Celestina)) { _cdCuraCel = 2f; return; }
             bool alguemMal = (d != null && !d.Morto && d.vida < d.vidaMax * 0.55f) || (hilda != null && hilda.vida < hilda.vidaMax * 0.4f);
             if (!alguemMal) return;
-            if (Troca.Fichas[(int)Quem.Celestina].recargaE <= 0f)
-            {
-                // E: bênção cobrada no grupo todo (vai até perto do jogador)
-                _cdCuraCel = 2f;
-                if (d) celestina.OlharPara(d.transform.position);
-                if (d != null && Vector3.Distance(d.transform.position, celestina.transform.position) > 11f) celestina.Teleportar(d.transform.position - d.Frente() * 2.5f);
-                Habilidades.TentarE(Quem.Celestina, false);
-                if (Random.value < 0.4f) Falar("Celestina", "Luz sagrada, cure este pobre coitado! ...São duas moedas.", "CEL_P_007");
-                return;
-            }
-            // sem a E: a cura simples de sempre só no jogador
+            // sem skill pronta: a cura simples de sempre só no jogador
             if (d != null && !d.Morto && d.vida < d.vidaMax * 0.55f)
             {
                 _cdCuraCel = 7f;
@@ -412,7 +381,6 @@ namespace Heroi
                 d.Curar(40f + 4f * d.nivel);
                 Efeitos.Cura(d.transform.position);
                 Jogo.GastarMoedas(2);
-                Troca.GanharEnergia(Quem.Celestina, 8f);
             }
         }
 
@@ -428,8 +396,7 @@ namespace Heroi
             var alvo = EmCombate ? InimigoPerto(dario.transform.position, 14f) : null;
             dario.AlvoForcado = alvo?.transform;
             if (alvo == null || !PodeAgir) return;
-            if (SupremaAutomatica && Troca.Fichas[(int)Quem.Dario].energia >= Habilidades.ENERGIA_SUPREMA && ContarPerto(dario.transform.position, 5f) >= 2) { Habilidades.TentarQ(Quem.Dario, false); return; }
-            if (Troca.Fichas[(int)Quem.Dario].recargaE <= 0f && ContarPerto(dario.transform.position, 4f) >= 2) { Habilidades.TentarE(Quem.Dario, false); _cdGolpeDario = 1f; return; }
+            if (Habilidades.IA(Quem.Dario)) { _cdGolpeDario = 1f; return; }
             if (_cdGolpeDario > 0f || Vector3.Distance(alvo.transform.position, dario.transform.position) > 2.4f) return;
             _cdGolpeDario = 1.1f;
             dario.OlharPara(alvo.transform.position);
@@ -437,7 +404,7 @@ namespace Heroi
             float dano = (10f + Jogo.Nivel) * (Random.value < 0.25f ? 1.8f : 1f);
             StartCoroutine(Depois(0.32f, () =>
             {
-                if (alvo != null && alvo.Vivo && dario) { Combate.BaterIA(alvo, dano, dano > 15f + Jogo.Nivel, (alvo.transform.position - dario.transform.position).normalized * 0.4f); Som.Tocar("acerto", 0.5f, dario.transform.position); Troca.GanharEnergia(Quem.Dario, 4f); }
+                if (alvo != null && alvo.Vivo && dario) { Combate.BaterIA(alvo, dano, dano > 15f + Jogo.Nivel, (alvo.transform.position - dario.transform.position).normalized * 0.4f); Som.Tocar("acerto", 0.5f, dario.transform.position); }
             }));
             StartCoroutine(Depois(0.9f, () => { if (dario && dario.Roncando <= 0f) dario.VoltarLocomocao(); }));
         }
@@ -533,7 +500,7 @@ namespace Heroi
             };
             string sHilda = hilda && hilda.Roncando > 0f ? "zZz" : _roncoCd > 0f ? "Acordada" : "Com sono";
             var dario = D;
-            string sDario = Troca.Fichas[0].energia >= Habilidades.ENERGIA_SUPREMA ? "Suprema!" : dario && dario.AlvoForcado ? "Lutando" : "Sortudo";
+            string sDario = dario && dario.AlvoForcado ? "Lutando" : "Sortudo";
             h.StatusMembro(Quem.Dario, sDario, Troca.Vida01(Quem.Dario));
             h.StatusMembro(Quem.Celestina, sCel, Troca.Vida01(Quem.Celestina));
             h.StatusMembro(Quem.Lira, sLira, Troca.Vida01(Quem.Lira));

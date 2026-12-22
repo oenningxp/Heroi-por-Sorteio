@@ -20,3 +20,6 @@
 
 	Follow on Twitter for updates:
 	http://twitter.com/KenneyNL
+
+Passos (passo_grama, passo_pedra, passo_madeira, passo_neve, passo_terra, passo_areia): pacote "Impact Sounds" (kenney.nl), CC0.
+passo_agua: sintetizado para o jogo.

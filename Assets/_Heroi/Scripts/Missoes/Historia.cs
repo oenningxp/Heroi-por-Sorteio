@@ -71,7 +71,7 @@ namespace Heroi
             G?.Membro("Celestina", e >= 4, false);
             G?.Membro("Lira", e >= 7, false);
             G?.Membro("Hilda", e >= 9, false);
-            if (G && Progresso.Flags.Contains("_magia_usada")) { G.magia = Grupo.Magia.Usada; Progresso.Flags.Remove("_magia_usada"); }
+            if (G && Progresso.Flags.Contains("_magia_usada")) { G.magia = Grupo.Magia.Usada; Troca.Fichas[(int)Quem.Lira].recarga[3] = Habilidades.RecargaTotal(Quem.Lira, 3); Progresso.Flags.Remove("_magia_usada"); }
             if (colina) colina.SetActive(e < 7);
             if (barreiraPonte) barreiraPonte.SetActive(e < 20);
             if (fogueira) fogueira.SetActive(false);
@@ -421,7 +421,7 @@ namespace Heroi
                 L("Lira", "Meu poder é o mais devastador do reino, mas só posso usar uma vez por dia. Quer ver?", "LIR_P_004"),
                 L("Dario", "Aqui dentro, não!", "DAR_P_026"),
                 L("Lira", "Lá fora, então! Tá vendo aquela colina? Ninguém mora nela. Ainda.", "LIR_P_013"),
-                L("", $"O Cataclisma Estelar é a suprema da Lira: troque para ela ({(Controles.Atual == Controles.Dispositivo.Teclado ? "tecla 3" : Controles.Rotulo("Trocar"))}) e aperte {Controles.Rotulo("Suprema")}. Ela carrega, marca o chão em vermelho e lança no maior grupo de inimigos. Depois fica muda até o dia seguinte."));
+                L("", $"O Cataclisma Estelar é a suprema da Lira: troque para ela (segure {Controles.Rotulo("Trocar")} e aponte), aperte {(Controles.Atual == Controles.Dispositivo.Teclado ? "4" : "RB + A")}, escolha o lugar no chão e {(Controles.Atual == Controles.Dispositivo.Teclado ? "clique com o botão esquerdo" : "aperte " + Controles.Rotulo("Atacar"))} para lançar. Depois leva 5 minutos para recarregar."));
             Entrar("Lira", new Color(0.67f, 0.63f, 1f));
             Etapa(7);
             Progresso.Objetivo("Prólogo: a maga", "Fique longe da colina atrás da taverna: a Lira vai mostrar o Cataclisma", Terreno.COLINA);
@@ -473,7 +473,7 @@ namespace Heroi
             yield return Falar(
                 L("", "Lobos invadem o pátio!"),
                 L("Hilda", "Muitos lobos... Ótimo. Vou tirar um cochilo bem no meio deles.", "HIL_P_010"),
-                L("", $"O ronco da Hilda puxa os inimigos pra cima dela por 8 segundos: aproveite pra atacar pelas costas. Desta vez ela cochila sozinha. Depois é com você: troque para ela ({(Controles.Atual == Controles.Dispositivo.Teclado ? "tecla 4" : Controles.Rotulo("Trocar"))}) e aperte {Controles.Rotulo("Suprema")}, ou ligue \"Grupo usa a suprema sozinho\" nas Opções."));
+                L("", $"O ronco da Hilda puxa os inimigos pra cima dela por 8 segundos: aproveite pra atacar pelas costas. Desta vez ela cochila sozinha. Depois é com você: troque para ela (segure {Controles.Rotulo("Trocar")} e aponte) e aperte {(Controles.Atual == Controles.Dispositivo.Teclado ? "4" : "RB + A")}."));
             G?.ProntoParaRoncar();
             Progresso.Objetivo("Prólogo: o quartel", "Derrote os lobos (a Hilda ronca sozinha e segura eles)", q);
             yield return Derrotar(lobos);

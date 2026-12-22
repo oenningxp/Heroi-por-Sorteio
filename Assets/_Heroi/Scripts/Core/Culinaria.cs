@@ -20,9 +20,9 @@ namespace Heroi
             new() { id = "sopa", nome = "Sopa da Vó", efeito = "recupera vida aos poucos", regen = 0.015f, custo = new[] { ("erva_cura", 2), ("musgo_alto", 1) } },
             new() { id = "espetinho", nome = "Espetinho Flor-Sol", efeito = "+20% de dano", dano = 0.2f, custo = new[] { ("flor_sol", 2), ("brasa_flor", 1) } },
             new() { id = "ensopado", nome = "Ensopado do Porto", efeito = "-20% de dano recebido", defesa = 0.2f, custo = new[] { ("alga_perolada", 2), ("cogumelo_lunar", 1) } },
-            new() { id = "cha", nome = "Chá de Lírio", efeito = "+30% de energia e -15% de recarga da E", energia = 0.3f, recarga = 0.15f, custo = new[] { ("lirio_gelo", 2), ("flor_crepusculo", 1) } },
+            new() { id = "cha", nome = "Chá de Lírio", efeito = "Suprema 30% mais rápida e -15% de recarga das skills", energia = 0.3f, recarga = 0.15f, custo = new[] { ("lirio_gelo", 2), ("flor_crepusculo", 1) } },
             new() { id = "salada", nome = "Salada do Deserto", efeito = "+25% de experiência", xp = 0.25f, custo = new[] { ("cacto_gota", 2), ("erva_cura", 1) } },
-            new() { id = "banquete", nome = "Banquete do Herói", efeito = "+10% de dano, -10% de dano recebido, +15% de energia e vida aos poucos", dano = 0.1f, defesa = 0.1f, energia = 0.15f, regen = 0.008f,
+            new() { id = "banquete", nome = "Banquete do Herói", efeito = "+10% de dano, -10% de dano recebido, suprema 15% mais rápida e vida aos poucos", dano = 0.1f, defesa = 0.1f, energia = 0.15f, regen = 0.008f,
                     custo = new[] { ("erva_cura", 1), ("flor_sol", 1), ("alga_perolada", 1), ("lirio_gelo", 1), ("brasa_flor", 1) } },
         };
 

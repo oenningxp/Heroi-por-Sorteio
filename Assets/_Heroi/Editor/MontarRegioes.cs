@@ -130,7 +130,7 @@ namespace Heroi.Editor
             }
             if (colisor && nome.StartsWith("Casa"))
             {
-                float chao = go.transform.InverseTransformPoint(b.min).y + (_semGramado.TryGetValue(nome, out var sg) ? sg.altura : 0f);
+                float chao = b.min.y - pos.y + (_semGramado.TryGetValue(nome, out var sg) ? sg.altura : 0f);   // b foi medido antes de afundar o gramado
                 AjustarColisaoDaCasa(nome, go, chao, esc);
             }
             go.transform.localScale = Vector3.one * esc;
@@ -153,8 +153,9 @@ namespace Heroi.Editor
             {
                 var m = mf.sharedMesh; if (!m || mf.name == "Miolo" || mf.name == "Frontao") continue;
                 var mtx = go.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix;
-                var v = m.vertices; for (int i = 0; i < v.Length; i++) v[i] = mtx.MultiplyPoint3x4(v[i]);
-                var t = m.triangles;
+                var copia = Legivel(m);   // o modelo importado não se deixa ler direto
+                var v = copia.vertices; for (int i = 0; i < v.Length; i++) v[i] = mtx.MultiplyPoint3x4(v[i]);
+                var t = copia.triangles; Object.DestroyImmediate(copia);
                 foreach (float metros in new[] { 0.45f, 1f, 1.6f })
                 {
                     float h = chao + metros / esc;
