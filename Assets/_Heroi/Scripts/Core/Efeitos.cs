@@ -80,7 +80,11 @@ namespace Heroi
         /// <summary>Impacto no chão (carimbo do chefe, investida pesada).</summary>
         public static void Impacto(Vector3 pos, float raio)
         {
-            if (!BibliotecaEfeitos.Tocar("impacto_chao", pos, raio / 3f, 0.3f, 3f)) { Faisca(pos + Vector3.up * 0.3f, true); Poeira(pos); }
+            var go = BibliotecaEfeitos.Tocar("impacto_chao", pos, raio / 3f, 0.3f, 3f);
+            if (!go) { Faisca(pos + Vector3.up * 0.3f, true); Poeira(pos); return; }
+            // a fumaça do pacote é escura, enorme e tapava a luta inteira por dois segundos
+            foreach (var ps in go.GetComponentsInChildren<ParticleSystem>())
+                if (ps.name == "Smoke") { var m = ps.main; m.startSizeMultiplier *= 0.5f; m.startLifetimeMultiplier *= 0.6f; m.startColor = new Color(0.5f, 0.42f, 0.36f, 0.32f); }
         }
 
         static readonly System.Collections.Generic.Dictionary<Color, Material> _brilhos = new();

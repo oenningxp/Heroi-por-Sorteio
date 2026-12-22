@@ -103,6 +103,17 @@ namespace Heroi
 
         public static bool TemSave => File.Exists(Caminho);
 
+        // o save guarda o texto das missões: os de saves antigos ganham a tecla, os nomes dos reinos e a direção que valem hoje
+        static readonly (string antes, string hoje)[] TROCAS =
+        {
+            ("aperte E nelas", "aperte F nelas"), ("oeste de Brumavale", "leste de Brumavale"),
+            ("de Porto dos Mares", "das Marés de Coral"), ("em Porto dos Mares", "nas Marés de Coral"), ("Porto dos Mares", "as Marés de Coral"),
+            ("dos Picos Altos", "do Vale Rubro"), ("nos Picos Altos", "no Vale Rubro"), ("os Picos Altos", "o Vale Rubro"), ("Picos Altos", "o Vale Rubro"),
+            ("do Reino Rubro", "dos Picos de Cinza"), ("no Reino Rubro", "nos Picos de Cinza"), ("o Reino Rubro", "os Picos de Cinza"), ("Reino Rubro", "os Picos de Cinza"),
+            ("Reino do Bosque", "Bosque Sussurrante"), ("Reino do Gelo", "Gelo-Eterno"),
+        };
+        static string TextoDeHoje(string s) { if (!string.IsNullOrEmpty(s)) foreach (var (antes, hoje) in TROCAS) s = s.Replace(antes, hoje); return s; }
+
         void Carregar()
         {
             // o arquivo do jogo e, se ele estiver estragado, a cópia anterior (.bak)
@@ -126,7 +137,7 @@ namespace Heroi
                 Flags.Remove("_magia_usada");   // saves antigos guardavam isto para sempre: a Lira ficava sem a suprema mesmo depois de descansar
                 foreach (var e in d.estatuas) Estatuas.Add(e);
                 Missoes.AddRange(d.missoes);
-                foreach (var m in Missoes) if (m.texto != null) m.texto = m.texto.Replace("aperte E nelas", "aperte F nelas");   // textos de saves antigos
+                foreach (var m in Missoes) { m.titulo = TextoDeHoje(m.titulo); m.texto = TextoDeHoje(m.texto); }
                 if (d.temPos) _posCarregada = d.pos;
                 _vidaCarregada = d.vida;
                 if (d.magiaUsada) Flags.Add("_magia_usada");

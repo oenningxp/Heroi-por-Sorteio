@@ -18,7 +18,7 @@ namespace Heroi
             public GameObject prefab;
             public int nivel;
             public Inimigo viva;
-            public bool avisou;
+            public bool avisou, apresentou;
         }
 
         static readonly Dictionary<string, (string nome, string apelido)> NOMES = new()
@@ -107,7 +107,9 @@ namespace Heroi
                         }
                     }
                     if (!f.viva && dist < 140f && Progresso.Fase >= 20) Surgir(f);
-                    else if (f.viva && dist > 230f) { Destroy(f.viva.gameObject); f.viva = null; }
+                    else if (f.viva && dist > 230f) { Destroy(f.viva.gameObject); f.viva = null; f.apresentou = false; }
+                    // a apresentação espera o herói chegar perto (a do porto aparecia para quem só ia pegar o barco)
+                    else if (f.viva && !f.apresentou && !Jogo.EmCena && !Jogo.EmDialogo && Vector3.Distance(p, f.viva.transform.position) < 62f) Apresentar(f);
                 }
             }
             // barra de chefe enquanto ela está perto e viva
@@ -133,9 +135,14 @@ namespace Heroi
             e.raioVisao = Mathf.Max(e.raioVisao, 24f); e.alturaMira *= 2.4f;
             e.Morreu += _ => Vencida(f);
             f.viva = e;
+        }
+
+        void Apresentar(Fera f)
+        {
+            f.apresentou = true;
             Hud.Atual?.CartaoChefe(f.nome, f.apelido);
             var cam = Dario.Atual ? Dario.Atual.cam : null;
-            if (cam) cam.Apresentar(go.transform, e.alturaMira * 1.4f, 2.4f);
+            if (cam) cam.Apresentar(f.viva.transform, f.viva.alturaMira * 1.4f, 2.4f);
             Som.Tocar("critico", 0.8f);
         }
 

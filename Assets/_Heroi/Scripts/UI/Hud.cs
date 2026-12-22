@@ -1519,10 +1519,11 @@ namespace Heroi
             Vector3 sp = _cam.WorldToScreenPoint(w);
             if (sp.z < 0) { _alvoBox.style.display = DisplayStyle.None; _alvoAnel.style.display = DisplayStyle.None; return; }
             Vector2 p = RuntimePanelUtils.CameraTransformWorldToPanel(_raiz.panel, w, _cam);
-            _alvoBox.style.display = DisplayStyle.Flex;
+            string nomeAlvo = a is Inimigo ii ? ii.nomeExibido : a is Chefe ch ? ch.nome : "";
+            _alvoBox.style.display = _chefeBox.style.display == DisplayStyle.Flex && nomeAlvo == _chefeNome.text ? DisplayStyle.None : DisplayStyle.Flex;   // chefe e fera já têm a barra do alto
             _alvoBox.style.left = p.x - 95; _alvoBox.style.top = p.y - 40;
             _alvoBarra.style.width = Length.Percent((a is Inimigo jj ? jj.Vida01 : a is Chefe cc ? cc.Vida01 : 1f) * 100f);
-            _alvoNome.text = a is Inimigo ii ? ii.nomeExibido : a is Chefe ch ? ch.nome : "";
+            _alvoNome.text = nomeAlvo;
             bool travado = d && d.AlvoTravado == a;
             _alvoAnel.style.display = travado ? DisplayStyle.Flex : DisplayStyle.None;
             if (travado)
