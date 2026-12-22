@@ -74,6 +74,9 @@ namespace Heroi
             if (cc.isGrounded && _vy < 0) _vy = -2f; else _vy -= 22f * dt;
             if (morto || parado || Jogo.EmDialogo) { cc.Move(new Vector3(0, _vy, 0) * dt); Animar(0f); return; }
             t += dt; cd -= dt;
+            // o herói foi embora da luta: o chefe espera (os golpes em área seguiam ele pelo mundo inteiro)
+            var alvoAgora = Alvo();
+            if (alvoAgora == null || Vector3.Distance(alvoAgora.transform.position, transform.position) > 55f) { cd = Mathf.Max(cd, 1.5f); cc.Move(new Vector3(0, _vy, 0) * dt); Animar(0f); return; }
             Jogo.EmCombate();
             Vector3 v = IA(dt);
             cc.Move(new Vector3(v.x, _vy, v.z) * dt);

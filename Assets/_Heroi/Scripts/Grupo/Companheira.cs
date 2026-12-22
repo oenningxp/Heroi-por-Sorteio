@@ -121,6 +121,15 @@ namespace Heroi
             modelo.rotation = Quaternion.Slerp(modelo.rotation, Quaternion.LookRotation(dir), 1f - Mathf.Exp(-10f * dt));
         }
 
+        Renderer[] _malhas; bool _sumida;
+        /// <summary>Some da imagem sem desligar nada (quando passaria na frente da câmera de uma conversa).</summary>
+        public void Sumir(bool sim)
+        {
+            if (sim == _sumida) return;
+            _sumida = sim; if (sim || _malhas == null) _malhas = GetComponentsInChildren<Renderer>(true);
+            foreach (var r in _malhas) if (r) r.forceRenderingOff = sim;
+        }
+
         Transform _olhar;
         /// <summary>Durante o diálogo, vira devagar para quem está falando.</summary>
         public void PrestarAtencao(Transform quem) => _olhar = quem;

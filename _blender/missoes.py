@@ -458,6 +458,51 @@ def cristais():
     return entregar(obs, "CristalGrande", res=1024)
 
 
+ROSA = [(0, "#e88f9a"), (0.5, "#f8b7bb"), (1, "#ffdcd8")]
+
+
+def porco_corpo():
+    """O porco fugido, em três peças que o código mexe: corpo (com rabo e lenço), cabeça e pata. Origem no chão, frente para -Y."""
+    H.limpar(); obs = []
+    rosa = H.material("PO_Rosa", ROSA, 0.07, escala=3); claro = H.material("PO_Claro", [(0, "#ffcfcb"), (1, "#ffe9e3")], 0.04); mancha = H.material("PO_Mancha", [(0, "#a86a58"), (1, "#c98d76")], 0.08); pano = H.material("PO_Lenco", VERMELHO, 0.06, escala=4); ouro = H.material("PO_Ouro", OURO, 0.05)
+    bl(obs, 0.262, rosa, (0, 0.02, 0.44), esc=(1.04, 1.42, 0.97), sub=4); bl(obs, 0.24, rosa, (0, 0.24, 0.45), esc=(1.03, 1, 1), sub=3); bl(obs, 0.225, rosa, (0, -0.2, 0.46), sub=3); bl(obs, 0.215, claro, (0, 0.02, 0.35), esc=(0.92, 1.42, 0.86), sub=3)
+    for loc, r, e in (((0.17, 0.2, 0.56), 0.115, (0.62, 1.15, 0.8)), ((-0.12, -0.02, 0.655), 0.1, (1, 1.2, 0.36)), ((-0.2, 0.3, 0.42), 0.075, (0.5, 1, 1))): bl(obs, r, mancha, loc, esc=e, sub=3)
+    pts = [(0, 0.46, 0.5)] + [(math.sin(t * 6.6) * 0.05, 0.5 + t * 0.055, 0.53 + math.cos(t * 6.6) * 0.05 + t * 0.03) for t in (0, 0.16, 0.32, 0.48, 0.64, 0.8, 0.96, 1.12)]
+    tb(obs, pts, [0.03, 0.028, 0.027, 0.025, 0.024, 0.022, 0.02, 0.017, 0.011], rosa, lados=8)
+    # lenço no pescoço, com o nó atrás e uma moedinha na frente
+    n = 22; tb(obs, [(math.cos(2 * math.pi * k / n) * 0.205, -0.315 + math.sin(2 * math.pi * k / n) * 0.05, 0.47 + math.sin(2 * math.pi * k / n) * 0.2) for k in range(n + 1)], 0.034, pano, lados=8)
+    o = plano(obs, [(-0.13, 0), (0.13, 0), (0, -0.17)], pano, y=0, esp=0.03); H.por(o, rot=(-14, 0, 0)); H.por(o, loc=(0, -0.385, 0.32))
+    disco(obs, 0.045, 0.02, ouro, (0, -0.415, 0.275), lados=18)
+    return entregar(obs, "PorcoCorpo", res=512)
+
+
+def porco_cabeca():
+    """Cabeça do porco; a origem é o pescoço."""
+    H.limpar(); obs = []
+    rosa = H.material("PC_Rosa", ROSA, 0.07, escala=3); forte = H.material("PC_Forte", [(0, "#ee7f8e"), (1, "#ff9ea6")], 0.04); pr = H.material("PC_Preto", [(0, "#2a1620"), (1, "#3c2430")], 0.0); br = H.material("PC_Branco", [(0, "#ffffff"), (1, "#ffffff")], 0.0); nar = H.material("PC_Narina", [(0, "#9c3f50"), (1, "#b85264")], 0.0)
+    bl(obs, 0.225, rosa, (0, -0.13, 0.05), esc=(1.06, 0.98, 1.0), sub=4)
+    for s in (-1, 1): bl(obs, 0.1, rosa, (s * 0.115, -0.215, -0.02), esc=(1, 0.9, 0.95), sub=3); bl(obs, 0.045, forte, (s * 0.175, -0.255, 0.0), esc=(0.7, 0.5, 0.62), sub=2)
+    tn(obs, [(0, 0), (0.098, 0), (0.104, 0.02), (0.1, 0.1), (0.09, 0.115), (0, 0.115)], forte, lados=20); H.por(obs[-1], rot=(90, 0, 0)); H.por(obs[-1], loc=(0, -0.31, 0.02))
+    for s in (-1, 1):
+        bl(obs, 0.022, nar, (s * 0.036, -0.422, 0.03), esc=(0.75, 0.4, 1.25), sub=2)
+        bl(obs, 0.043, pr, (s * 0.098, -0.318, 0.125), esc=(0.82, 0.5, 1.18), sub=3); bl(obs, 0.0145, br, (s * 0.098 + 0.011, -0.342, 0.146), sub=2); bl(obs, 0.007, br, (s * 0.098 - 0.012, -0.341, 0.108), sub=1)
+        tb(obs, [(s * 0.055, -0.335, 0.195), (s * 0.1, -0.33, 0.212), (s * 0.14, -0.312, 0.2)], [0.006, 0.0095, 0.005], pr, lados=6)
+        # orelha caída: base larga, dobra e ponta
+        tb(obs, [(s * 0.105, -0.06, 0.2), (s * 0.165, -0.085, 0.29), (s * 0.2, -0.15, 0.31), (s * 0.215, -0.215, 0.25)], [0.062, 0.07, 0.055, 0.012], rosa, lados=10)
+        tb(obs, [(s * 0.128, -0.098, 0.225), (s * 0.172, -0.128, 0.282), (s * 0.198, -0.178, 0.282)], [0.03, 0.04, 0.02], forte, lados=8)
+    tb(obs, [(-0.062, -0.372, -0.075), (-0.03, -0.386, -0.096), (0, -0.39, -0.102), (0.03, -0.386, -0.096), (0.062, -0.372, -0.075)], 0.0065, pr, lados=6)
+    return entregar(obs, "PorcoCabeca", res=512)
+
+
+def porco_pata():
+    """Pata do porco; a origem é a junta de cima."""
+    H.limpar(); obs = []
+    rosa = H.material("PP_Rosa", ROSA, 0.07, escala=3); casco = H.material("PP_Casco", [(0, "#5a3a3c"), (1, "#8a5f5c")], 0.08)
+    bl(obs, 0.092, rosa, (0, 0, -0.02), sub=3); tn(obs, [(0, 0), (0.088, 0), (0.08, -0.08), (0.066, -0.17), (0.068, -0.215), (0, -0.215)], rosa, lados=16)
+    tn(obs, [(0, -0.205), (0.07, -0.205), (0.078, -0.25), (0.08, -0.285), (0, -0.285)], casco, lados=16); cx(obs, (0.012, 0.06, 0.07), H.material("PP_Risco", [(0, "#2e1c1e"), (1, "#2e1c1e")], 0.0), (0, -0.062, -0.25), chanfro=0)
+    return entregar(obs, "PorcoPata", res=256)
+
+
 def janela_larga():
     """Janela de vidro com arco, caixilho e cortininhas, na medida do vão da parede larga do kit (1,2 x 1,7 m, peitoril em z = 1,0)."""
     H.limpar(); obs = []
@@ -627,9 +672,10 @@ I.TODOS.update({
     "RochedoA": rochedo_a, "RochedoB": rochedo_b, "SuporteCajados": suporte_cajados, "ForjaPedra": forja_pedra, "MonteOuro": monte_ouro,
     "PosteLanterna": poste_lanterna, "FarolGelo": farol_gelo, "MostradorRelogio": mostrador, "CarrinhoMina": carrinho_mina, "FogueiraBase": fogueira,
     "FontePraca": fonte_praca, "EspelhoMagico": espelho, "CristalGrande": cristais,
+    "PorcoCorpo": porco_corpo, "PorcoCabeca": porco_cabeca, "PorcoPata": porco_pata,
     "JanelaLarga": janela_larga, "Floreira": floreira, "MastroEstandarte": mastro, "EstandarteParede": estandarte_parede, "Barricada": barricada, "BarreiraVistoria": cavalete,
     "Coruja": coruja, "CorujaAsa": coruja_asa, "MochilaMercador": mochila, "PlacaGreve": placa_greve,
 })
 NOVOS = ["QuadroEdital", "Palanque", "PalcoFestival", "PlacaFila", "TorreVigia", "RochedoA", "RochedoB", "SuporteCajados", "ForjaPedra", "MonteOuro",
          "PosteLanterna", "FarolGelo", "MostradorRelogio", "CarrinhoMina", "FogueiraBase", "FontePraca", "EspelhoMagico", "CristalGrande", "JanelaLarga", "Floreira",
-         "MastroEstandarte", "EstandarteParede", "Barricada", "BarreiraVistoria", "Coruja", "CorujaAsa", "MochilaMercador", "PlacaGreve"]
+         "MastroEstandarte", "EstandarteParede", "Barricada", "BarreiraVistoria", "Coruja", "CorujaAsa", "MochilaMercador", "PlacaGreve", "PorcoCorpo", "PorcoCabeca", "PorcoPata"]

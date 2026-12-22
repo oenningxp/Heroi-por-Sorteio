@@ -27,15 +27,42 @@ namespace Heroi
             if (aberto && dl.FalaAtual != null && dl.FalaAtual != _fala) { _fala = dl.FalaAtual; Enquadrar(_fala, d, parede); }
             _k = Mathf.MoveTowards(_k, aberto && _tem ? 1f : 0f, dt * (aberto ? 2.4f : 3f));
             if (!aberto) { _fala = null; if (_k <= 0f) { _tem = false; _outro = null; } }
+            TirarDaFrente(aberto && _tem && _k > 0.35f);
             if (_k <= 0f) return;
             _t += dt;
             float e = _k * _k * (3f - 2f * _k);
             // a câmera respira um pouco, para o quadro não ficar congelado
             Vector3 p = _pos + new Vector3(Mathf.Sin(_t * 0.5f) * 0.03f, Mathf.Sin(_t * 0.37f) * 0.02f, Mathf.Cos(_t * 0.43f) * 0.03f);
+            // quem fala saiu do lugar (um chefe caindo derrotado, por exemplo): a câmera acompanha
+            if (_falante && aberto)
+            {
+                Medir(_falante, out Vector3 agora, out _);
+                var foi = agora - _alvoCabeca; if (foi.magnitude < 0.25f) foi = Vector3.zero;
+                _desvio = Vector3.Lerp(_desvio, foi, 1f - Mathf.Exp(-4f * dt));
+            }
+            p += new Vector3(_desvio.x, 0f, _desvio.z) * 0.6f;
             pos = Vector3.Lerp(pos, p, e);
-            rot = Quaternion.Slerp(rot, Quaternion.LookRotation(_olho - p), e);
+            rot = Quaternion.Slerp(rot, Quaternion.LookRotation(_olho + _desvio - p), e);
             fov = Mathf.Lerp(fov, FOV, e);
         }
+
+        /// <summary>Quem do grupo entrar entre a câmera e quem fala some da imagem até sair da frente.</summary>
+        void TirarDaFrente(bool sim)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                var c = Troca.CorpoIA((Quem)i); if (!c) continue;
+                bool some = false;
+                if (sim && c.modelo != _falante && c.modelo != _outro)
+                {
+                    Vector3 a = c.transform.position + Vector3.up * 1.1f - _pos, v = _alvoCabeca - _pos;
+                    float k = Mathf.Clamp01(Vector3.Dot(a, v) / Mathf.Max(0.01f, v.sqrMagnitude)); a.y *= 0.5f;
+                    some = new Vector2(a.x, a.z).magnitude < 1f || (k < 0.93f && (a - v * k).magnitude < 0.5f);
+                }
+                c.Sumir(some);
+            }
+        }
+        Transform _falante; Vector3 _alvoCabeca, _desvio;
 
         void Enquadrar(Fala f, Dario d, LayerMask parede)
         {
@@ -49,6 +76,7 @@ namespace Heroi
             if (!ehHeroi) { var solto = quem.GetComponentInParent<Companheira>(); if (solto) solto.PrestarAtencao(heroi); }
 
             Medir(quem, out Vector3 cabeca, out float alt);
+            _falante = quem; _alvoCabeca = cabeca; _desvio = Vector3.zero;
             Transform ouve = ehHeroi ? _outro : heroi;
             Vector3 eixo = ouve ? ouve.position - quem.position : quem.forward * 2f; eixo.y = 0f;
             float dist = eixo.magnitude;

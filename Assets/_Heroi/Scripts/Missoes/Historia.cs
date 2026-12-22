@@ -741,7 +741,7 @@ namespace Heroi
 
         void PosCapitulo1()
         {
-            Progresso.Objetivo("Mundo livre", "Explore os dez reinos: estradas ligam todos eles e cada vila tem sua estátua de viagem. Converse com o povo, aceite missões e visite lojas e pousadas.", null);
+            // o objetivo (qual reino vem agora) é do Capitulos.ObjetivoLivre
             Secundarias();
         }
 

@@ -670,26 +670,16 @@ namespace Heroi.Editor
             var raiz = new GameObject("Porco");
             raiz.layer = _camadaPersonagem;
             var cc = raiz.AddComponent<CharacterController>(); cc.height = 0.7f; cc.radius = 0.35f; cc.center = new Vector3(0, 0.37f, 0);
-            var pig = Kit("Monstros", "Pig", raiz.transform, Vector3.zero, 0f, 1f, "monstro");
             var p = raiz.AddComponent<Porco>();
-            if (pig)
+            // três peças do Blender (corpo, cabeça e pata); quem mexe nelas é o Porco.cs
+            var corpo = Cenario("PorcoCorpo", raiz.transform, Vector3.zero, 0f);
+            if (corpo)
             {
-                var b = new Bounds(pig.transform.position, Vector3.zero); bool tem = false;
-                foreach (var r in pig.GetComponentsInChildren<Renderer>()) { if (!tem) { b = r.bounds; tem = true; } else b.Encapsulate(r.bounds); }
-                if (b.size.y > 0.01f) pig.transform.localScale = Vector3.one * (0.6f / b.size.y);
-                p.anim = pig.GetComponentInChildren<Animation>();
-                if (p.anim)
-                {
-                    foreach (AnimationState s in p.anim)
-                    {
-                        string n = s.name.ToLowerInvariant();
-                        if (n.Contains("run") || n.Contains("gallop")) p.animCorrer = s.name;
-                        else if (n.Contains("walk") && p.animCorrer == "") p.animCorrer = s.name;
-                        else if (n.Contains("idle") && p.animParado == "") p.animParado = s.name;
-                    }
-                    p.anim.playAutomatically = true;
-                }
-                Camada(pig, _camadaPersonagem);
+                p.corpo = corpo.transform;
+                var cab = Cenario("PorcoCabeca", corpo.transform, new Vector3(0, 0.52f, 0.3f), 0f); if (cab) p.cabeca = cab.transform;
+                p.patas = new[] { new Vector3(0.13f, 0.285f, 0.2f), new Vector3(-0.13f, 0.285f, 0.2f), new Vector3(0.14f, 0.285f, -0.23f), new Vector3(-0.14f, 0.285f, -0.23f) }
+                    .Select(q => Cenario("PorcoPata", corpo.transform, q, 0f)).Where(g => g).Select(g => g.transform).ToArray();
+                Camada(corpo, _camadaPersonagem);
             }
             var pref = PrefabUtility.SaveAsPrefabAsset(raiz, ARTE + "/Prefabs/Porco.prefab");
             Object.DestroyImmediate(raiz);

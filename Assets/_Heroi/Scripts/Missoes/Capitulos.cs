@@ -140,7 +140,7 @@ namespace Heroi
                 float md = 1e9f; var d = Dario.Atual;
                 foreach (var c in abertos) { float dd = Vector3.Distance(c.Regiao.centro, d.transform.position); if (dd < md) { md = dd; alvo = c.Regiao.centro; } }
             }
-            if (texto == _ultimoAviso) return;
+            if (texto == _ultimoAviso && Progresso.ObjetivoTexto == texto) return;   // ao carregar o save, outro texto podia entrar por cima e a estrela sumia
             _ultimoAviso = texto;
             Progresso.Objetivo("Mundo livre", texto, alvo);
         }

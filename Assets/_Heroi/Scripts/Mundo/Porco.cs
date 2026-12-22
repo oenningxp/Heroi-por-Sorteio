@@ -6,8 +6,8 @@ namespace Heroi
     [RequireComponent(typeof(CharacterController))]
     public class Porco : MonoBehaviour
     {
-        public Animation anim;
-        public string animCorrer = "", animParado = "";
+        public Transform corpo, cabeca;
+        public Transform[] patas;
         public Vector3 centro;
         public float raioPraca = 15f;
         public event System.Action Pego;
@@ -57,11 +57,26 @@ namespace Heroi
             if (_cc.isGrounded && _vy < 0f) _vy = -2f; else _vy -= 20f * dt;
             _cc.Move(new Vector3(v.x, _vy, v.z) * dt);
             if (v.sqrMagnitude > 0.1f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(new Vector3(v.x, 0, v.z)), dt * 10f);
-            if (anim)
+            Animar(new Vector3(v.x, 0, v.z).magnitude, dt);
+        }
+
+        float _fase, _k, _tOlhar, _olhar;
+        /// <summary>Galope feito em código: patas em pares, corpo que quica e cabeça que olha em volta quando para.</summary>
+        public void Animar(float vel, float dt)
+        {
+            if (!corpo) return;
+            _k = Mathf.MoveTowards(_k, Mathf.Clamp01(vel / 3.5f), dt * 5f);
+            _fase += dt * (5f + vel * 3.2f);
+            float s = Mathf.Sin(_fase);
+            for (int i = 0; patas != null && i < patas.Length; i++)
             {
-                string n = v.sqrMagnitude > 0.1f ? animCorrer : animParado;
-                if (!string.IsNullOrEmpty(n) && !anim.IsPlaying(n)) anim.CrossFade(n, 0.15f);
+                float f = _fase + (i < 2 ? 0f : 2.5f) + (i % 2 == 0 ? 0f : 0.55f);
+                patas[i].localRotation = Quaternion.Euler(Mathf.Sin(f) * 52f * _k, 0, 0);
             }
+            corpo.localPosition = Vector3.up * (Mathf.Abs(Mathf.Sin(_fase * 0.5f)) * 0.075f * _k + Mathf.Sin(_fase * 0.45f) * 0.004f);
+            corpo.localRotation = Quaternion.Euler(s * 8f * _k, 0, Mathf.Sin(_fase * 0.5f) * 3f * _k);
+            _tOlhar -= dt; if (_tOlhar <= 0f) { _tOlhar = Random.Range(0.8f, 2.4f); _olhar = Random.Range(-32f, 32f); }
+            if (cabeca) cabeca.localRotation = Quaternion.Slerp(cabeca.localRotation, Quaternion.Euler(-s * 9f * _k + Mathf.Sin(_fase * 0.3f) * 3f * (1f - _k), _olhar * (1f - _k), 0), dt * 7f);
         }
     }
 }
