@@ -32,6 +32,7 @@ Material:
     - _Cull: 2
     - _Cutoff: 0
     - _Emissao: 0
+    - _EmissaoTex: 0
     - _Faixa: 0.05
     - _NormalFofa: 0
     - _OutlineWidth: 1

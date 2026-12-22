@@ -27,7 +27,7 @@ Material:
     m_Floats:
     - _Halo: 0.6
     - _Nuvens: 0.45
-    - _TamSol: 0.025
+    - _TamSol: 0.0007
     - _VelNuvens: 0.004
     m_Colors:
     - _CorChao: {r: 0.54999995, g: 0.65999997, b: 0.72, a: 1}

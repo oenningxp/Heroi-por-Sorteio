@@ -29,9 +29,12 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Caixa: 0
+    - _CaixaMetros: 2
     - _Cull: 2
     - _Cutoff: 0
     - _Emissao: 0
+    - _EmissaoTex: 0
     - _Faixa: 0.05
     - _NormalFofa: 0
     - _OutlineWidth: 1

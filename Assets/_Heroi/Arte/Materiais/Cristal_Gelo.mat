@@ -29,19 +29,26 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Caixa: 0
+    - _CaixaMetros: 2
     - _Cull: 2
     - _Cutoff: 0
     - _Emissao: 1
+    - _EmissaoTex: 0
     - _Faixa: 0.05
+    - _FofaPronta: 0
+    - _NoiteEscurece: 0
     - _NormalFofa: 0
     - _OutlineWidth: 1
     - _RimForca: 0.6
     - _Suave: 0.04
     - _Tingir: 0
     - _UsarVertCor: 0
+    - _VersoEscuro: 0
     m_Colors:
     - _BaseColor: {r: 0.7, g: 0.9, b: 1, a: 1}
     - _EmissaoCor: {r: 0.24499999, g: 0.315, b: 0.35, a: 0.35}
+    - _NoiteCor: {r: 0, g: 0, b: 0, a: 0}
     - _OutlineColor: {r: 0.24, g: 0.2, b: 0.26, a: 1}
     - _RimColor: {r: 1, g: 0.96, b: 0.88, a: 1}
     - _ShadeColor: {r: 0.64, g: 0.62, b: 0.8, a: 1}
