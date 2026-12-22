@@ -29,6 +29,12 @@ Regra do projeto: só licenças livres (CC0, MIT, OFL ou equivalentes).
 | Cute Animated Monsters | Quaternius | CC0 | `Assets/_Heroi/Arte/Monstros` |
 | Modelos 3D gerados no Tripo AI (24 personagens, 22 inimigos, 8 bases de figurantes com 80 variações de cor, 9 casas, poço, barraca, estátua de viagem, moinho, farol, palmeira, cacto e 3 árvores) | Gerados para o jogo no Tripo Studio (conta do Everaldo) | Próprios | `Assets/_Heroi/Arte/Tripo` |
 
+## Efeitos
+
+| O quê | Autor | Licença | Pasta |
+| --- | --- | --- | --- |
+| Magic Effects FREE | Hovl Studio | EULA da Unity Asset Store (pode usar no jogo, não pode redistribuir o pacote) | `Assets/Hovl Studio` (fora do Git: baixar pelo Package Manager) |
+
 ## Músicas, sons e fontes
 
 | O quê | Autor | Licença | Pasta |
@@ -43,7 +49,17 @@ Regra do projeto: só licenças livres (CC0, MIT, OFL ou equivalentes).
 
 ## Modelos próprios (Blender)
 
-Brasa-Flor, Alga Perolada, Musgo Alto, Flor do Crepúsculo e os 4 baús foram modelados no Blender por script (`_blender/heroi_blender.py` e `_blender/baus.py`), com textura pintada por degradê e assada. Ficam em `Assets/_Heroi/Arte/Blender`.
+Tudo modelado por script no Blender (pasta `_blender/`), com textura pintada por degradê e assada, seguindo a estética dos modelos do Tripo. Ficam em `Assets/_Heroi/Arte/Blender`.
+
+| O quê | Script |
+| --- | --- |
+| Brasa-Flor, Alga Perolada, Musgo Alto, Flor do Crepúsculo e os 4 baús | `heroi_blender.py`, `baus.py` |
+| Cenários dos capítulos: castelo, torres, portões, navios, mina, ruínas, trono, ponte e carroça | `cenarios.py` |
+| Interiores: móveis, janelas, vitral, estandartes, armadura, colunas, balcões, camas e fogão | `interiores.py` |
+| Praça e missões: quadro do edital, palanque, fonte do porquinho, espelho mágico, torre de vigia, forja, palco do festival, farol de gelo, barricada, coruja-correio, mochila do mercador, janelas de vidro, floreiras e estandartes | `missoes.py` |
+| Ícone do jogo | `icone.py` |
+
+As texturas de tábua, bloco de pedra, papel, xadrez, chama, lava e brilho são geradas por código em `_ferramentas/texturas.py`.
 
 ## Vozes provisórias (16/12)
 

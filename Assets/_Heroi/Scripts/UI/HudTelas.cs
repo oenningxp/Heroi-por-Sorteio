@@ -230,6 +230,7 @@ namespace Heroi
             Titulo("Personagens"); Nome("Feitos para o jogo no VRoid Studio");
             Titulo("Modelos 3D"); Nome("Tripo AI · Quaternius (CC0) · modelos próprios feitos no Blender");
             Titulo("Animações"); Nome("Universal Animation Library — Quaternius (CC0)");
+            Titulo("Efeitos de magia"); Nome("Magic Effects FREE — Hovl Studio");
             Titulo("Músicas"); Nome("RPG Orchestral Essentials — Jonathan Shaw");
             Titulo("Sons"); Nome("Kenney (CC0) · autores do OpenGameArt (CC0)");
             Titulo("Fontes"); Nome("Philosopher · Zen Maru Gothic (OFL)");
