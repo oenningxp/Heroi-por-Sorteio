@@ -101,6 +101,12 @@ namespace Heroi
             }
             if (_e != E.Parado && dist > raioVisao * 1.8f) { _e = E.Parado; _t = 0f; }
 
+            // monstro não nada: para na margem (quem voa passa)
+            if (!voador && _vel.x * _vel.x + _vel.z * _vel.z > 0.2f && Terreno.PassoNaAgua(transform.position, new Vector3(_vel.x, 0, _vel.z).normalized))
+            {
+                _vel = Vector3.zero;
+                if (_e == E.Investida) { _e = E.Recuperar; _t = 0f; }
+            }
             if (_cc.isGrounded && _vy < 0) _vy = -2f; else _vy -= 22f * dt;
             _cc.Move(new Vector3(_vel.x, _vy, _vel.z) * dt);
 
@@ -119,6 +125,12 @@ namespace Heroi
 
         // ------------------------------------------------------------ IAs
 
+        /// <summary>Distância em que o corpo já encosta no herói (as feras lendárias são 2,4x maiores: com um número fixo elas nunca "chegavam").</summary>
+        float Toque => Mathf.Max(1.5f, _cc.radius * Mathf.Abs(transform.lossyScale.x) + 0.75f);
+
+        /// <summary>Tem parede ou pedra grande entre o atirador e o alvo? O arremesso faz um arco, então só o que passa da altura da cabeça atrapalha.</summary>
+        bool TiroLivre(Vector3 alvo) => !Physics.Linecast(transform.position + Vector3.up * 2.3f, alvo + Vector3.up * 2f, 1 << 0, QueryTriggerInteraction.Ignore);
+
         void Investida(float dt, IAliado alvo, float dist, Vector3 dirn, ref Vector3 off)
         {
             switch (_e)
@@ -128,7 +140,8 @@ namespace Heroi
                     _vel = dirn * 2.8f * velMult;
                     off.y += Mathf.Abs(Mathf.Sin(_tempo * 10f)) * 0.05f;
                     Anim(animAndar);
-                    if (_t > 1.6f && dist < 11f && dist > 2.5f) { _e = E.Preparar; _t = 0f; Som.Tocar("monstro", 0.8f, transform.position); }
+                    if (dist < Toque + 0.4f) _vel = Vector3.zero;   // encostou: para de empurrar e prepara a investida ali mesmo
+                    if (_t > 1.6f && dist < 11f) { _e = E.Preparar; _t = 0f; Som.Tocar("monstro", 0.8f, transform.position); }
                     break;
                 case E.Preparar:
                     _vel = Vector3.zero;
@@ -141,7 +154,7 @@ namespace Heroi
                     _vel = _dirInvestida * 15f;
                     off.y += Mathf.Abs(Mathf.Sin(_tempo * 20f)) * 0.08f;
                     Anim(animCorrer != "" ? animCorrer : animAndar, 2f);
-                    if (dist < 1.5f) { alvo.ReceberDano(dano, transform); _e = E.Recuperar; _t = 0f; }
+                    if (dist < Toque) { alvo.ReceberDano(dano, transform); _e = E.Recuperar; _t = 0f; }
                     else if ((_cc.collisionFlags & CollisionFlags.Sides) != 0 && _t > 0.08f) FicarTonto();
                     else if (_t > 1.3f) { _e = E.Recuperar; _t = 0f; }
                     break;
@@ -155,7 +168,7 @@ namespace Heroi
         void Corpo(float dt, IAliado alvo, float dist, Vector3 dirn, ref Vector3 off)
         {
             Virar(dirn, dt, 12f);
-            if (dist > 1.5f)
+            if (dist > Toque)
             {
                 _vel = dirn * 6.2f * velMult;
                 off.y += Mathf.Abs(Mathf.Sin(_tempo * 14f)) * 0.08f;
@@ -170,7 +183,7 @@ namespace Heroi
                     Anim(animAtaque, 1.2f, true);
                     if (corpo) corpo.localPosition += transform.InverseTransformDirection(dirn) * 0.3f;
                     var a = alvo;
-                    StartCoroutine(Depois(0.25f, () => { if (a != null && Vector3.Distance(a.transform.position, transform.position) < 2.2f) a.ReceberDano(dano, transform); }));
+                    StartCoroutine(Depois(0.25f, () => { if (!_morto && _e != E.Atordoado && a != null && Vector3.Distance(a.transform.position, transform.position) < Toque + 0.7f) a.ReceberDano(dano, transform); }));
                 }
             }
         }
@@ -178,12 +191,14 @@ namespace Heroi
         void Atirador(float dt, IAliado alvo, float dist, Vector3 dirn)
         {
             Virar(dirn, dt, 8f);
-            float quer = dist > 10f ? 1f : dist < 6f ? -1f : 0f;
+            float quer = dist > 10f || _tapado ? 1f : dist < 6f ? -1f : 0f;
             _vel = dirn * 3.5f * quer * velMult;
             Anim(quer != 0f ? animAndar : animParado);
             _cdTiro -= dt;
             if (_cdTiro <= 0f && dist < 16f)
             {
+                _tapado = !TiroLivre(alvo.transform.position);
+                if (_tapado) { _cdTiro = 0.5f; return; }   // atrás do muro ninguém acerta: chega mais perto
                 _cdTiro = Random.Range(2f, 2.8f);
                 Anim(animAtaque, 1f, true);
                 Projetil.Lancar(transform.position + Vector3.up * 1.2f, alvo.transform.position, dano, corProjetil, 0.95f);
@@ -203,7 +218,7 @@ namespace Heroi
             return melhor;
         }
 
-        float _duracaoTonto = 3.5f;
+        float _duracaoTonto = 3.5f; bool _tapado;
 
         /// <summary>Habilidades do grupo (mímica da Lira, travesseirada...): deixa o inimigo tonto por um tempo.</summary>
         public void Atordoar(float segundos)
@@ -283,17 +298,16 @@ namespace Heroi
 
         void Piscar(float dt)
         {
+            if (_piscar <= 0f && !_aceso) return;
             _piscar -= dt;
-            float k = _piscar > 0f ? 1f : 0f;
-            foreach (var r in _rends)
-            {
-                if (!r) continue;
-                r.GetPropertyBlock(_mpb);
-                _mpb.SetColor("_EmissaoCor", Color.white * k * 0.9f);
-                _mpb.SetFloat("_Emissao", k);
-                r.SetPropertyBlock(_mpb);
-            }
+            bool aceso = _piscar > 0f;
+            if (aceso == _aceso) return;
+            _aceso = aceso;
+            if (aceso) { _mpb.SetColor(EMISSAO_COR, Color.white * 0.9f); _mpb.SetFloat(EMISSAO, 1f); }
+            foreach (var r in _rends) if (r) r.SetPropertyBlock(aceso ? _mpb : null);
         }
+        bool _aceso;
+        static readonly int EMISSAO_COR = Shader.PropertyToID("_EmissaoCor"), EMISSAO = Shader.PropertyToID("_Emissao");
 
         string _animAtual = "";
         void Anim(string nome, float vel = 1f, bool forcar = false)

@@ -52,51 +52,60 @@ namespace Heroi
         public override IEnumerator Historia()
         {
             yield return TituloCapitulo();
-            Principal("Atravesse a nevasca até a vila", VILA);
-            yield return Falar(
-                L("Dario", "Gelo-Eterno. O inverno que atrasou e veio parar até no vulcão.", "DAR_C8_001"),
-                L("Celestina", "Meus dedos congelaram. Contar moedas vai ficar difícil. Mas não impossível.", "CEL_C8_002"));
-            yield return IrAte(VILA + V(0, 18), "Atravesse a nevasca até a vila", 10f);
-            yield return Derrotar(Bando(new[] { "lobo_neve", "lobo_neve", "boneco_neve" }, 4, VILA + V(0, 28), 7f), "Lobos da nevasca!");
-            var hilda = Gr && Gr.hilda ? Corpo("Hilda") : null;
-            if (hilda)
+            if (Falta("hilda"))
             {
+                Principal("Atravesse a nevasca até a vila", VILA);
                 yield return Falar(
-                    L("Dario", "Hilda? Hilda, cadê você?", "DAR_C8_002"),
-                    L("", "A Hilda dormiu em pé no meio da nevasca. Agora é uma estátua de gelo perfeita, roncando por dentro."),
-                    L("Lira", "(só sons, batendo no gelo) Hm! HM!", "LIR_C8_001"),
-                    L("Celestina", "Descongelamento milagroso: quinze moedas. Ou a gente carrega ela até a fogueira de graça.", "CEL_C8_003"),
-                    L("Dario", "De graça. A gente carrega.", "DAR_C8_003"));
-                Troca.VoltarDario();
-                hilda.Parado = true;
-                var gelo = Peca(PrimitiveType.Cube, hilda.transform, new Vector3(0, 0.9f, 0), new Vector3(0.9f, 1.9f, 0.9f), Color.white);
-                var mg = Efeitos.MaterialBrilho(new Color(0.7f, 0.9f, 1f)); gelo.GetComponent<Renderer>().sharedMaterial = mg;
-                // carregar: a Hilda congelada acompanha o Dario até a fogueira
-                var fog = G(VILA + V(0, 2));
-                while (Plano(D.transform.position - fog).magnitude > 4f)
+                    L("Dario", "Gelo-Eterno. O inverno que atrasou e veio parar até no vulcão.", "DAR_C8_001"),
+                    L("Celestina", "Meus dedos congelaram. Contar moedas vai ficar difícil. Mas não impossível.", "CEL_C8_002"));
+                yield return IrAte(VILA + V(0, 18), "Atravesse a nevasca até a vila", 10f);
+                yield return Derrotar(Bando(new[] { "lobo_neve", "lobo_neve", "boneco_neve" }, 4, VILA + V(0, 28), 7f), "Lobos da nevasca!");
+                var hilda = Gr && Gr.hilda ? Corpo("Hilda") : null;
+                if (hilda)
                 {
-                    ObjetivoMundo("Leve a Hilda congelada até a fogueira da vila", fog);
-                    hilda.Teleportar(D.transform.position - D.Frente() * 1.6f);
-                    yield return null;
+                    yield return Falar(
+                        L("Dario", "Hilda? Hilda, cadê você?", "DAR_C8_002"),
+                        L("", "A Hilda dormiu em pé no meio da nevasca. Agora é uma estátua de gelo perfeita, roncando por dentro."),
+                        L("Lira", "(só sons, batendo no gelo) Hm! HM!", "LIR_C8_001"),
+                        L("Celestina", "Descongelamento milagroso: quinze moedas. Ou a gente carrega ela até a fogueira de graça.", "CEL_C8_003"),
+                        L("Dario", "De graça. A gente carrega.", "DAR_C8_003"));
+                    Troca.VoltarDario(); Troca.Presa = true;   // ninguém assume o controle de um picolé
+                    hilda.Parado = true;
+                    var gelo = Peca(PrimitiveType.Cube, hilda.transform, new Vector3(0, 0.9f, 0), new Vector3(0.9f, 1.9f, 0.9f), Color.white);
+                    var mg = Efeitos.MaterialBrilho(new Color(0.7f, 0.9f, 1f)); gelo.GetComponent<Renderer>().sharedMaterial = mg;
+                    // carregar: a Hilda congelada acompanha o Dario até a fogueira
+                    var fog = G(VILA + V(0, 2));
+                    while (Plano(D.transform.position - fog).magnitude > 4f)
+                    {
+                        ObjetivoMundo("Leve a Hilda congelada até a fogueira da vila", fog);
+                        hilda.Teleportar(D.transform.position - D.Frente() * 1.6f);
+                        yield return null;
+                    }
+                    hilda.Teleportar(G(VILA + V(1.5f, 1)));
+                    yield return Espera(1f);
+                    if (gelo) Object.Destroy(gelo);
+                    hilda.Parado = false; Troca.Presa = false;
+                    yield return Falar(
+                        L("Hilda", "(derretendo) ...Ué. Por que tá todo mundo me olhando? Foi só um cochilo.", "HIL_C8_002"),
+                        L("Dario", "Você virou PICOLÉ.", "DAR_C8_004"),
+                        L("Hilda", "Picolé que dorme bem. Recomendo.", "HIL_C8_003"));
                 }
-                hilda.Teleportar(G(VILA + V(1.5f, 1)));
-                yield return Espera(1f);
-                if (gelo) Object.Destroy(gelo);
-                hilda.Parado = false;
-                yield return Falar(
-                    L("Hilda", "(derretendo) ...Ué. Por que tá todo mundo me olhando? Foi só um cochilo.", "HIL_C8_002"),
-                    L("Dario", "Você virou PICOLÉ.", "DAR_C8_004"),
-                    L("Hilda", "Picolé que dorme bem. Recomendo.", "HIL_C8_003"));
+                Marcar("hilda");
             }
-            yield return FalarCom(_guia, "Fale com a Guia Nevasca");
-            yield return Falar(
-                L("Guia Nevasca", "O inverno devia ter acabado há meses. Mas a Madame Ponteira, a bruxa do tempo, prendeu as estações na torre do relógio.", "NEV_C8_002"),
-                L("Guia Nevasca", "Acendam os três faróis de gelo. Eles abrem o caminho pela nevasca até a torre.", "NEV_C8_003"));
+            if (Falta("guia"))
+            {
+                yield return FalarCom(_guia, "Fale com a Guia Nevasca");
+                yield return Falar(
+                    L("Guia Nevasca", "O inverno devia ter acabado há meses. Mas a Madame Ponteira, a bruxa do tempo, prendeu as estações na torre do relógio.", "NEV_C8_002"),
+                    L("Guia Nevasca", "Acendam os três faróis de gelo. Eles abrem o caminho pela nevasca até a torre.", "NEV_C8_003"));
+                Marcar("guia");
+            }
             for (int i = 0; i < FAROIS.Length; i++)
             {
+                if (!Falta("farol" + i)) { AcenderFarol(FAROIS[i]); continue; }   // já aceso antes de fechar o jogo
                 yield return IrAte(FAROIS[i], $"Acenda os faróis de gelo ({i}/3)", 5f);
                 yield return Derrotar(Bando(new[] { "boneco_neve", "lobo_neve" }, 3, FAROIS[i] + V(0, -7), 6f), "Defenda o farol!");
-                AcenderFarol(FAROIS[i]);
+                AcenderFarol(FAROIS[i]); Marcar("farol" + i);
                 Rapida("Dario", $"Farol aceso! Faltam {FAROIS.Length - i - 1}.");
             }
             yield return IrAte(TORRE + V(0, 10), "Chegue à torre do relógio", 5f);

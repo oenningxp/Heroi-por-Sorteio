@@ -26,7 +26,6 @@ namespace Heroi
         public string nome = "Celestina";
         public Animator anim;
         public Transform modelo;
-        public float distanciaSeguir = 2.6f;
         public Vector3 lado = new(-1.2f, 0, -1.2f);   // posição na formação, atrás do Dario
         public float vidaMax = 100f;
         public float vida = 100f;
@@ -35,6 +34,7 @@ namespace Heroi
         public float Roncando;       // segundos de ronco restantes
         public float fatorRonco = 0.3f; // dano recebido roncando (nível da suprema)
         public Transform AlvoForcado; // tanque: inimigo para encarar
+        const float CANSACO = 9f;
         public bool Vivo => true;    // ninguém do grupo morre (a Hilda fica com 1 de vida)
 
         NavMeshAgent _ag;
@@ -99,11 +99,27 @@ namespace Heroi
             // mais rápida quanto mais longe (alcança o Dario correndo)
             _ag.speed = Mathf.Clamp(distDario * 1.6f, 3.5f, 10f);
 
+            Boiar(dt);
             Vector3 v = _ag.velocity; v.y = 0;
             if (v.sqrMagnitude > 0.1f) Virar(v, dt);
             else if (_olhar && Jogo.EmDialogo) Virar(_olhar.position - transform.position, dt);   // presta atenção em quem fala
             else if (AlvoForcado) Virar(AlvoForcado.position - transform.position, dt);
             Animar(v.magnitude, dt);
+        }
+
+        float _boia; string _animNado = "";
+        /// <summary>O agente anda pelo fundo do rio; o modelo sobe até a linha d'água e nada.</summary>
+        void Boiar(float dt)
+        {
+            float subir = Terreno.Boia(transform.position, out float falta) ? Mathf.Max(falta, 0.01f) : 0f;
+            if (subir <= 0f && _boia <= 0f && _animNado == "") return;
+            _boia = Mathf.MoveTowards(_boia, subir, (subir > 0f ? 5f : 8f) * dt);
+            if (modelo) modelo.localPosition = new Vector3(0, _boia + (subir > 0f ? Mathf.Sin(Time.time * 2f + lado.x) * 0.05f : 0f), 0);
+            string nado = subir <= 0f ? "" : _ag.velocity.sqrMagnitude > 0.4f ? "Swim_Fwd_Loop" : "Swim_Idle_Loop";
+            if (nado == _animNado || !anim) return;
+            _animNado = nado; anim.speed = 1f;
+            if (nado == "") anim.CrossFadeInFixedTime("Locomocao", 0.25f);
+            else if (anim.HasState(0, Animator.StringToHash(nado))) anim.CrossFadeInFixedTime(nado, 0.25f);
         }
 
         /// <summary>Põe a companheira no chão navegável mais perto. O agente vem desligado da cena (ela liga antes do NavMesh) e acorda aqui.</summary>
@@ -169,7 +185,12 @@ namespace Heroi
             vida = Mathf.Max(vida - real, 1f);
             Hud.Atual?.Numero(transform.position + Vector3.up * 2f, "-" + Mathf.CeilToInt(real), new Color(1f, 0.6f, 0.4f), false);
             Troca.GanharEnergia(quem, qtd * 0.5f);
-            if (vida <= 1f && Pronta) { Usou(3f); Grupo.Atual?.Falar("Hilda", "Zzz... cinco minutinhos..."); }
+            // apanhou até o limite: deita e apaga por uns segundos (ninguém mira nela) e levanta com um pouco de vida
+            if (vida > 1f || Roncando > 0f) return;
+            vida = vidaMax * 0.3f; Roncando = CANSACO; AlvoForcado = null;
+            Troca.Fichas[(int)quem].caida = CANSACO;
+            Acao("IdleToLay", 1f);
+            Grupo.Atual?.Falar("Hilda", "Zzz... cinco minutinhos...");
         }
 
         public void Curar(float qtd)

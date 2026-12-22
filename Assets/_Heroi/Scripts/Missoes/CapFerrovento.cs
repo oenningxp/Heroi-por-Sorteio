@@ -67,35 +67,48 @@ namespace Heroi
         public override IEnumerator Historia()
         {
             yield return TituloCapitulo();
-            Principal("Suba a trilha da montanha até Ferrovento", V(0, 55));
-            yield return Falar(
-                L("Dario", "Ferrovento. Cidade dos anões. Dizem que eles fazem as melhores espadas do reino.", "DAR_C2_001"),
-                L("Celestina", "E os piores descontos.", "CEL_C2_001"));
-            yield return IrAte(V(0, 52), "Suba a trilha da montanha", 8f);
-            yield return Derrotar(Bando(new[] { "golem", "morcego", "morcego" }, 3, V(0, 44), 6f), "Os golens da trilha atacam!");
-            yield return FalarCom(_capita, "Fale com a Capitã Bigorna na vila");
-            yield return Falar(
-                L("Capitã Bigorna", "Herói Oficial? Que alívio. Alguém anda espancando meus guardas com um cajado.", "BIG_C2_001"),
-                L("Capitã Bigorna", "Sem magia, sem feitiço. Só cajadada. Muito bem dada, aliás.", "BIG_C2_002"),
-                L("Dario", "Um mago que não usa magia?", "DAR_C2_002"),
-                L("Capitã Bigorna", "Os ataques sempre vêm da Mina do Rochedo. Investigue lá.", "BIG_C2_003"));
+            if (Falta("vila"))
+            {
+                Principal("Suba a trilha da montanha até Ferrovento", V(0, 55));
+                yield return Falar(
+                    L("Dario", "Ferrovento. Cidade dos anões. Dizem que eles fazem as melhores espadas do reino.", "DAR_C2_001"),
+                    L("Celestina", "E os piores descontos.", "CEL_C2_001"));
+                yield return IrAte(V(0, 52), "Suba a trilha da montanha", 8f);
+                yield return Derrotar(Bando(new[] { "golem", "morcego", "morcego" }, 3, V(0, 44), 6f), "Os golens da trilha atacam!");
+                yield return FalarCom(_capita, "Fale com a Capitã Bigorna na vila");
+                yield return Falar(
+                    L("Capitã Bigorna", "Herói Oficial? Que alívio. Alguém anda espancando meus guardas com um cajado.", "BIG_C2_001"),
+                    L("Capitã Bigorna", "Sem magia, sem feitiço. Só cajadada. Muito bem dada, aliás.", "BIG_C2_002"),
+                    L("Dario", "Um mago que não usa magia?", "DAR_C2_002"),
+                    L("Capitã Bigorna", "Os ataques sempre vêm da Mina do Rochedo. Investigue lá.", "BIG_C2_003"));
+                Marcar("vila");
+            }
             _capita.falas = new List<Fala> { L("Capitã Bigorna", "A Mina do Rochedo fica a leste. Cuidado com os morcegos.") };
-            yield return IrAte(MINA + V(0, 4), "Investigue a Mina do Rochedo (leste)", 5f);
-            var morcegos = Bando(new[] { "morcego", "golem" }, 4, MINA + V(0, -8), 4f);
-            yield return Coletar(new[] { MINA + V(0, -6), MINA + V(-1.5f, -11), MINA + V(1.5f, -14) }, "lasca de cajado", "Procure pistas dentro da mina", new Color(0.85f, 0.6f, 0.35f));
-            yield return Derrotar(morcegos, "Derrote os bichos da mina");
-            yield return Falar(
-                L("Dario", "Lascas de cajado. Madeira de primeira, polida, leve... quem bate com isso sabe o que faz.", "DAR_C2_003"),
-                L("Dario", "E tem um recibo aqui: \"Cajado nº 312 — pago em moedas de Pedraluz. Comprador: anônimo.\"", "DAR_C2_004"),
-                L("Celestina", "Moedas de Pedraluz? Deixa eu ver se não são minhas.", "CEL_C2_002"));
-            Pista(2);
-            yield return IrAte(FORJA + V(0, 20), "Siga o rastro de lascas até a forja secreta (noroeste)", 6f);
-            yield return Falar(
-                L("Hilda", "Pedra no caminho. Deixa comigo.", "HIL_C2_002"),
-                L("", "A Hilda se deita contra as pedras... e o ronco faz tudo rolar ladeira abaixo."));
-            foreach (var p in _passagem) host.StartCoroutine(Afundar(p));
-            _passagem.Clear();
-            yield return Espera(1.2f);
+            if (Falta("mina"))
+            {
+                yield return IrAte(MINA + V(0, 4), "Investigue a Mina do Rochedo (leste)", 5f);
+                var morcegos = Bando(new[] { "morcego", "golem" }, 4, MINA + V(0, -8), 4f);
+                yield return Coletar(new[] { MINA + V(0, -6), MINA + V(-1.5f, -11), MINA + V(1.5f, -14) }, "lasca de cajado", "Procure pistas dentro da mina", new Color(0.85f, 0.6f, 0.35f));
+                yield return Derrotar(morcegos, "Derrote os bichos da mina");
+                yield return Falar(
+                    L("Dario", "Lascas de cajado. Madeira de primeira, polida, leve... quem bate com isso sabe o que faz.", "DAR_C2_003"),
+                    L("Dario", "E tem um recibo aqui: \"Cajado nº 312 — pago em moedas de Pedraluz. Comprador: anônimo.\"", "DAR_C2_004"),
+                    L("Celestina", "Moedas de Pedraluz? Deixa eu ver se não são minhas.", "CEL_C2_002"));
+                Pista(2);
+                Marcar("mina");
+            }
+            if (Falta("pedras"))
+            {
+                yield return IrAte(FORJA + V(0, 20), "Siga o rastro de lascas até a forja secreta (noroeste)", 6f);
+                yield return Falar(
+                    L("Hilda", "Pedra no caminho. Deixa comigo.", "HIL_C2_002"),
+                    L("", "A Hilda se deita contra as pedras... e o ronco faz tudo rolar ladeira abaixo."));
+                foreach (var p in _passagem) host.StartCoroutine(Afundar(p));
+                _passagem.Clear();
+                yield return Espera(1.2f);
+                Marcar("pedras");
+            }
+            else PosCapitulo();   // as pedras já tinham rolado
             yield return IrAte(FORJA + V(0, 6), "Entre na forja secreta", 5f);
             yield return LutaBordao();
             yield return FimCapitulo();

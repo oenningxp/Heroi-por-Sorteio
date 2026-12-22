@@ -311,8 +311,6 @@ namespace Heroi
             yield return Falar(
                 L("Rei Aldemar III", "Herói Dario, o reino conta com você. Aqui está o seu Kit do Herói.", "REI_P_004"),
                 L("Dario", "Uma espada enferrujada, cinquenta moedas e um mapa desenhado à mão. Isso aqui é o castelo do Rei Demônio ou uma batata?", "DAR_P_010"));
-            Jogo.GanharMoedas(50);
-            Progresso.DarPocoes(2);
             yield return Esperar(1.0f);
             yield return Falar(
                 L("Rei Aldemar III", "É uma estimativa. Ninguém volta de lá pra confirmar.", "REI_P_005"),
@@ -321,6 +319,7 @@ namespace Heroi
                 L("Rei Aldemar III", "Boa sorte, Herói. Sinceramente. De verdade. Muita.", "REI_P_007"),
                 L("Dario", "Ele disse boa sorte três vezes. Isso nunca é bom sinal.", "DAR_P_012"));
             Jogo.EmCena = false;
+            Jogo.GanharMoedas(50); Progresso.DarPocoes(2);   // junto com a etapa: fechar o jogo no meio da cena não dá o kit duas vezes
             Etapa(3);
             Progresso.Objetivo("Prólogo: o sorteio", "Saia do palácio", saidaPalacio ? saidaPalacio.transform.position : (Vector3?)null);
         }
@@ -422,7 +421,7 @@ namespace Heroi
                 L("Lira", "Meu poder é o mais devastador do reino, mas só posso usar uma vez por dia. Quer ver?", "LIR_P_004"),
                 L("Dario", "Aqui dentro, não!", "DAR_P_026"),
                 L("Lira", "Lá fora, então! Tá vendo aquela colina? Ninguém mora nela. Ainda.", "LIR_P_013"),
-                L("", "A Lira decide sozinha quando usar o Cataclisma Estelar: ela carrega, marca o chão em vermelho e lança no maior grupo de inimigos. Depois fica muda até o dia seguinte."));
+                L("", $"O Cataclisma Estelar é a suprema da Lira: troque para ela ({(Controles.Atual == Controles.Dispositivo.Teclado ? "tecla 3" : Controles.Rotulo("Trocar"))}) e aperte {Controles.Rotulo("Suprema")}. Ela carrega, marca o chão em vermelho e lança no maior grupo de inimigos. Depois fica muda até o dia seguinte."));
             Entrar("Lira", new Color(0.67f, 0.63f, 1f));
             Etapa(7);
             Progresso.Objetivo("Prólogo: a maga", "Fique longe da colina atrás da taverna: a Lira vai mostrar o Cataclisma", Terreno.COLINA);
@@ -474,7 +473,7 @@ namespace Heroi
             yield return Falar(
                 L("", "Lobos invadem o pátio!"),
                 L("Hilda", "Muitos lobos... Ótimo. Vou tirar um cochilo bem no meio deles.", "HIL_P_010"),
-                L("", "Quando o grupo fica cercado, a Hilda cochila sozinha: o ronco puxa os inimigos pra cima dela por 8 segundos. Aproveite pra atacar pelas costas."));
+                L("", $"O ronco da Hilda puxa os inimigos pra cima dela por 8 segundos: aproveite pra atacar pelas costas. Desta vez ela cochila sozinha. Depois é com você: troque para ela ({(Controles.Atual == Controles.Dispositivo.Teclado ? "tecla 4" : Controles.Rotulo("Trocar"))}) e aperte {Controles.Rotulo("Suprema")}, ou ligue \"Grupo usa a suprema sozinho\" nas Opções."));
             G?.ProntoParaRoncar();
             Progresso.Objetivo("Prólogo: o quartel", "Derrote os lobos (a Hilda ronca sozinha e segura eles)", q);
             yield return Derrotar(lobos);
@@ -576,6 +575,7 @@ namespace Heroi
         {
             var vila = Terreno.BRUMAVALE;
             var ponte = Terreno.PONTE_TURVA;
+            Secundarias();   // continuando um save do meio do capítulo: a bolsa e o cozinheiro também voltam
             if (desde <= 11)
             {
                 Etapa(11);
@@ -583,7 +583,7 @@ namespace Heroi
                 yield return Esperar(2.2f);
                 Titulo("A ponte dos formulários", Color.white, 44, 1.6f);
                 Principal("cap1", "Capítulo 1: A ponte dos formulários", "Siga a estrada pro sul até Brumavale", vila);
-                Progresso.NovaMissao("explorar", "O mundo livre", "Estátuas de viagem: passe perto para ativar e aperte F nelas para viajar. Bosque e lago a oeste, colinas a leste.", false);
+                Progresso.NovaMissao("explorar", "O mundo livre", "Passe perto das estátuas de viagem para ativar.", false); Progresso.AtualizarExplorar();
                 yield return Falar(
                     L("Dario", "Brumavale. Dizem que lá a névoa é tão grossa que dá pra cortar com faca.", "DAR_C1_001"),
                     L("Celestina", "Cortar névoa com faca gasta a lâmina. Afiação: quatro moedas.", "CEL_C1_002"),

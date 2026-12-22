@@ -38,7 +38,6 @@ namespace Heroi
 
         // ------------------------------------------------------------ câmera de cinema (apresentação de chefes)
         Transform _foco; float _focoAltura, _focoT, _focoDur, _focoYaw0;
-        Vector3 _focoVolta;
 
         /// <summary>Por "dur" segundos a câmera sai do herói e gira devagar em volta do alvo, de baixo para cima.</summary>
         public void Apresentar(Transform foco, float altura, float dur)
@@ -96,7 +95,7 @@ namespace Heroi
                 Yaw += m.x * sensMouse;
                 _pitch -= m.y * sensMouse;
             }
-            Vector2 c = Controles.OlharControle.ReadValue<Vector2>();
+            Vector2 c = Jogo.Pausado || Jogo.EmDialogo ? Vector2.zero : Controles.OlharControle.ReadValue<Vector2>();
             Yaw += c.x * sensControle * dt;
             _pitch -= c.y * sensControle * 0.7f * dt;
 
@@ -134,6 +133,8 @@ namespace Heroi
             _fovKick = Mathf.MoveTowards(_fovKick, 0f, dt * 25f);
             float fov = fovBase + _fovKick;
             _conversa.Aplicar(ref pos, ref rot, ref fov, dt, colisao);
+            // a câmera não mergulha: por baixo a superfície da água não existe
+            if (pos.y < Terreno.AGUA + 0.35f && !Terreno.EhInterior(pos) && Terreno.Altura(pos.x, pos.z) < Terreno.AGUA) pos.y = Terreno.AGUA + 0.35f;
             transform.SetPositionAndRotation(pos, rot);
             if (_cam) _cam.fieldOfView = fov;
         }

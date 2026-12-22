@@ -22,6 +22,8 @@ namespace Heroi
         public static readonly Ficha[] Fichas = { new(), new(), new(), new() };
         public static readonly string[] NOMES = { "Dario", "Celestina", "Lira", "Hilda" };
         public static event System.Action Trocou;
+        /// <summary>A história precisa do Dario no comando por um momento.</summary>
+        public static bool Presa;
 
         RuntimeAnimatorController _ctrlHeroi, _ctrlCompanheira;
         Transform _espadaDario;
@@ -31,7 +33,7 @@ namespace Heroi
         void Awake()
         {
             Atual = this;
-            Ativo = Quem.Dario;
+            Ativo = Quem.Dario; Presa = false;
             for (int i = 0; i < 4; i++) Fichas[i] = new Ficha();
         }
 
@@ -145,10 +147,18 @@ namespace Heroi
             }
 
             // história, diálogo e cenas sempre com o Dario (as falas e as posições contam com ele)
-            if (Ativo != Quem.Dario && (Jogo.EmCena || Jogo.EmDialogo)) { TrocarPara(Quem.Dario, true); return; }
+            if (Ativo != Quem.Dario && (Jogo.EmCena || Jogo.EmDialogo)) { var era = Ativo; TrocarPara(Quem.Dario, true); _voltarPara = era; _tVoltar = 0.8f; return; }
 
-            if (Jogo.EmDialogo || Jogo.Pausado || Jogo.EmCena) return;
+            if (Jogo.EmDialogo || Jogo.Pausado || Jogo.EmCena) { if (_voltarPara != Quem.Dario) _tVoltar = 0.8f; return; }
+            // acabou a porta, a viagem ou a conversa: volta para quem o jogador estava usando
+            if (_voltarPara != Quem.Dario)
+            {
+                var q = _voltarPara;
+                if (Ativo != Quem.Dario || Presa || DarioCaido) _voltarPara = Quem.Dario;
+                else if ((_tVoltar -= dt) <= 0f) { _voltarPara = Quem.Dario; if (NoGrupo(q) && Fichas[(int)q].caida <= 0f && CorpoIA(q) != null) TrocarPara(q, true); }
+            }
             Controles.Garantir();
+            if (Presa) { if (Controles.Trocar.WasPressedThisFrame()) Jogo.Aviso("Agora não dá para trocar"); return; }
             if (Controles.Trocar.WasPressedThisFrame()) Proximo();
             else if (Controles.Membro1.WasPressedThisFrame()) TrocarPara(Quem.Dario);
             else if (Controles.Membro2.WasPressedThisFrame()) TrocarPara(Quem.Celestina);
@@ -166,7 +176,10 @@ namespace Heroi
             Jogo.Aviso("Ninguém para trocar agora");
         }
 
-        public static void VoltarDario() { if (Atual && Ativo != Quem.Dario) Atual.TrocarPara(Quem.Dario, true); }
+        /// <summary>A história pediu o Dario: volta para ele e fica (não devolve o controle a quem estava antes).</summary>
+        public static void VoltarDario() { if (!Atual) return; Atual._voltarPara = Quem.Dario; if (Ativo != Quem.Dario) Atual.TrocarPara(Quem.Dario, true); }
+        Quem _voltarPara = Quem.Dario; float _tVoltar;
+        static bool DarioCaido => Dario.Atual && Dario.Atual.Morto;
 
         // ------------------------------------------------------------ a troca
 

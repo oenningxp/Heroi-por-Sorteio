@@ -60,6 +60,16 @@ namespace Heroi
         public override IEnumerator Historia()
         {
             yield return TituloCapitulo();
+            if (Falta("caravana")) { yield return Caravana(); Marcar("caravana"); }
+            if (Falta("marcas")) { yield return MarcasDeEspirro(); Marcar("marcas"); }
+            yield return IrAte(COVIL + V(0, 12), "Entre no covil do tesouro", 5f);
+            yield return LutaOuraxes();
+            yield return FimCapitulo();
+            SecundariaTesouro();
+        }
+
+        IEnumerator Caravana()
+        {
             Principal("Chegue ao oásis de Solcaldo", OASIS);
             yield return Falar(
                 L("Celestina", "Que calor. Bênção de sombra: duas moedas por minuto.", "CEL_C4_001"),
@@ -80,6 +90,10 @@ namespace Heroi
                 L("", "Ao longe, ecoando nas pedras: ATCHIIIIM!"),
                 L("Lira", "(só sons, imitando um espirro enorme) Hm... HMM-CHIM!", "LIR_C4_001"));
             if (camelo) Object.Destroy(camelo.gameObject);
+        }
+
+        IEnumerator MarcasDeEspirro()
+        {
             var marcas = new[] { RUINAS + V(15, -15), V(10, -40), COVIL + V(0, 24) };
             string[] falas = { "Areia queimada... e moedas espalhadas. Ele espirrou aqui.", "Mais uma. Esse dragão espirra ouro?", "Tá perto. Dá pra sentir o cheiro de... moeda velha." };
             foreach (var m in marcas) Cilindro(2.5f, 0.06f, m + V(0, 0.05f, 0), new Color(0.3f, 0.25f, 0.2f), false);
@@ -94,10 +108,6 @@ namespace Heroi
                 L("Dario", "Um mapa do tesouro jogado na entrada. Olha o papel... tem o timbre do palácio de Pedraluz.", "DAR_C4_003"),
                 L("Celestina", "Papel de rico. Deixa eu guardar, vale alguma coisa.", "CEL_C4_002"));
             Pista(4);
-            yield return IrAte(COVIL + V(0, 12), "Entre no covil do tesouro", 5f);
-            yield return LutaOuraxes();
-            yield return FimCapitulo();
-            SecundariaTesouro();
         }
 
         IEnumerator LutaOuraxes()
@@ -108,7 +118,7 @@ namespace Heroi
                 L("Dario", "Saúde.", "DAR_C4_004"),
                 L("Ouraxes", "Obrigado. Quer dizer: MORRAM! (fungada)", "OUR_C4_002"),
                 L("Dario", "Ele espirra perto do ouro... É alérgico a OURO!", "DAR_C4_005"),
-                L("", "Aperte F perto do dragão para jogar 5 moedas nele: ele espirra e fica vulnerável. Pise nos montes de ouro para pegar mais \"munição\"."),
+                L("", $"Aperte {Controles.Rotulo("Interagir")} perto do dragão para jogar 5 moedas nele: ele espirra e fica vulnerável. Pise nos montes de ouro para pegar mais \"munição\"."),
                 L("Celestina", "Jogar... MOEDAS? Fora. Fora de cogitação. Absurdo.", "CEL_C4_003"));
             for (int i = 0; i < 5; i++)
             {
@@ -116,7 +126,7 @@ namespace Heroi
                 host.StartCoroutine(Monte(COVIL + V(Mathf.Cos(a) * 12f, Mathf.Sin(a) * 12f), d));
             }
             d.FaseNova += f => { if (f == 3 && !Progresso.Flags.Contains("celestina_jogou")) host.StartCoroutine(CelestinaJoga(d)); };
-            yield return LutarChefe(d, "Derrote o Ouraxes (jogue moedas nele com F)");
+            yield return LutarChefe(d, $"Derrote o Ouraxes (jogue moedas nele com {Controles.Rotulo("Interagir")})");
             yield return Falar(
                 L("Ouraxes", "Chega... chega de ouro... eu nunca quis esse tesouro, eu só... ATCHIM... fui mandado guardar.", "OUR_C4_003"),
                 L("Ouraxes", "Podem levar tudo. Eu vou morar numa caverna de prata. Prata eu tolero.", "OUR_C4_004"));
@@ -128,6 +138,8 @@ namespace Heroi
             while (d && d.Vivo)
             {
                 bool pegou = false;
+                while (Jogo.Moedas >= 60 && d && d.Vivo) yield return new WaitForSeconds(0.5f);   // é munição para quem está sem, não mina de ouro
+                if (!d || !d.Vivo) yield break;
                 var pg = Pegavel.Criar("punhado de ouro", G(g), new Color(1f, 0.85f, 0.3f), () => pegou = true);
                 while (!pegou && d && d.Vivo) yield return new WaitForSeconds(0.2f);
                 if (!pegou) { if (pg) Object.Destroy(pg.gameObject); yield break; }
@@ -216,7 +228,9 @@ namespace Heroi
         {
             var j = Dario.Atual;
             if (j == null) return;
-            if (Vector3.Distance(j.transform.position, transform.position) > 14f) { Jogo.Aviso("Chegue mais perto do dragão para jogar moedas!"); return; }
+            float dist = Vector3.Distance(j.transform.position, transform.position);
+            if (dist > 40f) return;   // longe da luta o F é de quem estiver por perto
+            if (dist > 14f) { Jogo.Aviso("Chegue mais perto do dragão para jogar moedas!"); return; }
             if (Jogo.Moedas < 5) { Jogo.Aviso("Sem moedas! Pise nos montes de ouro."); return; }
             Jogo.GastarMoedas(5);
             Efeitos.Faisca(transform.position + Vector3.up * 3f, true);

@@ -11,6 +11,8 @@ namespace Heroi
         bool Vivo { get; }
         float AlturaMira { get; }
         void ReceberDano(float qtd, bool critico, Vector3 empurrao, bool pesado);
+        /// <summary>Parte de um enigma (montes de cinza do Ignatius): só o jogador mexe, o grupo não resolve por ele.</summary>
+        bool SoDoJogador => false;
     }
 
     /// <summary>Registro de alvos vivos, hitstop e câmera lenta (esquiva perfeita).</summary>
@@ -18,12 +20,30 @@ namespace Heroi
     {
         public static readonly List<IAlvo> Alvos = new();
 
+        /// <summary>O golpe que está acertando agora veio de alguém do grupo na IA (e não do jogador).</summary>
+        public static bool DaIA;
+        public static void BaterIA(IAlvo a, float dano, bool critico, Vector3 empurrao)
+        {
+            if (a == null || !a.Vivo) return;
+            DaIA = true;
+            try { a.ReceberDano(dano, critico, empurrao, false); } finally { DaIA = false; }
+        }
+
         // o projeto pode entrar no Play sem recarregar o domínio: zera o estado estático a cada Play
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Zerar() { Alvos.Clear(); _lentoAte = 0f; _escalaLenta = 1f; _hitstop = null; Time.timeScale = 1f; }
+        public static void Zerar() { Alvos.Clear(); DaIA = false; _lentoAte = 0f; _escalaLenta = 1f; _hitstop = null; Time.timeScale = 1f; }
 
         public static void Registrar(IAlvo a) { if (!Alvos.Contains(a)) Alvos.Add(a); }
-        public static void Remover(IAlvo a) { Alvos.Remove(a); }
+        public static void Remover(IAlvo a)
+        {
+            Alvos.Remove(a);
+            // o alvo travado sumiu (morreu, a arena acabou, o bando foi embora): solta a trava, senão o herói continuaria mirando num objeto que não existe
+            var d = Dario.Atual; if (d && ReferenceEquals(d.AlvoTravado, a)) d.SoltarTrava();
+        }
+
+        /// <summary>Quem os golpes em área e os projéteis podem acertar: o jogador e a Hilda.</summary>
+        public static readonly IAliado[] Atingiveis = new IAliado[2];
+        public static IAliado[] Aliados() { Atingiveis[0] = Dario.Atual; Atingiveis[1] = Grupo.Atual ? Grupo.Atual.HildaIA : null; return Atingiveis; }
 
         static float _lentoAte;
         static float _escalaLenta = 1f;
@@ -41,7 +61,7 @@ namespace Heroi
         {
             Time.timeScale = 0.04f;
             yield return new WaitForSecondsRealtime(s);
-            Time.timeScale = EscalaAtual();
+            if (!Jogo.Pausado) Time.timeScale = EscalaAtual();   // abriu o menu bem na hora do golpe: o jogo continua parado
             _hitstop = null;
         }
 

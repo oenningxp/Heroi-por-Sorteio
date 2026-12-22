@@ -71,26 +71,34 @@ namespace Heroi
         public override IEnumerator Historia()
         {
             yield return TituloCapitulo();
-            Principal("Defenda a praça de Pedraluz!", PRACA);
-            yield return Falar(
-                L("", "Pedraluz está em chamas. Soldados demônios na praça. E, ao fundo, passos enormes fazendo o chão tremer."),
-                L("Dario", "A gente sai pra salvar cinco reinos e atacam a NOSSA cidade?", "DAR_C6_001"),
-                L("Celestina", "Minhas economias estão aqui! As que sobraram!", "CEL_C6_001"));
-            yield return IrAte(PRACA, "Volte à praça de Pedraluz", 14f);
-            yield return Derrotar(Bando(new[] { "soldado", "soldado", "diabrete" }, 4, PRACA + V(0, 4), 7f), "Defenda a praça dos soldados demônios");
-            yield return Derrotar(Bando(new[] { "soldado", "golem", "soldado", "diabrete" }, 5, PRACA + V(0, -4), 8f), "Mais soldados! Segure a praça");
-            var g = General<Gorgo>("gorgo", V(0, -22));
-            foreach (var t in TORRES) g.torres.Add(G(t));
-            yield return Falar(
-                L("Gorgo", "EU SOU GORGO! EU VOU ESMAGAR PEDRALUZ!", "GOR_C6_001"),
-                L("Dario", "Por que ele só olha pro chão?", "DAR_C6_002"),
-                L("Hilda", "Eu também olho pro chão. É onde a gente deita.", "HIL_C6_001"),
-                L("Gorgo", "EU NÃO OLHO PRA CIMA. NUNCA. LÁ EM CIMA É ALTO. ALTO É HORRÍVEL.", "GOR_C6_002"),
-                L("Dario", "Um gigante com medo de altura. Torres de vigia, aí vou eu.", "DAR_C6_003"),
-                L("", "Suba numa TORRE DE VIGIA perto do Gorgo: ele entra em pânico e fica vulnerável."));
-            yield return LutarChefe(g, "Suba nas torres para assustar o Gorgo e ataque!");
-            yield return Falar(L("Gorgo", "Tá bom... tá bom... eu volto pro vale. Lá é baixinho. Baixinho é bom.", "GOR_C6_003"));
-            if (g) Object.Destroy(g.gameObject);
+            if (Falta("praca"))
+            {
+                Principal("Defenda a praça de Pedraluz!", PRACA);
+                yield return Falar(
+                    L("", "Pedraluz está em chamas. Soldados demônios na praça. E, ao fundo, passos enormes fazendo o chão tremer."),
+                    L("Dario", "A gente sai pra salvar cinco reinos e atacam a NOSSA cidade?", "DAR_C6_001"),
+                    L("Celestina", "Minhas economias estão aqui! As que sobraram!", "CEL_C6_001"));
+                yield return IrAte(PRACA, "Volte à praça de Pedraluz", 14f);
+                yield return Derrotar(Bando(new[] { "soldado", "soldado", "diabrete" }, 4, PRACA + V(0, 4), 7f), "Defenda a praça dos soldados demônios");
+                yield return Derrotar(Bando(new[] { "soldado", "golem", "soldado", "diabrete" }, 5, PRACA + V(0, -4), 8f), "Mais soldados! Segure a praça");
+                Marcar("praca");
+            }
+            if (Falta("gorgo"))
+            {
+                var g = General<Gorgo>("gorgo", V(0, -22));
+                foreach (var t in TORRES) g.torres.Add(G(t));
+                yield return Falar(
+                    L("Gorgo", "EU SOU GORGO! EU VOU ESMAGAR PEDRALUZ!", "GOR_C6_001"),
+                    L("Dario", "Por que ele só olha pro chão?", "DAR_C6_002"),
+                    L("Hilda", "Eu também olho pro chão. É onde a gente deita.", "HIL_C6_001"),
+                    L("Gorgo", "EU NÃO OLHO PRA CIMA. NUNCA. LÁ EM CIMA É ALTO. ALTO É HORRÍVEL.", "GOR_C6_002"),
+                    L("Dario", "Um gigante com medo de altura. Torres de vigia, aí vou eu.", "DAR_C6_003"),
+                    L("", "Suba numa TORRE DE VIGIA perto do Gorgo: ele entra em pânico e fica vulnerável."));
+                yield return LutarChefe(g, "Suba nas torres para assustar o Gorgo e ataque!");
+                yield return Falar(L("Gorgo", "Tá bom... tá bom... eu volto pro vale. Lá é baixinho. Baixinho é bom.", "GOR_C6_003"));
+                if (g) Object.Destroy(g.gameObject);
+                Marcar("gorgo");
+            }
             yield return Falar(L("Guarda", "Herói! O Rei sumiu! Ninguém viu ele durante o ataque inteiro!", "GUA_C6_001"));
             var rei = Rei(Palacio + new Vector3(16f, 0, 8f), -90f);
             Heroi.Historia.ReiNoTrono(false);   // ele está aqui fora: o trono fica vazio enquanto isso
@@ -188,9 +196,13 @@ namespace Heroi
 
         // ------------------------------------------------------------ epílogo
 
-        public IEnumerator Epilogo(string escolha)
+        /// <summary>Falta mostrar o final? (o jogo foi fechado entre a queda do Rei Demônio e os créditos)</summary>
+        public static bool EpilogoPendente => Final.Concluido && Progresso.Flags.Contains("cap10_feito") && !Progresso.Flags.Contains("epilogo_visto");
+
+        public IEnumerator Epilogo()
         {
             GarantirMontado();
+            string escolha = Progresso.Flags.Contains("epilogo_prender") ? "prender" : Progresso.Flags.Contains("epilogo_dia") ? "dia" : "perdoar";
             Jogo.EmCena = true;
             yield return Escurecer(0.6f);
             Viajar.Levar(Terreno.PRACA + new Vector3(0, 0.3f, 10f), 180f);
@@ -239,6 +251,7 @@ namespace Heroi
             Hud.Atual?.Titulo("FIM", new Color(1f, 0.86f, 0.45f), 110, 4f);
             yield return Espera(4.5f);
             Heroi.Historia.AtualizarTrono();
+            Progresso.Flags.Add("epilogo_visto"); Progresso.Salvar();
             if (Hud.Atual) yield return Hud.Atual.RolarCreditos();
             if (rei) Object.Destroy(rei.gameObject);
         }
@@ -251,7 +264,7 @@ namespace Heroi
     public class Gorgo : Chefe
     {
         public readonly List<Vector3> torres = new();
-        float _panico;
+        float _panico, _semSusto;
 
         protected override void Awake()
         {
@@ -266,13 +279,14 @@ namespace Heroi
             if (a == null) return Vector3.zero;
             if (_panico > 0f)
             {
-                _panico -= dt;
+                _panico -= dt; _semSusto = 7f;
                 if (modelo) modelo.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 18f) * 3.5f);
                 return Vector3.zero;
             }
             if (modelo) modelo.localRotation = Quaternion.identity;
+            _semSusto -= dt;   // passou o susto: ele respira fundo e volta a bater (senão ficava em pânico para sempre com o herói parado na torre)
             var j = Dario.Atual;
-            if (j)
+            if (j && _semSusto <= 0f)
             {
                 var jp = j.transform.position;
                 if (jp.y - Terreno.Altura(jp.x, jp.z) > 2.8f && Vector3.Distance(jp, transform.position) < 18f) { Panico(); return Vector3.zero; }

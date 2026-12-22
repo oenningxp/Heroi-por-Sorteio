@@ -61,7 +61,7 @@ namespace Heroi.Editor
 
             var cam = CriarCamera();
             var dario = CriarDario(cam);
-            var npcs = Moradores();
+            Moradores();
             var gente = MoradoresMundo(mundo.transform);
             var inter = Interiores(mundo.transform, portas, out var entraCartorio, out var entraPalacio);
             var bestiario = Bestiario();
@@ -71,7 +71,7 @@ namespace Heroi.Editor
             Reinos(mundo.transform, pf);
             Tesouros(mundo.transform, pf);
             GarantirColisores(mundo.transform);
-            AjustarAudio();
+            AjustarAudio(); TexturasSemCopia();
             CriarNavMesh(mundo, chao);
             var grupo = CriarGrupo(dario);
             EspelhoNaPraca(mundo.transform);
@@ -145,8 +145,18 @@ namespace Heroi.Editor
                 var sr = new SerializedObject(rd);
                 var modo = sr.FindProperty("m_RenderingMode"); if (modo != null) modo.intValue = 2; // Forward+
                 sr.ApplyModifiedProperties();
-                // a fatia é toon: tira o SSAO do template (briga com as faixas de sombra)
-                foreach (var f in rd.rendererFeatures) if (f != null && f.GetType().Name.Contains("ScreenSpaceAmbientOcclusion")) f.SetActive(false);
+                // oclusão nos cantos: só no nível Bonito (Graficos liga). Em meia resolução, pela profundidade e depois dos opacos:
+                // assim não precisa desenhar a cena inteira outra vez só para saber as normais
+                foreach (var f in rd.rendererFeatures)
+                {
+                    if (f == null || !f.GetType().Name.Contains("ScreenSpaceAmbientOcclusion")) continue;
+                    f.SetActive(false);
+                    var sf = new SerializedObject(f); var st = sf.FindProperty("m_Settings"); if (st == null) continue;
+                    void Por(string nome, System.Action<SerializedProperty> a) { var q = st.FindPropertyRelative(nome); if (q != null) a(q); else Debug.LogWarning("[Heroi] SSAO sem " + nome); }
+                    Por("Downsample", q => q.boolValue = true); Por("AfterOpaque", q => q.boolValue = true); Por("Source", q => q.intValue = 0);
+                    Por("BlurQuality", q => q.intValue = 1); Por("Samples", q => q.intValue = 1); Por("Intensity", q => q.floatValue = 0.9f); Por("Radius", q => q.floatValue = 0.35f); Por("Falloff", q => q.floatValue = 60f);
+                    sf.ApplyModifiedPropertiesWithoutUndo(); EditorUtility.SetDirty(f);
+                }
             }
             EditorUtility.SetDirty(urp);
         }
@@ -689,7 +699,7 @@ namespace Heroi.Editor
                         Kit("Vila", "Corner_Exterior_Wood", casa, G(new Vector3(cx, y, cz)), 0f);
             }
             float topo = andares * ALT;
-            var telhado = Kit("Vila", torre ? "Roof_Tower_RoundTiles" : $"Roof_RoundTiles_{larg}x{prof}", casa, G(new Vector3(0, topo, 0)), 0f);
+            Kit("Vila", torre ? "Roof_Tower_RoundTiles" : $"Roof_RoundTiles_{larg}x{prof}", casa, G(new Vector3(0, topo, 0)), 0f);
             if (!torre)
                 foreach (float lado in new[] { -1f, 1f })
                     Kit("Vila", $"Roof_Front_Brick{larg}", casa, G(new Vector3(0, topo, lado * hz)), lado > 0 ? 0f : 180f);
@@ -870,7 +880,9 @@ namespace Heroi.Editor
             foreach (var n in new[] { "Sword_Light_A", "Sword_Light_A_Rec", "Sword_Light_B", "Sword_Light_B_Rec", "Sword_Light_C", "Sword_Light_C_Rec",
                                       "Sword_Heavy_A", "Sword_Heavy_A_Rec", "Sword_Dash", "Roll", "Hit_Chest", "Hit_Knockback", "Death01",
                                       // habilidades do grupo jogável (Tab): magias, travesseirada, arremesso
-                                      "Spell_Simple_Shoot", "Spell_Double_Idle_Loop", "Spell_Double_Shoot_Loop", "Melee_Hook", "OverhandThrow", "Bow_Shoot" })
+                                      "Spell_Simple_Shoot", "Spell_Double_Idle_Loop", "Spell_Double_Shoot_Loop", "Melee_Hook", "OverhandThrow", "Bow_Shoot",
+                                      // rios, lago e mar
+                                      "Swim_Idle_Loop", "Swim_Fwd_Loop" })
             {
                 var c = Clipe(n == "OverhandThrow" && Clipe(n) == null ? "Spell_Simple_Shoot" : n);
                 if (c == null) continue;
@@ -1062,7 +1074,6 @@ namespace Heroi.Editor
             T("sombra", "Sombra", CORPO, 70, 18, 30, "Alien_Tall", new Color(0.4f, 0.25f, 0.6f), 1.1f),
         };
 
-        static GameObject PrefabJavali() => PrefabInimigo(TIPOS[0]);
 
         static GameObject[] Bestiario()
         {
@@ -1247,31 +1258,6 @@ namespace Heroi.Editor
             caps.generais = GeneraisPrefabs();
         }
 
-        static void MissaoAntiga(GameObject javali)
-        {
-            var go = new GameObject("Missao Campo");
-            var m = go.AddComponent<MissaoCampo>();
-            m.prefabJavali = javali;
-            m.prefabChefe = PrefabSirProtocolo();
-            m.bestiario = Bestiario();
-            var pc = new GameObject("Ponto Chefe").transform; pc.SetParent(go.transform);
-            pc.position = new Vector3(-6, Altura(-6, 96) + 0.3f, 96); pc.rotation = Quaternion.Euler(0, 180, 0);
-            m.pontoChefe = pc;
-            m.centroCampo = CAMPO;
-            var pts = new List<Transform>();
-            var posicoes = new[] { new Vector3(-6, 0, 82), new Vector3(-3, 0, 86), new Vector3(-9, 0, 88), new Vector3(-4, 0, 92), new Vector3(-8, 0, 80), new Vector3(4, 0, 90), new Vector3(8, 0, 76) };
-            foreach (var p in posicoes)
-            {
-                var t = new GameObject("Ponto Javali").transform;
-                t.SetParent(go.transform);
-                t.position = new Vector3(p.x, Altura(p.x, p.z) + 0.3f, p.z);
-                t.rotation = Quaternion.Euler(0, (float)_rng.NextDouble() * 360f, 0);
-                pts.Add(t);
-            }
-            m.pontos = pts.ToArray();
-            go.AddComponent<Jogo>();
-        }
-
         static ScriptableRendererFeature AcharSsao()
         {
             var urp = QualitySettings.renderPipeline as UniversalRenderPipelineAsset ?? GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
@@ -1350,7 +1336,7 @@ namespace Heroi.Editor
             arv.blendParameter = "Vel"; arv.useAutomaticThresholds = false;
             arv.AddChild(Clipe("Idle_Loop"), 0f); arv.AddChild(Clipe("Walk_Loop"), 1.8f); arv.AddChild(Clipe("Jog_Fwd_Loop"), 5f); arv.AddChild(Clipe("Sprint_Loop"), 8.5f);
             sm.defaultState = loco;
-            foreach (var n in new[] { "Melee_Hook", "Spell_Double_Idle_Loop", "Spell_Simple_Shoot", "Spell_Double_Shoot_Loop", "Sword_Regular_A", "IdleToLay", "LayToIdle" })
+            foreach (var n in new[] { "Melee_Hook", "Spell_Double_Idle_Loop", "Spell_Simple_Shoot", "Spell_Double_Shoot_Loop", "Sword_Regular_A", "IdleToLay", "LayToIdle", "Swim_Idle_Loop", "Swim_Fwd_Loop" })
             {
                 var st = sm.AddState(n); st.motion = Clipe(n);
                 if (n == "LayToIdle" || n == "Spell_Simple_Shoot" || n == "Melee_Hook" || n == "Sword_Regular_A")

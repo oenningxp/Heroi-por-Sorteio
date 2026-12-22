@@ -49,14 +49,18 @@ Shader "Heroi/Agua"
                 return v;
             }
 
+            // sorteio por ponto da grade só com contas simples (o seno custa 4x mais e a água usa isto dezenas de vezes por pixel)
+            float sorteio(float2 p)
+            {
+                float3 q = frac(p.xyx * 0.1031);
+                q += dot(q, q.yzx + 33.33);
+                return frac((q.x + q.y) * q.z);
+            }
+
             float ruido(float2 p)
             {
                 float2 i = floor(p), f = frac(p);
-                float a = dot(sin(i * float2(12.9898, 78.233)), 1) ;
-                float h00 = frac(sin(dot(i, float2(127.1, 311.7))) * 43758.5);
-                float h10 = frac(sin(dot(i + float2(1, 0), float2(127.1, 311.7))) * 43758.5);
-                float h01 = frac(sin(dot(i + float2(0, 1), float2(127.1, 311.7))) * 43758.5);
-                float h11 = frac(sin(dot(i + float2(1, 1), float2(127.1, 311.7))) * 43758.5);
+                float h00 = sorteio(i), h10 = sorteio(i + float2(1, 0)), h01 = sorteio(i + float2(0, 1)), h11 = sorteio(i + float2(1, 1));
                 float2 u = f * f * (3 - 2 * f);
                 return lerp(lerp(h00, h10, u.x), lerp(h01, h11, u.x), u.y);
             }

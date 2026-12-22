@@ -23,10 +23,26 @@ namespace Heroi
         public static string Nome(Quem q, Slot s) => NOMES[(int)q, (int)s];
         static string Chave(Quem q, Slot s) => $"eq:{Troca.NOMES[(int)q].ToLowerInvariant()}:{s.ToString().ToLowerInvariant()}:";
 
+        static readonly int[] _niveis = new int[12]; static int _lerEm;
+        /// <summary>Os níveis moram nas marcas do save; o combate e a tela perguntam todo quadro, então ficam guardados por alguns quadros.</summary>
         public static int Nivel(Quem q, Slot s)
         {
+            if (Time.frameCount >= _lerEm || _lerEm - Time.frameCount > 30)
+            {
+                _lerEm = Time.frameCount + 30;
+                for (int i = 0; i < 12; i++) _niveis[i] = Ler((Quem)(i / 3), (Slot)(i % 3));
+                _temCajado = Tem("cajado_lendario"); _temBrasa = Tem("armadura_brasa"); _temTrevo = Tem("trevo");
+            }
+            return _niveis[(int)q * 3 + (int)s];
+        }
+
+        /// <summary>Mudou alguma coisa (forja, save carregado): lê de novo na próxima pergunta.</summary>
+        public static void Reler() => _lerEm = 0;
+
+        static int Ler(Quem q, Slot s)
+        {
             string k = Chave(q, s); int n = 0;
-            foreach (var f in Progresso.Flags) if (f.StartsWith(k) && int.TryParse(f.Substring(k.Length), out int v) && v > n) n = v;
+            foreach (var f in Progresso.Flags) if (f.StartsWith(k, System.StringComparison.Ordinal) && int.TryParse(f.Substring(k.Length), out int v) && v > n) n = v;
             return n;
         }
 
@@ -56,17 +72,30 @@ namespace Heroi
             if (!Mochila.TemTudo(custo)) { Jogo.Aviso("Faltam materiais: " + Mochila.Texto(custo)); return false; }
             Jogo.GastarMoedas(moedas); Mochila.GastarTudo(custo);
             Progresso.Flags.RemoveWhere(f => f.StartsWith(Chave(q, s)));
-            Progresso.Flags.Add(Chave(q, s) + (n + 1));
+            Progresso.Flags.Add(Chave(q, s) + (n + 1)); Reler();
             Som.Tocar("espada_saca", 0.8f); Som.Tocar("nivel", 0.5f);
             Hud.Atual?.Titulo($"{Nome(q, s)} +{n + 1}!", new Color(1f, 0.8f, 0.4f), 36, 1.4f);
             Progresso.Salvar();
             return true;
         }
 
+        // ------------------------------------------------------------ relíquias: prêmios das missões secundárias dos capítulos (marca "item_...")
+
+        public static readonly (string id, string nome, string efeito)[] RELIQUIAS =
+        {
+            ("cajado_lendario", "Cajado Lendário da Lira", "+15% de dano da Lira"),
+            ("trevo", "Trevo da Sorte", "+5% de chance de crítico"),
+            ("armadura_brasa", "Armadura de Brasa", "-8% de dano recebido por todos"),
+        };
+        static bool _temCajado, _temBrasa, _temTrevo;
+        public static bool Tem(string reliquia) => Progresso.Flags.Contains("item_" + reliquia);
+
         // ------------------------------------------------------------ efeitos
         // (inclui o prato da Culinária que estiver ativo)
-        public static float MultDano(Quem q) => (1f + 0.08f * Nivel(q, Slot.Arma)) * Culinaria.Dano;
-        public static float FatorDefesa(Quem q) => (1f - 0.06f * Nivel(q, Slot.Armadura)) * Culinaria.Defesa;
+        public static float MultDano(Quem q) => (1f + 0.08f * Nivel(q, Slot.Arma)) * Culinaria.Dano * (_temCajado && q == Quem.Lira ? 1.15f : 1f);
+        public static float FatorDefesa(Quem q) => (1f - 0.06f * Nivel(q, Slot.Armadura)) * Culinaria.Defesa * (_temBrasa ? 0.92f : 1f);
+        /// <summary>Chance a mais de crítico (Trevo da Sorte).</summary>
+        public static float CriticoExtra { get { Nivel(Quem.Dario, Slot.Arma); return _temTrevo ? 0.05f : 0f; } }
         public static float MultEnergia(Quem q) => (1f + 0.1f * Nivel(q, Slot.Amuleto)) * Culinaria.Energia;
         public static float FatorRecarga(Quem q) => (1f - 0.04f * Nivel(q, Slot.Amuleto)) * Culinaria.Recarga;
 

@@ -22,7 +22,6 @@ namespace Heroi
         float _tChecar;
         string _ultimoAviso = "";
 
-        public Capitulo Rodando => _rodando;
         public IReadOnlyList<Capitulo> Todos => _caps;
         public CapPedraluz Pedraluz => _caps.Find(c => c is CapPedraluz) as CapPedraluz;
 
@@ -49,6 +48,9 @@ namespace Heroi
         {
             yield return null;
             foreach (var c in _caps) { c.GarantirMontado(); yield return null; }
+            // fechou o jogo entre a última luta e os créditos: o final passa agora
+            while (Hud.NaTelaInicial || Dario.Atual == null) yield return null;
+            if (CapPedraluz.EpilogoPendente && Pedraluz != null) { yield return new WaitForSeconds(1.5f); while (Jogo.EmCena || Jogo.EmDialogo) yield return null; yield return Pedraluz.Epilogo(); }
         }
 
         public GameObject PrefabInimigo(string tipo)
@@ -93,7 +95,7 @@ namespace Heroi
                 float dist = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(r.centro.x, r.centro.z));
                 if (dist < 320f) c.GarantirMontado();
                 // começa o capítulo ao entrar no reino
-                if (_rodando == null && !c.Feito && Liberado(c.cap) && dist < r.raio + 60f && !Jogo.EmCena && !Jogo.EmDialogo && Progresso.Fase >= 20)
+                if (_rodando == null && !c.Feito && Liberado(c.cap) && dist < r.raio + c.Folga && !Jogo.EmCena && !Jogo.EmDialogo && Progresso.Fase >= 20)
                 {
                     _rodando = c;
                     StartCoroutine(Rodar(c));

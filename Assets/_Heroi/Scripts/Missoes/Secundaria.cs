@@ -41,6 +41,13 @@ namespace Heroi
             _conv = GetComponent<Conversavel>();
             _conv.acaoCustom = Falar;
             _conv.acao = "Falar";
+            // quantos já tinham sido feitos antes de fechar o jogo
+            string pre = F("n"); foreach (var f in Progresso.Flags) if (f.StartsWith(pre) && int.TryParse(f.Substring(pre.Length), out int n)) _feitos = Mathf.Max(_feitos, n);
+        }
+
+        void Contar()
+        {
+            Progresso.Flags.Remove(F("n" + _feitos)); _feitos++; Progresso.Flags.Add(F("n" + _feitos));
         }
 
         void Update()
@@ -131,21 +138,21 @@ namespace Heroi
         void Morreu(Inimigo e)
         {
             _vivos.Remove(e);
-            _feitos++;
+            Contar();
             Jogo.Aviso($"{titulo}: {_feitos}/{quantidade}");
             if (_feitos >= quantidade) Pronto();
         }
 
         void Pegou()
         {
-            _feitos++;
+            Contar();
             if (tipo == Tipo.Coleta) Jogo.Aviso($"{titulo}: {_feitos}/{quantidade}");
             if (_feitos >= quantidade || tipo == Tipo.Visita) Pronto();
         }
 
         void Pronto()
         {
-            Progresso.Flags.Add(F("pronta"));
+            Progresso.Flags.Remove(F("n" + _feitos)); Progresso.Flags.Add(F("pronta"));
             Progresso.NovaMissao(id, titulo, "Volte e fale com " + _conv.nome + ".", false, transform.position);
             Hud.Atual?.Titulo("Missão pronta: volte para " + _conv.nome, new Color(1f, 0.9f, 0.55f), 32, 1.8f);
             Som.Tocar("nivel", 0.6f);

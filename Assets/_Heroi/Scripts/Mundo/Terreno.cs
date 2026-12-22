@@ -25,7 +25,6 @@ namespace Heroi
         public static readonly Vector3 PALACIO = new(0, 0, -44);
         public static readonly Vector3 PORTAO_SUL = new(0, 0, RAIO_MURALHA);
         public static readonly Vector3 PORTAO_OESTE = new(-RAIO_MURALHA, 0, 0);
-        public static readonly Vector3 TREINO = new(5.6f, 0, 12.4f);
         public static readonly Vector3 INICIO = new(-4, 0, 9);
 
         // ------------------------------------------------------------ arredores (prólogo)
@@ -304,6 +303,26 @@ namespace Heroi
             d = Mathf.Min(d, new Vector2(x - LAGO.x, z - LAGO.z).magnitude - (RAIO_LAGO - 2f));
             d = Mathf.Min(d, MAR_X + 20f - x);
             return d;
+        }
+
+        /// <summary>Quanto o corpo afunda quando boia (o peito fica na linha d'água).</summary>
+        public const float BOIA = 1.02f;
+
+        /// <summary>Quem está em p boia? (não dá pé, e não é ponte, convés nem dentro de casa) falta: quanto subir até a linha d'água.</summary>
+        public static bool Boia(Vector3 p, out float falta)
+        {
+            falta = AGUA - BOIA - p.y;
+            return falta > -0.25f && !EhInterior(p) && Altura(p.x, p.z) < AGUA - BOIA - 0.08f;
+        }
+
+        /// <summary>O próximo passo entra em água funda? (monstro que não voa para na margem)</summary>
+        public static bool PassoNaAgua(Vector3 p, Vector3 dir)
+        {
+            if (EhInterior(p)) return false;
+            var f = p + dir * 1.1f; float h = Altura(f.x, f.z);
+            if (h > AGUA - 0.5f) return false;
+            float aqui = Altura(p.x, p.z);
+            return h < aqui - 0.02f && p.y - aqui < 1.5f;   // no convés e na ponte o fundo fica longe do pé: ali pode andar
         }
 
         /// <summary>Está na água (rio, lago ou mar)?</summary>

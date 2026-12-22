@@ -70,8 +70,8 @@ namespace Heroi
         Companheira L => Troca.CorpoIA(Quem.Lira);
         Companheira H => Troca.CorpoIA(Quem.Hilda);
         Companheira D => Troca.CorpoIA(Quem.Dario);
-        /// <summary>A Hilda controlada pela IA (os inimigos podem mirar nela). Null se o jogador está com ela.</summary>
-        public Companheira HildaIA => H;
+        /// <summary>A Hilda controlada pela IA (os inimigos podem mirar nela). Null se o jogador está com ela, ou se ela apagou de cansaço (fora do ronco supremo).</summary>
+        public Companheira HildaIA { get { var h = H; return h && (Troca.Fichas[(int)Quem.Hilda].caida <= 0f || Isca == (IAliado)h) ? h : null; } }
 
         /// <summary>Põe ou tira uma companheira do grupo (a história apresenta cada uma no seu momento).</summary>
         public void Membro(string nome, bool noGrupo, bool teleportar = true)
@@ -137,7 +137,7 @@ namespace Heroi
             var lista = Combate.Alvos;
             foreach (var a in lista)
             {
-                if (a == null || !a.Vivo) continue;
+                if (a == null || !a.Vivo || a.SoDoJogador) continue;
                 Vector3 soma = Vector3.zero; int qtd = 0; float n = 0f;
                 foreach (var b in lista)
                 {
@@ -215,7 +215,7 @@ namespace Heroi
             lira.Usou(2.2f);
             lira.OlharPara(e.transform.position);
             lira.Acao("Melee_Hook", 1.2f);
-            StartCoroutine(Depois(0.3f, () => { if (e != null && e.Vivo) e.ReceberDano(4f, false, (e.transform.position - lira.transform.position).normalized * 0.4f, false); }));
+            StartCoroutine(Depois(0.3f, () => { if (lira && e != null && e.Vivo) Combate.BaterIA(e, 4f, false, (e.transform.position - lira.transform.position).normalized * 0.4f); }));
             StartCoroutine(Depois(0.9f, () => { if (lira) lira.VoltarLocomocao(); }));
         }
 
@@ -305,7 +305,7 @@ namespace Heroi
                 hilda.Usou(1.4f);
                 hilda.OlharPara(alvo.transform.position);
                 hilda.Acao("Sword_Regular_A", 1.1f);
-                StartCoroutine(Depois(0.35f, () => { if (alvo != null && alvo.Vivo) { alvo.ReceberDano(8f, false, (alvo.transform.position - hilda.transform.position).normalized * 0.4f, false); Som.Tocar("acerto", 0.5f, hilda.transform.position); } }));
+                StartCoroutine(Depois(0.35f, () => { if (alvo != null && alvo.Vivo && hilda) { Combate.BaterIA(alvo, (6f + 0.5f * Jogo.Nivel) * Equipamento.MultDano(Quem.Hilda), false, (alvo.transform.position - hilda.transform.position).normalized * 0.4f); Som.Tocar("acerto", 0.5f, hilda.transform.position); } }));
                 StartCoroutine(Depois(0.9f, () => { if (hilda && hilda.Roncando <= 0f) hilda.VoltarLocomocao(); }));
             }
             if (!EmCombate || _roncoCd > 0f || !PodeAgir || d == null) return;
@@ -437,7 +437,7 @@ namespace Heroi
             float dano = (10f + Jogo.Nivel) * (Random.value < 0.25f ? 1.8f : 1f);
             StartCoroutine(Depois(0.32f, () =>
             {
-                if (alvo != null && alvo.Vivo && dario) { alvo.ReceberDano(dano, dano > 15f + Jogo.Nivel, (alvo.transform.position - dario.transform.position).normalized * 0.4f, false); Som.Tocar("acerto", 0.5f, dario.transform.position); Troca.GanharEnergia(Quem.Dario, 4f); }
+                if (alvo != null && alvo.Vivo && dario) { Combate.BaterIA(alvo, dano, dano > 15f + Jogo.Nivel, (alvo.transform.position - dario.transform.position).normalized * 0.4f); Som.Tocar("acerto", 0.5f, dario.transform.position); Troca.GanharEnergia(Quem.Dario, 4f); }
             }));
             StartCoroutine(Depois(0.9f, () => { if (dario && dario.Roncando <= 0f) dario.VoltarLocomocao(); }));
         }
@@ -445,7 +445,7 @@ namespace Heroi
         static int ContarPerto(Vector3 p, float raio)
         {
             int n = 0;
-            foreach (var e in Combate.Alvos) if (e != null && e.Vivo && Vector3.Distance(e.transform.position, p) < raio) n++;
+            foreach (var e in Combate.Alvos) if (e != null && e.Vivo && !e.SoDoJogador && Vector3.Distance(e.transform.position, p) < raio) n++;
             return n;
         }
 
@@ -503,7 +503,7 @@ namespace Heroi
             IAlvo melhor = null; float md = raio;
             foreach (var e in Combate.Alvos)
             {
-                if (e == null || !e.Vivo) continue;
+                if (e == null || !e.Vivo || e.SoDoJogador) continue;
                 float dd = Vector3.Distance(e.transform.position, p);
                 if (dd < md) { md = dd; melhor = e; }
             }

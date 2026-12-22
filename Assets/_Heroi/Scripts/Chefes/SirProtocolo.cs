@@ -80,7 +80,7 @@ namespace Heroi
             if (convenceu)
             {
                 Jogo.Aviso("O grupo foi convencido a desistir!");
-                foreach (IAliado v in new IAliado[] { Dario.Atual, Grupo.Atual ? Grupo.Atual.HildaIA : null })
+                foreach (var v in Combate.Aliados())
                     if (v != null && v.Vivo) v.ReceberDano(danoBase * 1.5f, transform);
             }
             else
@@ -92,7 +92,7 @@ namespace Heroi
 
         protected override void AoApanhar(float qtd, bool pesado)
         {
-            if (_discursando) TerminarDiscurso(false);
+            if (_discursando && !Combate.DaIA) TerminarDiscurso(false);   // quem interrompe é o jogador: o grupo só assiste
         }
     }
 }

@@ -104,6 +104,7 @@ namespace Heroi
                 if (b.variantes.Count > 0) f.Vestir(b.variantes[rng.Next(b.variantes.Count)]);
             }
             var conv = go.GetComponent<Conversavel>();
+            if (conv) conv.girar = parado;   // quem passeia vira sozinho para onde anda (os dois giros juntos faziam o morador andar de lado)
             if (conv && falas.Count > 0)
             {
                 var fala = falas[rng.Next(falas.Count)];

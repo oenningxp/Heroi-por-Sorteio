@@ -30,7 +30,6 @@ namespace Heroi
         public bool Vivo => !morto;
         public float AlturaMira => alturaMira;
         public float Vida01 => Mathf.Clamp01(vida / vidaMax);
-        public bool Vulneravel => vulneravel;
         public event System.Action Derrotado;
 
         protected virtual void Awake()
@@ -53,10 +52,10 @@ namespace Heroi
             if (cam) cam.Apresentar(transform, alturaMira * 1.6f, 2.8f);
             yield return new WaitForSeconds(2.8f);
             Hud.Atual?.Cinema(false);
-            Hud.Atual?.BarraChefe(nome, 1f, true);
+            Hud.Atual?.BarraChefe(nome, 1f, true); _barra = true;
             parado = false; _entrando = false;
         }
-        bool _entrando;
+        bool _entrando, _barra, _longe;
 
         /// <summary>Começa a agir sem a cena de entrada (cópias, ajudantes).</summary>
         public void Ativar() => parado = false;
@@ -76,7 +75,9 @@ namespace Heroi
             t += dt; cd -= dt;
             // o herói foi embora da luta: o chefe espera (os golpes em área seguiam ele pelo mundo inteiro)
             var alvoAgora = Alvo();
-            if (alvoAgora == null || Vector3.Distance(alvoAgora.transform.position, transform.position) > 55f) { cd = Mathf.Max(cd, 1.5f); cc.Move(new Vector3(0, _vy, 0) * dt); Animar(0f); return; }
+            bool longe = alvoAgora == null || Vector3.Distance(alvoAgora.transform.position, transform.position) > 55f;
+            if (longe != _longe) { _longe = longe; if (_barra) Hud.Atual?.BarraChefe(nome, Vida01, !longe); }   // a barra só fica na tela de quem está na luta
+            if (longe) { cd = Mathf.Max(cd, 1.5f); cc.Move(new Vector3(0, _vy, 0) * dt); Animar(0f); return; }
             Jogo.EmCombate();
             Vector3 v = IA(dt);
             cc.Move(new Vector3(v.x, _vy, v.z) * dt);
@@ -152,17 +153,20 @@ namespace Heroi
         /// <summary>Janela de dano: o defeito do general aparece.</summary>
         protected void AbrirJanela(float segundos, string texto = "")
         {
-            StartCoroutine(Janela(segundos, texto));
-        }
-
-        IEnumerator Janela(float s, string texto)
-        {
-            vulneravel = true;
+            // já estava aberta: só estica (antes a primeira contagem fechava a segunda no meio)
+            _fimJanela = Mathf.Max(vulneravel ? _fimJanela : 0f, Time.time + segundos);
+            bool nova = !vulneravel; vulneravel = true;
             if (texto != "") Hud.Atual?.Numero(transform.position + Vector3.up * (alturaMira + 1.4f), texto, new Color(1f, 0.85f, 0.3f), true);
             if (_anel == null) { _anel = Efeitos.AnelChao(transform.position, 1.3f, new Color(1f, 0.85f, 0.3f)); _anel.transform.SetParent(transform, true); }
             _anel.SetActive(true);
-            yield return new WaitForSeconds(s);
-            if (!morto) { vulneravel = false; if (_anel) _anel.SetActive(false); }
+            if (nova) StartCoroutine(Janela());
+        }
+        float _fimJanela;
+
+        IEnumerator Janela()
+        {
+            while (!morto && vulneravel && Time.time < _fimJanela) yield return null;
+            vulneravel = false; if (_anel) _anel.SetActive(false);
         }
 
         // ------------------------------------------------------------ ataques
@@ -182,7 +186,7 @@ namespace Heroi
             Destroy(anel); Destroy(dentro);
             Efeitos.Impacto(pos, raio);
             Som.Tocar("acerto", 0.9f, pos);
-            foreach (IAliado v in new IAliado[] { Dario.Atual, Grupo.Atual ? Grupo.Atual.HildaIA : null })
+            foreach (var v in Combate.Aliados())
                 if (v != null && v.Vivo)
                 {
                     var p = v.transform.position; p.y = pos.y;

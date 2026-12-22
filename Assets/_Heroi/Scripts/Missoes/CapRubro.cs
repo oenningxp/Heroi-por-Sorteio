@@ -99,28 +99,37 @@ namespace Heroi
         public override IEnumerator Historia()
         {
             yield return TituloCapitulo();
-            Principal("Entre no vale sob a neblina vermelha", VILA);
-            yield return Falar(
-                L("Dario", "Vale Rubro. Neblina vermelha, árvores mortas, morcegos. Aconchegante.", "DAR_C9_002"),
-                L("Celestina", "Que lugar sinistro. Os preços aqui devem ser ótimos.", "CEL_C9_002"));
-            yield return IrAte(VILA + V(0, 16), "Entre no vale sob a neblina", 10f);
-            yield return Derrotar(Bando(new[] { "morcego_rubro", "servo", "morcego_rubro" }, 4, VILA + V(0, 26), 7f), "Criaturas da neblina!");
-            yield return Falar(
-                L("", "Uma carta lacrada cai do céu, trazida por um morcego de gravata."),
-                L("Dario", "\"A Condessa Valéria convida o Herói Oficial para o Grande Baile. Traje elegante.\"", "DAR_C9_003"),
-                L("Dario", "Esse papel... tem a mesma marca d'água dos convites reais de Pedraluz. Mesma gráfica.", "DAR_C9_004"),
-                L("Lira", "(só sons, fazendo uma coroa, um ponto de interrogação e um X) Hm. HM.", "LIR_C9_001"));
-            Pista(9);
-            yield return FalarCom(_porteiro, "Entregue o convite ao Mordomo, na porta do salão");
-            yield return Falar(
-                L("Mordomo Sombrio", "Convite... em ordem. Traje... (olha a Hilda de armadura) ...aceitável.", "MOR_C9_001"),
-                L("Mordomo Sombrio", "Lembrem: é proibido sangrar no salão. A Condessa é muito... sensível.", "MOR_C9_002"));
-            yield return Coletar(new[] { SALAO + V(-12, -12), SALAO + V(12, -10), SALAO + V(0, -14) }, "pista", "Investigue o salão (3 pistas)", new Color(1f, 0.6f, 0.6f));
-            yield return Falar(
-                L("Dario", "Um diário: \"Hoje alguém cortou o dedo no jantar. Desmaiei de novo. Ninguém pode saber.\"", "DAR_C9_005"),
-                L("Dario", "Garrafas de suco de tomate escondidas. E um frasco de sais pra desmaio.", "DAR_C9_006"),
-                L("Dario", "A vampira mais temida do exército desmaia quando vê sangue!", "DAR_C9_007"),
-                L("Hilda", "(com um brilho estranho nos olhos) Sangue, é? Eu tenho bastante.", "HIL_C9_002"));
+            if (Falta("convite"))
+            {
+                Principal("Entre no vale sob a neblina vermelha", VILA);
+                yield return Falar(
+                    L("Dario", "Vale Rubro. Neblina vermelha, árvores mortas, morcegos. Aconchegante.", "DAR_C9_002"),
+                    L("Celestina", "Que lugar sinistro. Os preços aqui devem ser ótimos.", "CEL_C9_002"));
+                yield return IrAte(VILA + V(0, 16), "Entre no vale sob a neblina", 10f);
+                yield return Derrotar(Bando(new[] { "morcego_rubro", "servo", "morcego_rubro" }, 4, VILA + V(0, 26), 7f), "Criaturas da neblina!");
+                yield return Falar(
+                    L("", "Uma carta lacrada cai do céu, trazida por um morcego de gravata."),
+                    L("Dario", "\"A Condessa Valéria convida o Herói Oficial para o Grande Baile. Traje elegante.\"", "DAR_C9_003"),
+                    L("Dario", "Esse papel... tem a mesma marca d'água dos convites reais de Pedraluz. Mesma gráfica.", "DAR_C9_004"),
+                    L("Lira", "(só sons, fazendo uma coroa, um ponto de interrogação e um X) Hm. HM.", "LIR_C9_001"));
+                Pista(9);
+                Marcar("convite");
+            }
+            if (Falta("pistas"))
+            {
+                yield return FalarCom(_porteiro, "Entregue o convite ao Mordomo, na porta do salão");
+                yield return Falar(
+                    L("Mordomo Sombrio", "Convite... em ordem. Traje... (olha a Hilda de armadura) ...aceitável.", "MOR_C9_001"),
+                    L("Mordomo Sombrio", "Lembrem: é proibido sangrar no salão. A Condessa é muito... sensível.", "MOR_C9_002"));
+                yield return Coletar(new[] { SALAO + V(-12, -12), SALAO + V(12, -10), SALAO + V(0, -14) }, "pista", "Investigue o salão (3 pistas)", new Color(1f, 0.6f, 0.6f));
+                yield return Falar(
+                    L("Dario", "Um diário: \"Hoje alguém cortou o dedo no jantar. Desmaiei de novo. Ninguém pode saber.\"", "DAR_C9_005"),
+                    L("Dario", "Garrafas de suco de tomate escondidas. E um frasco de sais pra desmaio.", "DAR_C9_006"),
+                    L("Dario", "A vampira mais temida do exército desmaia quando vê sangue!", "DAR_C9_007"),
+                    L("Hilda", "(com um brilho estranho nos olhos) Sangue, é? Eu tenho bastante.", "HIL_C9_002"));
+                Marcar("pistas");
+            }
+            else yield return IrAte(SALAO, "Volte ao salão da Condessa", 9f);
             yield return LutaCondessa();
             yield return FimCapitulo();
         }

@@ -190,6 +190,9 @@ namespace Heroi.Editor
                 if (!m || !m.shader || m.shader.name != "Heroi/Toon") continue;
                 bool contorno = m.GetFloat("_OutlineWidth") >= 0.01f; if (!contorno) sem++;
                 if (m.GetShaderPassEnabled("SRPDefaultUnlit") != contorno) { m.SetShaderPassEnabled("SRPDefaultUnlit", contorno); EditorUtility.SetDirty(m); }
+                // só folhagem tem recorte: o resto é opaco de verdade e a placa descarta o que está escondido antes de pintar
+                bool recorte = m.GetFloat("_Cutoff") > 0.001f;
+                if (m.IsKeywordEnabled("_RECORTE") != recorte) { if (recorte) m.EnableKeyword("_RECORTE"); else m.DisableKeyword("_RECORTE"); EditorUtility.SetDirty(m); }
             }
             Debug.Log($"[Heroi] Materiais conferidos: {faltam} faltando, {sem} sem contorno.");
         }
@@ -218,10 +221,25 @@ namespace Heroi.Editor
             try
             {
                 Pasta(RAIZ + "/Resources/Musicas", AudioClipLoadType.Streaming, true, false, 0.7f);
+                Pasta(RAIZ + "/Audio/Musicas", AudioClipLoadType.Streaming, true, false, 0.7f);   // as duas de reserva (calma e luta) ocupavam 60 MB descompactadas
                 Pasta(RAIZ + "/Audio/Falas", AudioClipLoadType.CompressedInMemory, true, true, 0.6f);
             }
             finally { AssetDatabase.StopAssetEditing(); }
             if (n > 0) Debug.Log($"[Heroi] Áudio ajustado: {n} arquivos.");
+        }
+
+        /// <summary>Texturas com "Read/Write" ficam duas vezes na memória (RAM e placa de vídeo), e o jogo não lê nenhuma.</summary>
+        static void TexturasSemCopia()
+        {
+            int n = 0;
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (var g in AssetDatabase.FindAssets("t:Texture2D", new[] { RAIZ }))
+                    if (AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(g)) is TextureImporter ti && ti.isReadable) { ti.isReadable = false; ti.SaveAndReimport(); n++; }
+            }
+            finally { AssetDatabase.StopAssetEditing(); }
+            if (n > 0) Debug.Log($"[Heroi] Texturas sem cópia na RAM: {n}.");
         }
     }
 }

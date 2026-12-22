@@ -106,7 +106,8 @@ namespace Heroi
                     if (h < hMin) hMin = h; if (h > hMax) hMax = h;
                 }
 
-            var lista = new List<Matrix4x4>(porBloco);
+            if (_rascunho == null || _rascunho.Length < porBloco) _rascunho = new Matrix4x4[porBloco];   // uma por tarefa, reaproveitada
+            var lista = _rascunho; int feitas = 0;
             float meio = tamBloco * 0.5f, diag = tamBloco * 0.7072f;
             bool pertoEstrada = Terreno.DistEstrada(bx + meio, bz + meio) < 3.2f + diag;
             for (int i = 0; i < porBloco; i++)
@@ -134,10 +135,13 @@ namespace Heroi
                 if (vila) { if (!NoGramado(x, z)) continue; altura *= 0.52f; larg *= 0.9f; }
                 if (Bloqueado(x, z)) continue;
                 if (pertoEstrada && Terreno.DistEstrada(x, z) < 3.2f) continue;
-                lista.Add(Matriz(x, h - 0.03f, z, ax, ay, az, larg, altura));
+                lista[feitas++] = Matriz(x, h - 0.03f, z, ax, ay, az, larg, altura);
             }
-            return new Bloco { k = k, centro = new Vector3(bx + meio, (hMin + hMax) * 0.5f, bz + meio), alto = (hMax - hMin) * 0.5f + 1f, matrizes = lista.ToArray() };
+            var so = feitas == 0 ? System.Array.Empty<Matrix4x4>() : new Matrix4x4[feitas];
+            System.Array.Copy(lista, so, feitas);
+            return new Bloco { k = k, centro = new Vector3(bx + meio, (hMin + hMax) * 0.5f, bz + meio), alto = (hMax - hMin) * 0.5f + 1f, matrizes = so };
         }
+        [System.ThreadStatic] static Matrix4x4[] _rascunho;
 
         /// <summary>Posição, giro (Z, X, Y) e escala numa matriz, sem chamar a Unity.</summary>
         static Matrix4x4 Matriz(float x, float y, float z, float ax, float ay, float az, float larg, float alto)
@@ -174,7 +178,7 @@ namespace Heroi
                 // os mais próximos primeiro (tira do fim da lista)
                 _fila.Sort((p, q) => Dist2(q, celula).CompareTo(Dist2(p, celula)));
                 // esquece blocos muito longe
-                if (_mapa.Count > 500)
+                if (_mapa.Count > 320)
                 {
                     var fora = new List<Vector2Int>();
                     foreach (var kv in _mapa)
@@ -246,6 +250,7 @@ namespace Heroi
             if (Terreno.EhInterior(c)) return;   // dentro de casa não há grama (antes gerava blocos à toa)
             Pedir(c);
             float d2 = distancia * distancia;
+            _rp.camera = cam;   // o minimapa não precisa de grama
             GeometryUtility.CalculateFrustumPlanes(cam, _planos);
             foreach (var b in _mapa.Values)
             {

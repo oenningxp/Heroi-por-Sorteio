@@ -110,7 +110,7 @@ namespace Heroi.Editor
         [MenuItem("Heroi/Refazer gramados das vilas")]
         static void RefazerGramados()
         {
-            var g = Object.FindFirstObjectByType<Grama>(); if (!g) return;
+            var g = Object.FindAnyObjectByType<Grama>(); if (!g) return;
             GramadosDasVilas(g); EditorUtility.SetDirty(g);
             UnityEditor.SceneManagement.EditorSceneManager.SaveScene(g.gameObject.scene);
         }

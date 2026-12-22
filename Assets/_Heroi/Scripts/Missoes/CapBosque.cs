@@ -50,51 +50,59 @@ namespace Heroi
         public override IEnumerator Historia()
         {
             yield return TituloCapitulo();
-            Principal("Participe do festival da colheita", FESTA);
-            yield return FalarCom(_ancia, "Fale com a Anciã Folha no festival");
-            yield return Falar(
-                L("Anciã Folha", "Bem-vindos ao Festival da Colheita! Comam, dancem, celebrem!", "FOL_C5_001"),
-                L("Celestina", "De graça?", "CEL_C5_001"),
-                L("Anciã Folha", "De graça.", "FOL_C5_002"),
-                L("Celestina", "(emocionada) Eu amo os elfos.", "CEL_C5_002"),
-                L("Anciã Folha", "Só uma coisa esquisita: tem elfo repetido na festa. O mesmo rosto, em vários lugares.", "FOL_C5_003"));
-            var lugares = new[] { FESTA + V(14, 8), FESTA + V(-15, -5), FESTA + V(5, -16), FESTA + V(-6, 15) };
-            var repetidos = new List<Conversavel>();
-            foreach (var p in lugares) repetidos.Add(Npc("Elfo Sorridente", p, Random.value * 6.28f));
-            string[] falas = { "Olá! Eu sou um elfo normal!", "Olá! Eu sou um elfo normal! ...De novo.", "Olá! Por que todo mundo me olha assim?", "Tá bom, tá bom! Eu sou uma CÓPIA!" };
-            for (int i = 0; i < repetidos.Count; i++)
+            if (Falta("elfos"))
             {
-                var e = repetidos[i];
-                yield return FalarCom(e, $"Ache os elfos repetidos ({i}/4)");
-                yield return Falar(L("Elfo Sorridente", falas[i]));
-                var pos = e.transform.position;
-                Object.Destroy(e.gameObject);
-                Efeitos.Brilho(pos + Vector3.up, new Color(0.8f, 0.6f, 1f));
-                var copias = new List<Inimigo>();
-                for (int k = 0; k < 2 + i; k++) { var c = InimigoMundo(host.PrefabInimigo("copia"), pos + new Vector3(Random.Range(-3f, 3f), 0.4f, Random.Range(-3f, 3f))); if (c) copias.Add(c); }
-                yield return Derrotar(copias, "As cópias atacam!");
+                Principal("Participe do festival da colheita", FESTA);
+                yield return FalarCom(_ancia, "Fale com a Anciã Folha no festival");
+                yield return Falar(
+                    L("Anciã Folha", "Bem-vindos ao Festival da Colheita! Comam, dancem, celebrem!", "FOL_C5_001"),
+                    L("Celestina", "De graça?", "CEL_C5_001"),
+                    L("Anciã Folha", "De graça.", "FOL_C5_002"),
+                    L("Celestina", "(emocionada) Eu amo os elfos.", "CEL_C5_002"),
+                    L("Anciã Folha", "Só uma coisa esquisita: tem elfo repetido na festa. O mesmo rosto, em vários lugares.", "FOL_C5_003"));
+                var lugares = new[] { FESTA + V(14, 8), FESTA + V(-15, -5), FESTA + V(5, -16), FESTA + V(-6, 15) };
+                var repetidos = new List<Conversavel>();
+                foreach (var p in lugares) repetidos.Add(Npc("Elfo Sorridente", p, Random.value * 6.28f));
+                string[] falas = { "Olá! Eu sou um elfo normal!", "Olá! Eu sou um elfo normal! ...De novo.", "Olá! Por que todo mundo me olha assim?", "Tá bom, tá bom! Eu sou uma CÓPIA!" };
+                for (int i = 0; i < repetidos.Count; i++)
+                {
+                    var e = repetidos[i];
+                    yield return FalarCom(e, $"Ache os elfos repetidos ({i}/4)");
+                    yield return Falar(L("Elfo Sorridente", falas[i]));
+                    var pos = e.transform.position;
+                    Object.Destroy(e.gameObject);
+                    Efeitos.Brilho(pos + Vector3.up, new Color(0.8f, 0.6f, 1f));
+                    var copias = new List<Inimigo>();
+                    for (int k = 0; k < 2 + i; k++) { var c = InimigoMundo(host.PrefabInimigo("copia"), pos + new Vector3(Random.Range(-3f, 3f), 0.4f, Random.Range(-3f, 3f))); if (c) copias.Add(c); }
+                    yield return Derrotar(copias, "As cópias atacam!");
+                }
+                yield return Falar(
+                    L("Dario", "Cópias. Alguém está enchendo a festa de clones.", "DAR_C5_001"),
+                    L("Anciã Folha", "Só pode ser a Mirabel, a ilusionista do Rei Demônio. O esconderijo dela fica além do bosque das ilusões.", "FOL_C5_004"));
+                Marcar("elfos");
             }
-            yield return Falar(
-                L("Dario", "Cópias. Alguém está enchendo a festa de clones.", "DAR_C5_001"),
-                L("Anciã Folha", "Só pode ser a Mirabel, a ilusionista do Rei Demônio. O esconderijo dela fica além do bosque das ilusões.", "FOL_C5_004"));
-            yield return IrAte(ILUSOES + V(0, 18), "Atravesse o bosque das ilusões (norte)", 5f);
-            yield return Falar(L("", "As árvores giram... e o caminho some."));
-            Jogo.EmCena = true;
-            yield return Escurecer(0.3f);
-            Levar(ILUSOES + V(0, 30));
-            yield return Clarear(0.3f);
-            Jogo.EmCena = false;
-            Rapida("Dario", "Eu já passei por aqui. Tenho certeza que já passei por aqui.");
-            yield return Espera(2f);
-            Rapida("Hilda", "Andar em círculo é ótimo. Parece cama giratória.");
-            var trilha = new[] { ILUSOES + V(-12, 8), ILUSOES + V(10, -4), ILUSOES + V(-4, -18) };
-            var flores = new List<GameObject>();
-            foreach (var p in trilha) { var f = Cilindro(1.2f, 0.1f, p + V(0, 0.08f, 0), Color.white, false); f.GetComponent<Renderer>().sharedMaterial = Efeitos.MaterialBrilho(new Color(0.75f, 0.6f, 1f)); flores.Add(f); }
-            for (int i = 0; i < trilha.Length; i++)
+            if (Falta("ilusoes"))
             {
-                yield return IrAte(trilha[i], $"Siga as flores que brilham ({i + 1}/3)", 4f);
-                if (flores[i]) Object.Destroy(flores[i]);
-                if (i < 2) yield return Derrotar(Bando(new[] { "copia", "espirito" }, 3, trilha[i] + V(0, -6), 5f), "Ilusões no caminho!");
+                yield return IrAte(ILUSOES + V(0, 18), "Atravesse o bosque das ilusões (norte)", 5f);
+                yield return Falar(L("", "As árvores giram... e o caminho some."));
+                Jogo.EmCena = true;
+                yield return Escurecer(0.3f);
+                Levar(ILUSOES + V(0, 30));
+                yield return Clarear(0.3f);
+                Jogo.EmCena = false;
+                Rapida("Dario", "Eu já passei por aqui. Tenho certeza que já passei por aqui.");
+                yield return Espera(2f);
+                Rapida("Hilda", "Andar em círculo é ótimo. Parece cama giratória.");
+                var trilha = new[] { ILUSOES + V(-12, 8), ILUSOES + V(10, -4), ILUSOES + V(-4, -18) };
+                var flores = new List<GameObject>();
+                foreach (var p in trilha) { var f = Cilindro(1.2f, 0.1f, p + V(0, 0.08f, 0), Color.white, false); f.GetComponent<Renderer>().sharedMaterial = Efeitos.MaterialBrilho(new Color(0.75f, 0.6f, 1f)); flores.Add(f); }
+                for (int i = 0; i < trilha.Length; i++)
+                {
+                    yield return IrAte(trilha[i], $"Siga as flores que brilham ({i + 1}/3)", 4f);
+                    if (flores[i]) Object.Destroy(flores[i]);
+                    if (i < 2) yield return Derrotar(Bando(new[] { "copia", "espirito" }, 3, trilha[i] + V(0, -6), 5f), "Ilusões no caminho!");
+                }
+                Marcar("ilusoes");
             }
             yield return IrAte(CLAREIRA + V(0, 14), "Chegue à clareira da Mirabel", 5f);
             yield return LutaMirabel();

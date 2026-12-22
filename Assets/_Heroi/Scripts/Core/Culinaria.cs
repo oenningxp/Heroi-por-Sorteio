@@ -30,6 +30,16 @@ namespace Heroi
         public static Prato Ativo { get; private set; }
         public static float Resta { get; private set; }
 
+        public static void Zerar() { Ativo = null; Resta = 0f; }
+
+        /// <summary>O efeito do prato continua de onde parou ao carregar o jogo.</summary>
+        public static void Restaurar(string id, float resta)
+        {
+            Zerar();
+            if (string.IsNullOrEmpty(id) || resta <= 0f) return;
+            foreach (var p in PRATOS) if (p.id == id) { Ativo = p; Resta = Mathf.Min(resta, DURACAO); }
+        }
+
         static Prato A => Ativo != null && Resta > 0f ? Ativo : null;
         public static float Dano => 1f + (A?.dano ?? 0f);
         public static float Defesa => 1f - (A?.defesa ?? 0f);
@@ -83,6 +93,6 @@ namespace Heroi
             });
         }
 
-        static System.Collections.IEnumerator Depois(string quem, int pagina) { yield return null; yield return null; AbrirCozinha(quem, pagina); }
+        static System.Collections.IEnumerator Depois(string quem, int pagina) { yield return null; yield return null; while (Jogo.EmDialogo) yield return null; AbrirCozinha(quem, pagina); }
     }
 }

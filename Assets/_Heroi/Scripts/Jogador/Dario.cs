@@ -53,6 +53,11 @@ namespace Heroi
         const float POSE_CARGA = 0.22f, TEMPO_CARGA = 0.85f, SEGURAR_PARA_CARREGAR = 0.3f;
         const float ROLAR_VEL = 1.8f, ROLAR_DUR = 1.47f / 1.8f;
 
+        /// <summary>Em água funda: boia e nada (sem golpe, pulo, rolamento nem habilidade).</summary>
+        public bool Nadando { get; private set; }
+        const float NADAR = 3.4f, NADAR_RAPIDO = 5f;
+        string _animNado = ""; float _tMarola;
+
         enum Estado { Livre, Golpe, Recuperar, Carregar, Rolar, Dano, Morto, Habilidade }
         Estado _estado = Estado.Livre;
         float _t, _dur;
@@ -82,8 +87,6 @@ namespace Heroi
         public bool Vivo => !Morto;
         public float VelocidadeAtual => new Vector3(_vel.x, 0, _vel.z).magnitude;
         public string EstadoTexto => _estado.ToString();
-        public string GolpeAtual => _golpe;
-        public bool CriticoGarantido => _criticoGarantido;
         public float Carga => _carga;
 
         public event System.Action<float, float> VidaMudou;
@@ -128,7 +131,7 @@ namespace Heroi
             if (podeControlar)
             {
                 if (Controles.Atacar.WasPressedThisFrame() && !Jogo.MouseSolto) { _bufferAtaque = 0.25f; _segurando = true; _tSegurando = 0f; }
-                if (Controles.Atacar.WasReleasedThisFrame()) _segurando = false;
+                if (!Controles.Atacar.IsPressed()) _segurando = false;   // soltar com o menu aberto também conta
                 if (Controles.Esquivar.WasPressedThisFrame()) _bufferEsquiva = 0.2f;
                 if (Controles.Travar.WasPressedThisFrame()) AlternarTrava();
             }
@@ -154,6 +157,7 @@ namespace Heroi
             _noChao = _cc.isGrounded;
             if (_noChao) { _coyote = 0.12f; if (_vy < 0f) _vy = -2f; }
             else { _coyote -= dt; _vy -= gravidade * (_vy < 0 ? 1.35f : 1f) * dt; }
+            Nadar(dt);
             _cc.Move(new Vector3(_vel.x, _vy, _vel.z) * dt);
 
             // o modelo gira suave para a direção desejada
@@ -162,23 +166,44 @@ namespace Heroi
             if (anim)
             {
                 anim.SetFloat(HashVel, _estado == Estado.Livre ? VelocidadeAtual : 0f, 0.08f, dt);
-                anim.SetBool(HashNoChao, _noChao);
+                anim.SetBool(HashNoChao, _noChao || Nadando);
+                string nado = !Nadando || _estado != Estado.Livre ? "" : VelocidadeAtual > 0.6f ? "Swim_Fwd_Loop" : "Swim_Idle_Loop";
+                if (nado != _animNado) { _animNado = nado; if (nado != "") Tocar(nado, 1f, 0.25f); else if (_estado == Estado.Livre) Tocar("Locomocao", 1f, 0.2f); }
             }
             Regenerar(dt);
             Passos(dt);
             if (transform.position.y < -30f) Teleportar(_inicio);
         }
 
+        /// <summary>Rio, lago e mar: quando não dá mais pé o corpo boia com o peito na linha d'água, e a cada braçada abre uma marola.</summary>
+        void Nadar(float dt)
+        {
+            bool agora = Terreno.Boia(transform.position, out float falta);
+            if (agora != Nadando)
+            {
+                Nadando = agora;
+                if (espada) espada.gameObject.SetActive(!agora);   // a espada vai nas costas (e não na mão que dá a braçada)
+                if (agora) { if (_vy < -3f) { Efeitos.Respingo(transform.position); Som.Tocar("pocao", 0.7f); } SoltarTrava(); _segurando = false; }
+            }
+            if (!agora) return;
+            _noChao = false; _coyote = 0f;
+            float balanco = Mathf.Sin(Time.time * 2.1f) * 0.05f;
+            _vy = Mathf.Clamp((falta + balanco) * 7f, -2f, 3.5f);
+            _tMarola -= dt * (VelocidadeAtual > 0.6f ? 1f : 0.35f);
+            if (_tMarola <= 0f) { _tMarola = 0.5f; Efeitos.Marola(transform.position + Frente() * 0.35f, 1.5f); if (VelocidadeAtual > 0.6f) Som.Tocar("rolar", 0.12f); }
+        }
+
         void EstadoLivre(float dt, Vector3 dir, bool podeControlar)
         {
             bool correndo = podeControlar && Controles.Correr.IsPressed() && dir.sqrMagnitude > 0.1f;
-            float vAlvo = (correndo ? velocidadeCorrer : velocidade) * dir.magnitude;
+            float vAlvo = (Nadando ? (correndo ? NADAR_RAPIDO : NADAR) : correndo ? velocidadeCorrer : velocidade) * dir.magnitude;
             Vector3 alvo = dir.sqrMagnitude > 0.001f ? dir.normalized * vAlvo : Vector3.zero;
-            float acel = alvo.sqrMagnitude > _vel.sqrMagnitude ? 40f : 30f;
+            float acel = Nadando ? 9f : alvo.sqrMagnitude > _vel.sqrMagnitude ? 40f : 30f;
             _vel = Vector3.MoveTowards(_vel, alvo, acel * dt);
             if (dir.sqrMagnitude > 0.01f) _yawModelo = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
 
             if (!podeControlar) return;
+            if (Nadando) { _bufferAtaque = 0f; _bufferEsquiva = 0f; return; }
             if (Controles.Pular.WasPressedThisFrame() && _coyote > 0f)
             {
                 _vy = forcaPulo; _coyote = 0f;
@@ -265,6 +290,7 @@ namespace Heroi
             // a animação sobe até a pose de espada erguida e fica parada lá
             if (anim) anim.speed = _t < POSE_CARGA ? 1f : 0f;
             if (dir.sqrMagnitude > 0.05f) _yawModelo = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+            if (_bufferEsquiva > 0f) { _segurando = false; Rolar(dir); return true; }   // carregando também dá para esquivar
             _carga = Mathf.Clamp01(_t / TEMPO_CARGA);
             if (_carga >= 1f && !_cargaCheia) { _cargaCheia = true; Som.Tocar("critico", 0.5f); cam.KickFov(3f); Efeitos.Brilho(espada ? espada.position : transform.position + Vector3.up, new Color(1f, 0.85f, 0.4f)); }
             if (!_segurando)
@@ -287,7 +313,7 @@ namespace Heroi
                 float dist = d.magnitude;
                 if (dist > g.alcance + 0.6f) continue;
                 if (dist > 0.3f && Vector3.Dot(frente, d / dist) < g.cone) continue;
-                bool critico = _criticoGarantido || Random.value < chanceCritico;
+                bool critico = _criticoGarantido || Random.value < chanceCritico + Equipamento.CriticoExtra;
                 float dano = g.dano * _multDano * multDano * Habilidades.BonusDano * (critico ? 1.8f : 1f) * Random.Range(0.92f, 1.08f);
                 a.ReceberDano(dano, critico, (d.sqrMagnitude > 0.01f ? d.normalized : frente) * g.empurrao, g.pesado);
                 Efeitos.Faisca(a.transform.position + Vector3.up * a.AlturaMira, critico);
@@ -441,7 +467,7 @@ namespace Heroi
 
         void AlternarTrava()
         {
-            if (AlvoTravado != null) { AlvoTravado = null; cam.AlvoTravado = null; return; }
+            if (AlvoTravado != null) { SoltarTrava(); return; }
             IAlvo melhor = null; float nota = float.MaxValue;
             Vector3 fc = cam.FrenteChao;
             foreach (var a in Combate.Alvos)
@@ -461,11 +487,10 @@ namespace Heroi
         void VerificarTrava()
         {
             if (AlvoTravado == null) return;
-            if (!AlvoTravado.Vivo || Vector3.Distance(AlvoTravado.transform.position, transform.position) > 26f)
-            {
-                AlvoTravado = null; cam.AlvoTravado = null;
-            }
+            if (!AlvoTravado.Vivo || Vector3.Distance(AlvoTravado.transform.position, transform.position) > 26f) SoltarTrava();
         }
+
+        public void SoltarTrava() { AlvoTravado = null; if (cam) cam.AlvoTravado = null; }
 
         // ---------------------------------------------------------------- utilidades
 
@@ -513,10 +538,10 @@ namespace Heroi
         // ---------------------------------------------------------------- grupo jogável (Tab) e habilidades (E/Q)
 
         /// <summary>Pode começar uma habilidade agora? (não no meio de golpe pesado, rolamento, dano ou caído)</summary>
-        public bool PodeUsarHabilidade => _estado == Estado.Livre || _estado == Estado.Recuperar || _estado == Estado.Golpe;
+        public bool PodeUsarHabilidade => !Nadando && PodeAgirNoChao;
+        bool PodeAgirNoChao => _estado == Estado.Livre || _estado == Estado.Recuperar || _estado == Estado.Golpe;
         /// <summary>A suprema também corta o tranco de um golpe recebido (senão, cercado, ela nunca saía).</summary>
-        public bool PodeUsarSuprema => PodeUsarHabilidade || _estado == Estado.Dano;
-        public bool EmHabilidade => _estado == Estado.Habilidade;
+        public bool PodeUsarSuprema => PodeUsarHabilidade || (_estado == Estado.Dano && !Nadando);
 
         /// <summary>Vira o corpo para um ponto (conversas).</summary>
         public void OlharPara(Vector3 p)
@@ -528,7 +553,10 @@ namespace Heroi
         /// <summary>O Tab trocou de personagem: este corpo recebe outro modelo (e a vida dela).</summary>
         public void AssumirCorpo(Animator novoAnim, Transform novoModelo, Transform novaEspada, float novaVidaMax, float novaVida)
         {
+            if (espada) espada.gameObject.SetActive(true);
             anim = novoAnim; modelo = novoModelo; espada = novaEspada;
+            if (espada) espada.gameObject.SetActive(!Nadando);
+            _animNado = "";
             vidaMax = novaVidaMax; vida = Mathf.Clamp(novaVida, 1f, vidaMax);
             if (Rastro.Atual) Rastro.Atual.ativo = false;
             _segurando = false; _bufferAtaque = 0f; _bufferEsquiva = 0f; _carga = 0f;

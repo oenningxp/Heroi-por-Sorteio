@@ -324,7 +324,7 @@ namespace Heroi.Editor
                 for (float s = 0; s <= len; s += 0.75f)
                 {
                     var p = a + d / len * s;
-                    var tronco = Primitiva(PrimitiveType.Cylinder, quartel.transform, NoChao(p.x, p.z, 1.4f), new Vector3(0.6f, 1.5f + (float)_rng.NextDouble() * 0.3f, 0.6f), pau);
+                    Primitiva(PrimitiveType.Cylinder, quartel.transform, NoChao(p.x, p.z, 1.4f), new Vector3(0.6f, 1.5f + (float)_rng.NextDouble() * 0.3f, 0.6f), pau);
                 }
                 var c = new GameObject("ColisaoMuro"); c.transform.SetParent(quartel.transform);
                 c.transform.position = NoChao((a.x + b.x) / 2f, (a.z + b.z) / 2f, 1.5f);

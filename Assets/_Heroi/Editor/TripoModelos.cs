@@ -145,7 +145,7 @@ namespace Heroi.Editor
             if (tex != null)
             {
                 var ti = (TextureImporter)AssetImporter.GetAtPath(tex);
-                if (ti.maxTextureSize > 2048 || !ti.sRGBTexture || !ti.isReadable) { ti.maxTextureSize = 2048; ti.sRGBTexture = true; ti.isReadable = true; ti.SaveAndReimport(); }
+                if (ti.maxTextureSize > 2048 || !ti.sRGBTexture || ti.isReadable) { ti.maxTextureSize = 2048; ti.sRGBTexture = true; ti.isReadable = false; ti.SaveAndReimport(); }   // sem cópia na RAM: ninguém lê os pixels no jogo
                 mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tex));
             }
             mat.SetColor("_BaseColor", Color.white);

@@ -164,6 +164,27 @@ namespace Heroi
             Object.Destroy(anel, 0.6f);
         }
 
+        /// <summary>Marola: um anel que abre na superfície da água e some.</summary>
+        public static void Marola(Vector3 pos, float raio = 1.4f, float vida = 1.2f)
+        {
+            var go = new GameObject("Marola"); go.transform.position = new Vector3(pos.x, Terreno.AGUA + 0.05f, pos.z);
+            var lr = go.AddComponent<LineRenderer>();
+            lr.useWorldSpace = false; lr.loop = true; lr.positionCount = 28; lr.widthMultiplier = 0.09f;
+            for (int i = 0; i < 28; i++) { float a = i * Mathf.PI * 2f / 28f; lr.SetPosition(i, new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a))); }
+            lr.sharedMaterial = MatParticula(); lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var m = go.AddComponent<MarolaFx>(); m.linha = lr; m.raio = raio; m.vida = vida;
+        }
+
+        /// <summary>Respingo de quem cai na água.</summary>
+        public static void Respingo(Vector3 pos)
+        {
+            pos.y = Terreno.AGUA + 0.1f;
+            var ps = Novo("Respingo", pos, new Color(0.8f, 0.95f, 1f, 0.9f), 34, 5.5f, 0.28f, 0.8f, 1.6f);
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 34f; sh.radius = 0.5f;
+            ps.transform.rotation = Quaternion.Euler(-90, 0, 0);
+            Marola(pos, 2.6f, 1.4f); Marola(pos, 1.6f, 1.1f);
+        }
+
         /// <summary>Ondas do ronco da Hilda.</summary>
         public static void Ondas(Vector3 pos)
         {
@@ -193,6 +214,20 @@ namespace Heroi
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             return raiz;
+        }
+    }
+
+    /// <summary>Abre e apaga uma marola.</summary>
+    public class MarolaFx : MonoBehaviour
+    {
+        public LineRenderer linha; public float raio = 1.4f, vida = 1.2f;
+        float _t;
+        void Update()
+        {
+            _t += Time.deltaTime; float k = _t / vida;
+            if (k >= 1f) { Destroy(gameObject); return; }
+            transform.localScale = Vector3.one * Mathf.Lerp(0.25f, raio, 1f - (1f - k) * (1f - k));
+            var c = new Color(0.85f, 0.96f, 1f, 0.55f * (1f - k)); linha.startColor = linha.endColor = c;
         }
     }
 }

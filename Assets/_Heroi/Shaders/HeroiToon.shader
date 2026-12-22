@@ -34,6 +34,7 @@ Shader "Heroi/Toon"
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
 
         HLSLINCLUDE
+        #pragma shader_feature_local_fragment _ _RECORTE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
@@ -61,6 +62,12 @@ Shader "Heroi/Toon"
         CBUFFER_END
         half _HeroiNoite;   // 0 = dia, 1 = noite (Clima.cs)
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+        // recorte alfa só em quem tem (folhas, trigo): nos opacos o "clip" impedia a placa de descartar cedo o que está escondido
+        #if defined(_RECORTE)
+            #define RECORTAR(a) clip((a) - _Cutoff);
+        #else
+            #define RECORTAR(a)
+        #endif
         ENDHLSL
 
         Pass
@@ -76,7 +83,6 @@ Shader "Heroi/Toon"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
-            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
@@ -135,7 +141,7 @@ Shader "Heroi/Toon"
                 half lum = dot(albedo, half3(0.299, 0.587, 0.114));
                 albedo = lerp(albedo, lum * _TingirCor.rgb * 1.8, _Tingir);
                 albedo *= lerp(half3(1,1,1), half3(0.12, 0.16, 0.36), _HeroiNoite * _NoiteEscurece);
-                clip(tex.a * _BaseColor.a - _Cutoff);
+                RECORTAR(tex.a * _BaseColor.a)
 
                 half3 n = normalize(i.normalWS) * (frente ? 1 : -1);
                 if (_NormalFofa > 0.5) n = normalize(i.normalWS);
@@ -146,11 +152,6 @@ Shader "Heroi/Toon"
                 // sombra tingida + luz ambiente (o gradiente do céu dá o "rebote")
                 half3 amb = SampleSH(n);
                 half3 sombra = albedo * _ShadeColor.rgb;
-                #if defined(_SCREEN_SPACE_OCCLUSION)
-                // cantos e encontros um pouco mais escuros (nível Bonito); pega mais na sombra do que no lado da luz
-                AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.positionCS));
-                sombra *= ao.indirectAmbientOcclusion; amb *= ao.indirectAmbientOcclusion;
-                #endif
                 half3 cor = lerp(sombra, albedo, luzLado) * luz.color * 0.82;
                 cor += albedo * amb * 0.32;
 
@@ -250,7 +251,7 @@ Shader "Heroi/Toon"
             }
             half4 frag(V i) : SV_Target
             {
-                clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a - _Cutoff);
+                RECORTAR(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a)
                 return 0;
             }
             ENDHLSL
@@ -268,7 +269,7 @@ Shader "Heroi/Toon"
             struct A { float4 positionOS:POSITION; float2 uv:TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct V { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; };
             V vert(A v) { UNITY_SETUP_INSTANCE_ID(v); V o; o.positionCS = TransformObjectToHClip(v.positionOS.xyz); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); return o; }
-            half frag(V i) : SV_Target { clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a - _Cutoff); return i.positionCS.z; }
+            half frag(V i) : SV_Target { RECORTAR(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a) return i.positionCS.z; }
             ENDHLSL
         }
 
@@ -284,7 +285,7 @@ Shader "Heroi/Toon"
             struct A { float4 positionOS:POSITION; float3 normalOS:NORMAL; float2 uv:TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct V { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; half3 n:TEXCOORD1; };
             V vert(A v) { UNITY_SETUP_INSTANCE_ID(v); V o; o.positionCS = TransformObjectToHClip(v.positionOS.xyz); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); o.n = TransformObjectToWorldNormal(v.normalOS); return o; }
-            half4 frag(V i) : SV_Target { clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a - _Cutoff); return half4(normalize(i.n), 0); }
+            half4 frag(V i) : SV_Target { RECORTAR(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a) return half4(normalize(i.n), 0); }
             ENDHLSL
         }
     }

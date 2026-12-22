@@ -58,28 +58,36 @@ namespace Heroi
         public override IEnumerator Historia()
         {
             yield return TituloCapitulo();
-            Principal("Chegue à vila de Picos de Cinza", VILA);
-            yield return Falar(
-                L("Dario", "Picos de Cinza. Deveria estar fervendo. Tá... frio?", "DAR_C7_001"),
-                L("Celestina", "Cobertor abençoado: seis moedas.", "CEL_C7_001"),
-                L("Hilda", "(encostada numa rocha) Essa pedra ainda tá quente. Fico aqui. Não sinto frio nenhum.", "HIL_C7_002"));
-            yield return FalarCom(_mestra, "Fale com a Mestra Brasa na vila");
-            yield return Falar(
-                L("Mestra Brasa", "O vulcão esfriou e a lava endureceu. O reino inteiro tá congelando.", "BRA_C7_003"),
-                L("Mestra Brasa", "O guardião do vulcão é o Ignatius, um demônio do fogo. E ele... pegou um resfriado.", "BRA_C7_004"),
-                L("Dario", "Um demônio do fogo gripado.", "DAR_C7_002"),
-                L("Mestra Brasa", "Cada espirro dele apaga a própria chama. Por isso o vulcão apagou.", "BRA_C7_005"));
-            var subida = new[] { V(30, 25), V(35, -15), CRATERA + V(10, 30) };
-            for (int i = 0; i < subida.Length; i++)
+            if (Falta("vila"))
             {
-                yield return IrAte(subida[i], $"Suba a montanha vulcânica ({i + 1}/3)", 6f);
-                yield return Derrotar(Bando(new[] { "salamandra", "diabrete", "salamandra" }, 3 + i, subida[i] + V(0, -6), 6f), "Criaturas do vulcão!");
+                Principal("Chegue à vila de Picos de Cinza", VILA);
+                yield return Falar(
+                    L("Dario", "Picos de Cinza. Deveria estar fervendo. Tá... frio?", "DAR_C7_001"),
+                    L("Celestina", "Cobertor abençoado: seis moedas.", "CEL_C7_001"),
+                    L("Hilda", "(encostada numa rocha) Essa pedra ainda tá quente. Fico aqui. Não sinto frio nenhum.", "HIL_C7_002"));
+                yield return FalarCom(_mestra, "Fale com a Mestra Brasa na vila");
+                yield return Falar(
+                    L("Mestra Brasa", "O vulcão esfriou e a lava endureceu. O reino inteiro tá congelando.", "BRA_C7_003"),
+                    L("Mestra Brasa", "O guardião do vulcão é o Ignatius, um demônio do fogo. E ele... pegou um resfriado.", "BRA_C7_004"),
+                    L("Dario", "Um demônio do fogo gripado.", "DAR_C7_002"),
+                    L("Mestra Brasa", "Cada espirro dele apaga a própria chama. Por isso o vulcão apagou.", "BRA_C7_005"));
+                Marcar("vila");
             }
-            yield return Coletar(new[] { CRATERA + V(-12, 26), CRATERA + V(12, 24) }, "amostra de lava fria", "Pegue amostras da lava endurecida", new Color(0.9f, 0.5f, 0.3f));
-            yield return Falar(
-                L("Dario", "Essa lava não esfriou sozinha. Tem gelo DENTRO dela. Gelo que veio do norte.", "DAR_C7_003"),
-                L("Lira", "(só sons, fazendo um relógio com o dedo e depois tremendo de frio) Hm-hm!", "LIR_C7_001"),
-                L("Hilda", "Ela disse que tá com frio. Eu não tô.", "HIL_C7_003"));
+            if (Falta("subida"))
+            {
+                var subida = new[] { V(30, 25), V(35, -15), CRATERA + V(10, 30) };
+                for (int i = 0; i < subida.Length; i++)
+                {
+                    yield return IrAte(subida[i], $"Suba a montanha vulcânica ({i + 1}/3)", 6f);
+                    yield return Derrotar(Bando(new[] { "salamandra", "diabrete", "salamandra" }, 3 + i, subida[i] + V(0, -6), 6f), "Criaturas do vulcão!");
+                }
+                yield return Coletar(new[] { CRATERA + V(-12, 26), CRATERA + V(12, 24) }, "amostra de lava fria", "Pegue amostras da lava endurecida", new Color(0.9f, 0.5f, 0.3f));
+                yield return Falar(
+                    L("Dario", "Essa lava não esfriou sozinha. Tem gelo DENTRO dela. Gelo que veio do norte.", "DAR_C7_003"),
+                    L("Lira", "(só sons, fazendo um relógio com o dedo e depois tremendo de frio) Hm-hm!", "LIR_C7_001"),
+                    L("Hilda", "Ela disse que tá com frio. Eu não tô.", "HIL_C7_003"));
+                Marcar("subida");
+            }
             yield return IrAte(CRATERA + V(0, 16), "Entre na cratera", 5f);
             yield return LutaIgnatius();
             yield return Falar(
@@ -238,6 +246,7 @@ namespace Heroi
         float _cd;
         public bool Vivo => chefe != null && chefe.Vivo;
         public float AlturaMira => 0.6f;
+        public bool SoDoJogador => true;
 
         void Start()
         {
@@ -259,7 +268,7 @@ namespace Heroi
 
         public void ReceberDano(float qtd, bool critico, Vector3 empurrao, bool pesado)
         {
-            if (_cd > 0f) return;
+            if (_cd > 0f || Combate.DaIA) return;
             _cd = 1f;
             Efeitos.Poeira(transform.position + Vector3.up * 0.6f);
             if (chefe && Vector3.Distance(chefe.transform.position, transform.position) < 9f) chefe.Espirrar();

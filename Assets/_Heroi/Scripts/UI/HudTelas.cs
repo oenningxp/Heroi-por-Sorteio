@@ -74,20 +74,13 @@ namespace Heroi
             else primeiro = ItemInicial("Novo jogo", () => SairTelaInicial(null));
             ItemInicial("Opções", () => { _telaIniLado.Clear(); _telaIniLado.Add(PainelOpcoes()); });
             ItemInicial("Créditos", () => { _telaIniLado.Clear(); _telaIniLado.Add(TextoCreditos(false)); });
-            ItemInicial("Sair", () =>
-            {
-#if UNITY_EDITOR
-                UnityEditor.EditorApplication.isPlaying = false;
-#else
-                Application.Quit();
-#endif
-            });
-            primeiro?.Focus();
+            ItemInicial("Sair", SairDoJogo);
+            Marcar(primeiro);
         }
 
         Button ItemInicial(string texto, System.Action acao)
         {
-            var b = new Button(() => { Som.Tocar("clique", 0.5f); acao(); }) { text = texto };
+            var b = new Button(() => { Som.Tocar("clique", 0.5f); acao(); }) { text = texto, focusable = false };
             b.style.backgroundColor = Color.clear; Borda(b, 0, Color.clear);
             b.style.borderLeftWidth = 4; b.style.borderLeftColor = Color.clear;
             b.style.unityTextAlign = TextAnchor.MiddleLeft;
@@ -100,10 +93,8 @@ namespace Heroi
                 b.style.color = sim ? new Color(1f, 0.92f, 0.65f) : new Color(0.95f, 0.93f, 0.86f);
                 b.style.backgroundColor = sim ? new Color(1f, 1f, 1f, 0.06f) : Color.clear;
             }
-            b.RegisterCallback<PointerEnterEvent>(_ => Aceso(true));
-            b.RegisterCallback<PointerLeaveEvent>(_ => Aceso(false));
-            b.RegisterCallback<FocusInEvent>(_ => Aceso(true));
-            b.RegisterCallback<FocusOutEvent>(_ => Aceso(false));
+            b.userData = (System.Action<bool>)Aceso;   // o realce das setas e do controle acende o próprio item
+            b.RegisterCallback<PointerEnterEvent>(_ => Marcar(b));
             _telaIniMenu.Add(b);
             return b;
         }
@@ -115,13 +106,7 @@ namespace Heroi
             var d = Rotulo(_telaIniLado, "O progresso salvo (capítulos, mochila, equipamento e mapa) será apagado. Não dá para desfazer.", 24, new Color(0.95f, 0.93f, 0.86f), nunito, false);
             d.style.whiteSpace = WhiteSpace.Normal; d.style.marginTop = 14; d.style.maxWidth = 760;
             var linha = new VisualElement(); linha.style.flexDirection = FlexDirection.Row; linha.style.marginTop = 30;
-            linha.Add(BotaoTexto("Sim, apagar e começar", new Color(0.85f, 0.45f, 0.4f), () =>
-            {
-                Progresso.ApagarSave();
-                TituloPassou = true; NaTelaInicial = false;
-                Time.timeScale = 1f; Jogo.Pausado = false;
-                UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
-            }));
+            linha.Add(BotaoTexto("Sim, apagar e começar", new Color(0.85f, 0.45f, 0.4f), ComecarDoZero));
             linha.Add(BotaoTexto("Voltar", Ouro, MenuInicial));
             _telaIniLado.Add(linha);
         }
@@ -151,7 +136,7 @@ namespace Heroi
                     var est = EstatuaDoReino(regiaoId);
                     if (est)
                     {
-                        var b = new Button(() => SairTelaInicial(() => est.ViajarAqui())) { text = "Ir" };
+                        var b = new Button(() => SairTelaInicial(() => est.ViajarAqui())) { text = "Ir", focusable = false };
                         b.style.height = 40; b.style.width = 70; Redondo(b, 20); b.style.backgroundColor = Ouro; Borda(b, 2, Creme);
                         b.style.color = Ardosia; b.style.fontSize = 20; b.style.unityFontStyleAndWeight = FontStyle.Bold;
                         l.Add(b);

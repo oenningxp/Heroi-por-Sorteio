@@ -21,7 +21,7 @@ namespace Heroi
             if (Progresso.NomeDoSave == "save0.json") { Debug.LogWarning("[Medidor] precisa de -save outro_nome"); return; }
             Hud.TituloPassou = true;
             // save próprio com o mundo aberto e os capítulos feitos: nenhuma cena começa no meio da medida
-            var fl = new StringBuilder("\"final_feito\"");
+            var fl = new StringBuilder("\"final_feito\",\"epilogo_visto\"");
             for (int c = 2; c <= 10; c++) fl.Append($",\"cap{c}_feito\"");
             File.WriteAllText(Path.Combine(Application.persistentDataPath, Progresso.NomeDoSave),
                 "{\"etapa\":20,\"moedas\":500,\"xp\":0,\"nivel\":12,\"pocoes\":3,\"vida\":-1,\"temPos\":false,\"hora\":10,\"flags\":[" + fl + "],\"estatuas\":[\"praca\"],\"missoes\":[],\"mochila\":[],\"explorado\":\"\"}");

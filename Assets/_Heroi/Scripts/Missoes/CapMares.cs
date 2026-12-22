@@ -77,40 +77,54 @@ namespace Heroi
         public override IEnumerator Historia()
         {
             yield return TituloCapitulo();
-            Principal("Chegue ao porto de Marés de Coral", VILA);
-            yield return FalarCom(_capitao, "Fale com o Capitão do Porto");
-            yield return Falar(
-                L("Capitão do Porto", "Ninguém sai, ninguém entra. Os navios do Almirante Maresia cercaram a baía.", "CAP_C3_002"),
-                L("Dario", "E se a gente for até o navio dele?", "DAR_C3_001"),
-                L("Capitão do Porto", "Precisa de barco. O Armador Quilha tem um. Mas ele é... difícil de negociar.", "CAP_C3_003"),
-                L("Celestina", "Difícil de negociar? Deixa comigo.", "CEL_C3_002"));
-            yield return FalarCom(_armador, "Consiga um barco com o Armador Quilha");
-            int perdeu = Mathf.Min(40, Jogo.Moedas);
-            yield return Falar(
-                L("Armador Quilha", "O Lambari? Barco bom. Oitenta moedas.", "QUI_C3_001"),
-                L("Celestina", "Oitenta? Ofereço vinte e uma bênção.", "CEL_C3_003"),
-                L("Armador Quilha", "Setenta.", "QUI_C3_002"),
-                L("Celestina", "Vinte e cinco e eu rezo pelo seu barco.", "CEL_C3_004"),
-                L("Armador Quilha", "Fechado em quarenta, e você para de rezar.", "QUI_C3_003"),
-                L("Celestina", "Ótimo! Pago com a bolsa do grupo... que... onde está a bolsa do grupo?", "CEL_C3_005"),
-                L("Dario", "Você estava segurando.", "DAR_C3_002"),
-                L("Celestina", "Caiu no mar. Mas o negócio está fechado! Pagamos com o que sobrou.", "CEL_C3_006"));
-            Jogo.GastarMoedas(perdeu);
-            yield return IrAteMundo(_cais, "Vá até o cais (leste, na praia)", 8f);
-            var piratas = new List<Inimigo>();
-            foreach (var t in new[] { "pirata", "caranguejo", "pirata", "caranguejo" })
+            int perdeu = 40;
+            if (Falta("barco"))
             {
-                var p = _cais + new Vector3(-10f + Random.Range(-4f, 4f), 0, Random.Range(-6f, 6f)); p.y = Terreno.Altura(p.x, p.z) + 0.4f;
-                var e = InimigoMundo(host.PrefabInimigo(t), p); if (e) piratas.Add(e);
+                Principal("Chegue ao porto de Marés de Coral", VILA);
+                yield return FalarCom(_capitao, "Fale com o Capitão do Porto");
+                yield return Falar(
+                    L("Capitão do Porto", "Ninguém sai, ninguém entra. Os navios do Almirante Maresia cercaram a baía.", "CAP_C3_002"),
+                    L("Dario", "E se a gente for até o navio dele?", "DAR_C3_001"),
+                    L("Capitão do Porto", "Precisa de barco. O Armador Quilha tem um. Mas ele é... difícil de negociar.", "CAP_C3_003"),
+                    L("Celestina", "Difícil de negociar? Deixa comigo.", "CEL_C3_002"));
+                yield return FalarCom(_armador, "Consiga um barco com o Armador Quilha");
+                perdeu = Mathf.Min(40, Jogo.Moedas);
+                yield return Falar(
+                    L("Armador Quilha", "O Lambari? Barco bom. Oitenta moedas.", "QUI_C3_001"),
+                    L("Celestina", "Oitenta? Ofereço vinte e uma bênção.", "CEL_C3_003"),
+                    L("Armador Quilha", "Setenta.", "QUI_C3_002"),
+                    L("Celestina", "Vinte e cinco e eu rezo pelo seu barco.", "CEL_C3_004"),
+                    L("Armador Quilha", "Fechado em quarenta, e você para de rezar.", "QUI_C3_003"),
+                    L("Celestina", "Ótimo! Pago com a bolsa do grupo... que... onde está a bolsa do grupo?", "CEL_C3_005"),
+                    L("Dario", "Você estava segurando.", "DAR_C3_002"),
+                    L("Celestina", "Caiu no mar. Mas o negócio está fechado! Pagamos com o que sobrou.", "CEL_C3_006"));
+                Jogo.GastarMoedas(perdeu);
+                Marcar("barco");
             }
-            yield return Derrotar(piratas, "Piratas no cais! Defenda o barco");
-            yield return Falar(
-                L("Dario", "Olha só: uma bolsa boiando aqui no cais. Que sorte.", "DAR_C3_003"),
-                L("Celestina", "ESSA É A BOLSA DO GRUPO!", "CEL_C3_007"),
-                L("Dario", "Era. Agora é a bolsa que eu achei.", "DAR_C3_004"));
-            Jogo.GanharMoedas(perdeu / 2);
-            yield return IrAteMundo(_cais + Vector3.right * 28f, "Embarque no Lambari (ponta do cais)", 4f);
-            yield return Travessia();
+            if (Falta("cais"))
+            {
+                yield return IrAteMundo(_cais, "Vá até o cais (leste, na praia)", 8f);
+                var piratas = new List<Inimigo>();
+                foreach (var t in new[] { "pirata", "caranguejo", "pirata", "caranguejo" })
+                {
+                    var p = _cais + new Vector3(-10f + Random.Range(-4f, 4f), 0, Random.Range(-6f, 6f)); p.y = Terreno.Altura(p.x, p.z) + 0.4f;
+                    var e = InimigoMundo(host.PrefabInimigo(t), p); if (e) piratas.Add(e);
+                }
+                yield return Derrotar(piratas, "Piratas no cais! Defenda o barco");
+                yield return Falar(
+                    L("Dario", "Olha só: uma bolsa boiando aqui no cais. Que sorte.", "DAR_C3_003"),
+                    L("Celestina", "ESSA É A BOLSA DO GRUPO!", "CEL_C3_007"),
+                    L("Dario", "Era. Agora é a bolsa que eu achei.", "DAR_C3_004"));
+                Jogo.GanharMoedas(perdeu / 2);
+                Marcar("cais");
+            }
+            if (Falta("travessia"))
+            {
+                yield return IrAteMundo(_cais + Vector3.right * 28f, "Embarque no Lambari (ponta do cais)", 4f);
+                yield return Travessia();
+                Marcar("travessia");
+            }
+            else yield return IrAteMundo(_cais, "Volte ao cais para abordar o navio do Almirante Maresia", 10f);
             ObjetivoMundo("Aborde o navio do Almirante Maresia", _navioAlmirante);
             yield return Falar(
                 L("Dario", "Lá está ele. O Vômito Negro. O navio do Almirante.", "DAR_C3_007"),
@@ -118,6 +132,7 @@ namespace Heroi
                 L("Hilda", "Que navio? Cochilei.", "HIL_C3_004"));
             Jogo.EmCena = true;
             yield return Escurecer(0.4f);
+            NoMar(true);
             LevarMundo(_navioAlmirante + new Vector3(0, 0.3f, -9f), 0f);
             yield return Clarear(0.4f);
             Jogo.EmCena = false;
@@ -126,15 +141,24 @@ namespace Heroi
             Jogo.EmCena = true;
             yield return Escurecer(0.5f);
             LevarMundo(_cais + new Vector3(-4f, 0.3f, 0), -90f);
+            NoMar(false);
             yield return Clarear(0.5f);
             Jogo.EmCena = false;
             yield return FimCapitulo();
+        }
+
+        /// <summary>No navio não há como sair andando: a viagem rápida espera e o save guarda o cais como posição.</summary>
+        void NoMar(bool sim)
+        {
+            Progresso.PontoDeVolta = sim ? _cais + new Vector3(-4f, 0.3f, 0) : (Vector3?)null;
+            Progresso.SemViagem = sim ? "No meio do mar não dá para viajar. Primeiro, a luta!" : "";
         }
 
         IEnumerator Travessia()
         {
             Jogo.EmCena = true;
             yield return Escurecer(0.5f);
+            NoMar(true);
             LevarMundo(_navioGrupo + new Vector3(0, 0.3f, 8f), 180f);
             Tempestade(true);
             yield return Clarear(0.5f);
@@ -151,6 +175,7 @@ namespace Heroi
             host.StopCoroutine(raios);
             Tempestade(false);
             LevarMundo(_praia, -90f);
+            NoMar(false);
             var hilda = Corpo("Hilda"); if (hilda) hilda.Acao("IdleToLay", 1f);
             yield return Espera(0.6f);
             yield return Clarear(1f);

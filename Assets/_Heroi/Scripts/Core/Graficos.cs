@@ -16,6 +16,10 @@ namespace Heroi
         /// <summary>0..1: quantos figurantes nascem nas vilas (Leve tem menos).</summary>
         public static float QualidadeGente => Nivel == 0 ? 0f : Nivel == 1 ? 0.6f : 1f;
         public static float FatorParticulas => Nivel == 0 ? 0.35f : Nivel == 1 ? 0.7f : 1f;
+        /// <summary>Até que distância as coisas fazem sombra neste nível.</summary>
+        public static float DistSombra { get; private set; } = 45f;
+
+        System.Collections.Generic.List<Light> _lampadas;   // as que fazem sombra
 
         void Awake() { Atual = this; }
         void Start() { Aplicar(PlayerPrefs.GetInt("Heroi.Graficos", 1)); AplicarLimite(); }
@@ -53,16 +57,34 @@ namespace Heroi
             Nivel = Mathf.Clamp(n, 0, 2);
             if (guardar) PlayerPrefs.SetInt("Heroi.Graficos", Nivel);
             var urp = QualitySettings.renderPipeline as UniversalRenderPipelineAsset ?? GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
+            DistSombra = new[] { 30f, 45f, 65f }[Nivel];
             if (urp)
             {
-                urp.shadowDistance = new[] { 30f, 45f, 65f }[Nivel];
+                urp.shadowDistance = DistSombra;
                 urp.shadowCascadeCount = new[] { 1, 2, 3 }[Nivel];
                 urp.renderScale = new[] { 0.85f, 1f, 1f }[Nivel];
             }
             if (ssao) ssao.SetActive(Nivel == 2);
+            // Leve: texturas na metade do tamanho, sombra do sol sem suavizar e lâmpadas sem sombra (é o que mais alivia placa fraca)
+            QualitySettings.globalTextureMipmapLimit = Nivel == 0 ? 1 : 0;
+            var sol = RenderSettings.sun;
+            if (sol)
+            {
+                sol.shadows = Nivel == 0 ? LightShadows.Hard : LightShadows.Soft;
+                sol.GetUniversalAdditionalLightData().softShadowQuality = Nivel == 2 ? SoftShadowQuality.High : SoftShadowQuality.Medium;
+            }
+            if (_lampadas == null)
+            {
+                _lampadas = new System.Collections.Generic.List<Light>();
+                foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Include)) if (l.type != LightType.Directional && l.shadows != LightShadows.None) _lampadas.Add(l);
+            }
+            foreach (var l in _lampadas) if (l) l.shadows = Nivel == 0 ? LightShadows.None : LightShadows.Soft;
             var cam = Camera.main;
             if (cam)
             {
+                var dadosCam = cam.GetUniversalAdditionalCameraData();
+                dadosCam.antialiasing = Nivel == 0 ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+                dadosCam.antialiasingQuality = AntialiasingQuality.Medium;
                 var c = new float[32];
                 c[camadaArvore] = new[] { 130f, 175f, 240f }[Nivel];
                 c[camadaMiudo] = new[] { 35f, 50f, 75f }[Nivel];

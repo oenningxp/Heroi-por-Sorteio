@@ -32,6 +32,7 @@ namespace Heroi
             public List<string> mochila = new();
             public string explorado = "";
             public float hora = 9f;
+            public string prato = ""; public float pratoResta;
         }
 
         public static Progresso Atual { get; private set; }
@@ -77,6 +78,12 @@ namespace Heroi
             for (int i = 0; i < a.Length; i++) if (a[i] == nome) return i + 1 < a.Length ? a[i + 1] : "";
             return null;
         }
+        /// <summary>Enquanto a história segura o herói num lugar de onde não se sai andando (o convés de um navio), o save guarda este ponto.</summary>
+        public static Vector3? PontoDeVolta;
+        /// <summary>Motivo para a viagem rápida esperar ("" = pode viajar).</summary>
+        public static string SemViagem = "";
+        static Vector3? _ultimaRua;   // última posição fora das casas: é a que vai para o save de quem fecha o jogo lá dentro
+
         float _tSalvar = 60f;
         bool _carregou;
         Vector3? _posCarregada;
@@ -87,10 +94,11 @@ namespace Heroi
         {
             Atual = this;
             Etapa = 0; Pocoes = 0; Flags.Clear(); Estatuas.Clear(); Missoes.Clear(); SecundariaId = "";
-            ObjetivoTexto = ""; ObjetivoPos = null;
+            ObjetivoTexto = ""; ObjetivoPos = null; PontoDeVolta = null; SemViagem = ""; _ultimaRua = null;
             Mochila.Limpar();
             Exploracao.Limpar();
             Carregar();
+            Equipamento.Reler(); Habilidades.Reler();
         }
 
         public static bool TemSave => File.Exists(Caminho);
@@ -125,6 +133,7 @@ namespace Heroi
                 Mochila.Carregar(d.mochila);
                 Exploracao.Carregar(d.explorado);
                 Clima.Hora = d.hora;
+                Culinaria.Restaurar(d.prato, d.pratoResta);
                 // save antigo sem névoa: descobre o que já foi visitado (estátuas ativas e onde ele está)
                 if (Exploracao.Descobertas == 0)
                 {
@@ -151,12 +160,15 @@ namespace Heroi
                 if (_carregou && _posCarregada.HasValue && Etapa > 0) dario.Teleportar(_posCarregada.Value);
             }
             Jogo.GanharMoedas(0);
+            AtualizarExplorar();
             if (_nevoaAntiga) foreach (var e in Estatua.Todas) if (Estatuas.Contains(e.id)) Exploracao.Marcar(e.transform.position, 220f);
             Mudou?.Invoke();
         }
 
         void Update()
         {
+            var her = Dario.Atual;
+            if (her && !Terreno.EhInterior(her.transform.position)) _ultimaRua = her.transform.position;
             _tSalvar -= Time.unscaledDeltaTime;
             if (_tSalvar <= 0f) { _tSalvar = 60f; if (!Jogo.EmDialogo && !Jogo.EmCena && Etapa > 0) Salvar(); }
             Controles.Garantir();
@@ -188,7 +200,7 @@ namespace Heroi
         {
             var d = Dario.Atual;
             if (d == null || d.Morto) return;
-            if (Pocoes <= 0) { Jogo.Aviso("Sem poções (R)"); return; }
+            if (Pocoes <= 0) { Jogo.Aviso("Sem poções"); return; }
             if (d.vida >= d.vidaMax) { Jogo.Aviso("Vida cheia"); return; }
             Pocoes--;
             d.Curar(80f + 6f * Jogo.Nivel);
@@ -225,6 +237,16 @@ namespace Heroi
             if (!igual) Mudou?.Invoke();
         }
 
+        const int ESTATUAS_EXPLORAR = 3;
+        /// <summary>A missão que ensina a viajar: termina quando três estátuas estão ativas.</summary>
+        public static void AtualizarExplorar()
+        {
+            var m = Missoes.Find(x => x.id == "explorar"); if (m == null || m.feita) return;
+            if (Estatuas.Count >= ESTATUAS_EXPLORAR) { Concluir("explorar"); return; }
+            m.texto = $"Passe perto das estátuas de viagem para ativar ({Estatuas.Count}/{ESTATUAS_EXPLORAR}). Com {Controles.Rotulo("Interagir")} nelas, ou pelo mapa ({Controles.Rotulo("Mapa")}), você viaja na hora.";
+            Mudou?.Invoke();
+        }
+
         public static void Concluir(string id)
         {
             var m = Missoes.Find(x => x.id == id);
@@ -256,9 +278,16 @@ namespace Heroi
                 mochila = Mochila.Serializar(),
                 explorado = Exploracao.Serializar(),
                 hora = Clima.Hora,
+                prato = Culinaria.Ativo != null ? Culinaria.Ativo.id : "", pratoResta = Culinaria.Resta,
             };
             var dario = Dario.Atual;
-            if (dario && !Terreno.EhInterior(dario.transform.position)) { d.pos = dario.transform.position + Vector3.up * 0.2f; d.temPos = true; d.vida = Troca.VidaDoDario(); }
+            if (dario)
+            {
+                // dentro de casa vale a rua em frente; no meio do mar, o cais
+                Vector3? p = PontoDeVolta ?? (Terreno.EhInterior(dario.transform.position) ? _ultimaRua : dario.transform.position);
+                if (p.HasValue) { d.pos = p.Value + Vector3.up * 0.2f; d.temPos = true; }
+                d.vida = Troca.VidaDoDario();
+            }
             try
             {
                 // grava num arquivo ao lado e só então troca: se o PC desligar no meio, o save anterior continua inteiro
@@ -274,7 +303,8 @@ namespace Heroi
 
         public static void ApagarSave()
         {
-            try { if (File.Exists(Caminho)) File.Delete(Caminho); } catch { }
+            try { if (File.Exists(Caminho)) File.Delete(Caminho); }
+            catch (System.Exception e) { Debug.LogWarning("[Heroi] Não deu para apagar o save: " + e.Message); }
         }
 
         void OnApplicationQuit() { if (Etapa > 0) Salvar(); }

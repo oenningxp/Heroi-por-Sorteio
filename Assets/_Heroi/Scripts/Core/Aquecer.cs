@@ -12,6 +12,7 @@ namespace Heroi
     public class Aquecer : MonoBehaviour
     {
         public static bool Pronto { get; private set; }
+        bool _falhou;
 
         IEnumerator Start()
         {
@@ -57,7 +58,8 @@ namespace Heroi
                 foreach (bool comLuz in new[] { false, true })
                 {
                     luz.enabled = comLuz;
-                    try { cam.Render(); } catch (System.Exception) { }
+                    try { cam.Render(); }
+                    catch (System.Exception e) { if (!_falhou) { _falhou = true; Debug.LogWarning("[Aquecer] um material não pôde ser preparado antes da hora: " + e.Message); } }
                 }
                 yield return null;
             }

@@ -20,6 +20,9 @@ namespace Heroi
         readonly List<GameObject> _portao = new();
         Conversavel _cozinheiro;
 
+        /// <summary>A sala do trono fica no fundo do castelo: quem reabrir o save lá dentro continua dali mesmo.</summary>
+        public override float Folga => 110f;
+
         public CapCrepusculo() { cap = 10; regiaoId = "crepusculo"; titulo = "Os portões em greve"; origem = ACAMPAMENTO; }
 
         protected override void Montar()
@@ -107,99 +110,109 @@ namespace Heroi
         public override IEnumerator Historia()
         {
             yield return TituloCapitulo();
-            Principal("Rompa as defesas externas do castelo", MURALHA + V(0, 16));
-            yield return Falar(
-                L("Dario", "O Castelo do Crepúsculo. O fim da linha.", "DAR_C10_001"),
-                L("Celestina", "Se a gente morrer aqui, ninguém me reembolsa. Então ninguém morre.", "CEL_C10_001"),
-                L("Lira", "(só sons, segurando o cajado lendário com as duas mãos) Hm.", "LIR_C10_001"),
-                L("Hilda", "Castelo grande. Muitas camas. Vamos.", "HIL_C10_002"));
-            yield return IrAte(MURALHA + V(0, 24), "Chegue à muralha do castelo", 10f);
-            var barricadas = new List<Barricada>();
-            for (int i = 0; i < 3; i++)
+            if (Falta("muralha"))
             {
-                var go = new GameObject("Barricada"); go.transform.SetParent(raiz);
-                go.transform.position = G(MURALHA + V(-14 + i * 14, 14));
-                barricadas.Add(go.AddComponent<Barricada>());
-            }
-            var defensores = Bando(new[] { "soldado", "morto_vivo", "diabrete" }, 6, MURALHA + V(0, 16), 10f);
-            while (barricadas.Exists(b => b != null && b.Vivo))
-            {
-                int n = barricadas.FindAll(b => b != null && b.Vivo).Count;
-                ObjetivoMundo($"Quebre as barricadas ({3 - n}/3) · golpes pesados ajudam!", G(MURALHA + V(0, 14)));
-                yield return new WaitForSeconds(0.3f);
-            }
-            yield return Derrotar(defensores, "Derrote os defensores da muralha");
-            // a greve
-            foreach (var p in _portao) if (p) Object.Destroy(p);
-            _portao.Clear();
-            string[] placas = { "HORA EXTRA JÁ!", "MAJESTADE, PAGUE\nA HORA EXTRA", "PLANO DENTAL\n(SOBROU POUCO DENTE)", "CAFÉ NO TURNO\nDA NOITE", "GREVE!" };
-            var grevistas = new List<GameObject>();
-            var pfMorto = host.PrefabInimigo("morto_vivo");
-            for (int i = 0; i < 5; i++)
-            {
-                var p = G(MURALHA + V(-6 + i * 3, -4));
-                GameObject g;
-                if (pfMorto)
+                Principal("Rompa as defesas externas do castelo", MURALHA + V(0, 16));
+                yield return Falar(
+                    L("Dario", "O Castelo do Crepúsculo. O fim da linha.", "DAR_C10_001"),
+                    L("Celestina", "Se a gente morrer aqui, ninguém me reembolsa. Então ninguém morre.", "CEL_C10_001"),
+                    L("Lira", "(só sons, segurando o cajado lendário com as duas mãos) Hm.", "LIR_C10_001"),
+                    L("Hilda", "Castelo grande. Muitas camas. Vamos.", "HIL_C10_002"));
+                yield return IrAte(MURALHA + V(0, 24), "Chegue à muralha do castelo", 10f);
+                var barricadas = new List<Barricada>();
+                for (int i = 0; i < 3; i++)
                 {
-                    g = Object.Instantiate(pfMorto, p, Quaternion.identity);
-                    var e = g.GetComponent<Inimigo>(); if (e) Object.Destroy(e);
-                    g.SetActive(true);
+                    var go = new GameObject("Barricada"); go.transform.SetParent(raiz);
+                    go.transform.position = G(MURALHA + V(-14 + i * 14, 14));
+                    barricadas.Add(go.AddComponent<Barricada>());
                 }
-                else g = new GameObject("Grevista");
-                g.transform.position = p;
-                grevistas.Add(g);
-                grevistas.Add(Placa(placas[i], p + Vector3.up * 2.6f));   // o cartaz vai embora junto com o grevista
+                var defensores = Bando(new[] { "soldado", "morto_vivo", "diabrete" }, 6, MURALHA + V(0, 16), 10f);
+                while (barricadas.Exists(b => b != null && b.Vivo))
+                {
+                    int n = barricadas.FindAll(b => b != null && b.Vivo).Count;
+                    ObjetivoMundo($"Quebre as barricadas ({3 - n}/3) · golpes pesados ajudam!", G(MURALHA + V(0, 14)));
+                    yield return new WaitForSeconds(0.3f);
+                }
+                yield return Derrotar(defensores, "Derrote os defensores da muralha");
+                Marcar("muralha");
             }
-            yield return Falar(
-                L("Morto-vivo grevista", "Ninguém passa! Estamos em GREVE!", "MOR_C10_001"),
-                L("Dario", "\"Majestade, pague a hora extra\"? Majestade? Do Rei Demônio?", "DAR_C10_002"),
-                L("Morto-vivo grevista", "Ele chama a gente de \"meus súditos\". Súdito também tem direito!", "MOR_C10_002"));
-            Pista(10);
-            var conv = Personagem("sirprotocolo", "Sir Protocolo", G(MURALHA + V(6, 10)), 180f, L("Sir Protocolo", "Em três vias, por favor."));
+            PosCapitulo();   // o portão abre
+            // a greve e o Sir Protocolo do lado de cá
+            Conversavel conv = null;
+            if (Falta("mortimer")) conv = Personagem("sirprotocolo", "Sir Protocolo", G(MURALHA + V(6, 10)), 180f, L("Sir Protocolo", "Em três vias, por favor."));
             var protocolo = conv ? conv.gameObject : null;
-            yield return Falar(
-                L("Sir Protocolo", "Pontual como sempre, Herói. Vim prestar meus serviços. Fui demitido do exército por \"excesso de formulários\".", "PRO_C10_001"),
-                L("Sir Protocolo", "Uma greve é um processo. E processo é comigo. Tragam as três reivindicações e eu redijo o acordo.", "PRO_C10_002"),
-                L("Dario", "Você... vai nos AJUDAR?", "DAR_C10_003"),
-                L("Sir Protocolo", "Mediante formulário. Já preenchi. Em três vias.", "PRO_C10_003"));
-            yield return Coletar(new[] { PATIO + V(-20, 5), PATIO + V(18, -2), PATIO + V(0, 15) }, "reivindicação", "Ache as 3 reivindicações (café, dentadura, livro de ponto)", new Color(0.7f, 0.95f, 0.7f));
-            yield return FalarCom(conv, "Leve as reivindicações ao Sir Protocolo");
-            yield return Falar(
-                L("Sir Protocolo", "Café, dentaduras e o livro de ponto. Acordo redigido. Carimbo, carimbo, carimbo.", "PRO_C10_004"),
-                L("Morto-vivo grevista", "Ganhamos! Vitória da classe morta-viva! Vamos fundar um sindicato!", "MOR_C10_003"),
-                L("Celestina", "Sindicato? Cobrança de contribuição? Quero participar.", "CEL_C10_002"));
-            foreach (var g in grevistas) if (g) Object.Destroy(g);
-            foreach (Transform t in raiz) if (t.name == "Placa") Object.Destroy(t.gameObject);
-            // o Mortimer sozinho
-            yield return IrAte(PATIO + V(0, -8), "Entre no pátio do castelo", 6f);
-            var m = General<Mortimer>("mortimer", PATIO + V(0, -18));
-            yield return Falar(
-                L("Mortimer", "Meus mortos-vivos! Ataquem! ...Por que vocês estão sentados?", "MRT_C10_001"),
-                L("Morto-vivo grevista", "(de longe) Estamos no intervalo do café!", "MOR_C10_004"),
-                L("Mortimer", "Tá. TÁ BOM. Eu luto sozinho. Eu sou um necromante, eu sei fazer as coisas sozinho!", "MRT_C10_002"),
-                L("", "Cada vez que o Mortimer tenta invocar os mortos-vivos, eles se recusam, e ele fica atordoado de raiva."));
-            yield return LutarChefe(m, "Derrote o Mortimer");
-            yield return Falar(
-                L("Mortimer", "Ninguém me respeita... nem os mortos...", "MRT_C10_003"),
-                L("Sir Protocolo", "Mortimer, há uma vaga de tesoureiro no sindicato. Interessa?", "PRO_C10_005"),
-                L("Mortimer", "...Tem plano dental?", "MRT_C10_004"));
-            if (m) Object.Destroy(m.gameObject);
-            Progresso.Concluir("cap10");
-            Progresso.GanharXp(300);
-            Jogo.GanharMoedas(100);
+            if (Falta("greve"))
+            {
+                string[] placas = { "HORA EXTRA JÁ!", "MAJESTADE, PAGUE\nA HORA EXTRA", "PLANO DENTAL\n(SOBROU POUCO DENTE)", "CAFÉ NO TURNO\nDA NOITE", "GREVE!" };
+                var grevistas = new List<GameObject>();
+                var pfMorto = host.PrefabInimigo("morto_vivo");
+                for (int i = 0; i < 5; i++)
+                {
+                    var p = G(MURALHA + V(-6 + i * 3, -4));
+                    GameObject g;
+                    if (pfMorto)
+                    {
+                        g = Object.Instantiate(pfMorto, p, Quaternion.identity);
+                        var e = g.GetComponent<Inimigo>(); if (e) Object.Destroy(e);
+                        g.SetActive(true);
+                    }
+                    else g = new GameObject("Grevista");
+                    g.transform.position = p;
+                    grevistas.Add(g);
+                    grevistas.Add(Placa(placas[i], p + Vector3.up * 2.6f));   // o cartaz vai embora junto com o grevista
+                }
+                yield return Falar(
+                    L("Morto-vivo grevista", "Ninguém passa! Estamos em GREVE!", "MOR_C10_001"),
+                    L("Dario", "\"Majestade, pague a hora extra\"? Majestade? Do Rei Demônio?", "DAR_C10_002"),
+                    L("Morto-vivo grevista", "Ele chama a gente de \"meus súditos\". Súdito também tem direito!", "MOR_C10_002"));
+                Pista(10);
+                yield return Falar(
+                    L("Sir Protocolo", "Pontual como sempre, Herói. Vim prestar meus serviços. Fui demitido do exército por \"excesso de formulários\".", "PRO_C10_001"),
+                    L("Sir Protocolo", "Uma greve é um processo. E processo é comigo. Tragam as três reivindicações e eu redijo o acordo.", "PRO_C10_002"),
+                    L("Dario", "Você... vai nos AJUDAR?", "DAR_C10_003"),
+                    L("Sir Protocolo", "Mediante formulário. Já preenchi. Em três vias.", "PRO_C10_003"));
+                yield return Coletar(new[] { PATIO + V(-20, 5), PATIO + V(18, -2), PATIO + V(0, 15) }, "reivindicação", "Ache as 3 reivindicações (café, dentadura, livro de ponto)", new Color(0.7f, 0.95f, 0.7f));
+                yield return FalarCom(conv, "Leve as reivindicações ao Sir Protocolo");
+                yield return Falar(
+                    L("Sir Protocolo", "Café, dentaduras e o livro de ponto. Acordo redigido. Carimbo, carimbo, carimbo.", "PRO_C10_004"),
+                    L("Morto-vivo grevista", "Ganhamos! Vitória da classe morta-viva! Vamos fundar um sindicato!", "MOR_C10_003"),
+                    L("Celestina", "Sindicato? Cobrança de contribuição? Quero participar.", "CEL_C10_002"));
+                foreach (var g in grevistas) if (g) Object.Destroy(g);
+                foreach (Transform t in raiz) if (t.name == "Placa") Object.Destroy(t.gameObject);
+                Marcar("greve");
+            }
+            if (Falta("mortimer"))
+            {
+                // o Mortimer sozinho
+                yield return IrAte(PATIO + V(0, -8), "Entre no pátio do castelo", 6f);
+                var m = General<Mortimer>("mortimer", PATIO + V(0, -18));
+                yield return Falar(
+                    L("Mortimer", "Meus mortos-vivos! Ataquem! ...Por que vocês estão sentados?", "MRT_C10_001"),
+                    L("Morto-vivo grevista", "(de longe) Estamos no intervalo do café!", "MOR_C10_004"),
+                    L("Mortimer", "Tá. TÁ BOM. Eu luto sozinho. Eu sou um necromante, eu sei fazer as coisas sozinho!", "MRT_C10_002"),
+                    L("", "Cada vez que o Mortimer tenta invocar os mortos-vivos, eles se recusam, e ele fica atordoado de raiva."));
+                yield return LutarChefe(m, "Derrote o Mortimer");
+                yield return Falar(
+                    L("Mortimer", "Ninguém me respeita... nem os mortos...", "MRT_C10_003"),
+                    L("Sir Protocolo", "Mortimer, há uma vaga de tesoureiro no sindicato. Interessa?", "PRO_C10_005"),
+                    L("Mortimer", "...Tem plano dental?", "MRT_C10_004"));
+                if (m) Object.Destroy(m.gameObject);
+                Progresso.Concluir("cap10");
+                Progresso.GanharXp(300);
+                Jogo.GanharMoedas(100);
+                Marcar("mortimer");
+            }
             yield return Espera(1f);
             yield return FinalDoJogo();
             if (protocolo) Object.Destroy(protocolo.gameObject);
-            Progresso.Flags.Add("cap10_feito");
+            Progresso.Flags.Add("cap10_feito"); EsquecerMarcos();
             PosCapitulo();
             Progresso.Salvar();
             host.CapituloTerminou(this);
             // epílogo em Pedraluz
             var ped = host.Pedraluz;
-            if (ped != null) yield return ped.Epilogo(EscolhaEpilogo);
+            if (ped != null) yield return ped.Epilogo();
         }
-
-        string EscolhaEpilogo = "perdoar";
 
         IEnumerator FinalDoJogo()
         {
@@ -262,7 +275,6 @@ namespace Heroi
             yield return Escolha("", "O que o Dario faz com o Rei Aldemar?", "Perdoar (ele abdica e finalmente dorme)", "Prender (julgamento, com o Sir Protocolo)", "Deixar governar só de dia");
             int r = Mathf.Clamp(Escolhido, 0, 2);
             string[] escolhas = { "perdoar", "prender", "dia" };
-            EscolhaEpilogo = escolhas[r];
             Progresso.Flags.Add("epilogo_" + escolhas[r]);
             string[] d = { "Vai dormir, Majestade. O senhor merece.", "O senhor vai responder por isso. Com papelada.", "O senhor fica. Mas de dia. E às dez da noite, cama." };
             string[] rr = { "Obrigado... (já roncando)", "Justo. Tem cama na cela?", "Com toque de recolher? ...Aceito. Aceito com lágrimas." };

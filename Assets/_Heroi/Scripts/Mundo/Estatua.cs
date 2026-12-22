@@ -55,7 +55,7 @@ namespace Heroi
             float dist = Vector3.Distance(d.transform.position, transform.position);
             if (dist < 5f && !Ativa)
             {
-                Progresso.Estatuas.Add(id);
+                Progresso.Estatuas.Add(id); Progresso.AtualizarExplorar();
                 Visual();
                 Hud.Atual?.Titulo("Estátua de viagem ativada", new Color(0.6f, 0.9f, 1f), 40, 1.4f);
                 Som.Tocar("nivel", 0.7f);
@@ -102,10 +102,11 @@ namespace Heroi
         public void ViajarAqui()
         {
             if (Jogo.EmCena) return;
+            if (!string.IsNullOrEmpty(Progresso.SemViagem)) { Jogo.Aviso(Progresso.SemViagem); return; }
             StartCoroutine(Ir(transform.position + transform.forward * 3f, transform.eulerAngles.y));
         }
 
-        System.Collections.IEnumerator Depois(int ini) { yield return null; yield return null; Pagina(ini); }
+        System.Collections.IEnumerator Depois(int ini) { yield return null; yield return null; while (Jogo.EmDialogo) yield return null; Pagina(ini); }
 
         System.Collections.IEnumerator Ir(Vector3 p, float yaw)
         {

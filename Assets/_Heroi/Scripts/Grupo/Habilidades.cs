@@ -53,8 +53,20 @@ namespace Heroi
 
         static string Chave(Quem q) => Troca.NOMES[(int)q].ToLowerInvariant();
 
-        public static int NivelE(Quem q) => NivelDe(q, "E");
-        public static int NivelQ(Quem q) => NivelDe(q, "Q");
+        // guardados por alguns quadros: a tela e o combate perguntam o tempo todo, e a resposta mora nas marcas do save
+        static readonly int[] _nivelE = new int[4], _nivelQ = new int[4]; static string _classe = "espadachim"; static int _lerEm;
+        static void Atualizar()
+        {
+            if (Time.frameCount < _lerEm && _lerEm - Time.frameCount <= 30) return;
+            _lerEm = Time.frameCount + 30;
+            for (int i = 0; i < 4; i++) { _nivelE[i] = NivelDe((Quem)i, "E"); _nivelQ[i] = NivelDe((Quem)i, "Q"); }
+            _classe = LerClasse();
+        }
+        /// <summary>Mudou alguma coisa (evoluiu, trocou de classe, save carregado): lê de novo na próxima pergunta.</summary>
+        public static void Reler() => _lerEm = 0;
+
+        public static int NivelE(Quem q) { Atualizar(); return _nivelE[(int)q]; }
+        public static int NivelQ(Quem q) { Atualizar(); return _nivelQ[(int)q]; }
         static int NivelDe(Quem q, string tipo) { int n = 1; for (int i = 2; i <= 5; i++) if (Progresso.Flags.Contains($"hab:{Chave(q)}:{tipo}:{i}")) n = i; return n; }
 
         /// <summary>Nível máximo da E e da Q: 3, ou 5 depois da Pedra de Ascensão.</summary>
@@ -96,13 +108,11 @@ namespace Heroi
 
         public static bool ClasseLiberada(string id) => id == "espadachim" || Progresso.Flags.Contains("classe:" + id);
 
-        public static string ClasseEquipada
+        public static string ClasseEquipada { get { Atualizar(); return _classe; } }
+        static string LerClasse()
         {
-            get
-            {
-                foreach (var c in CLASSES) if (Progresso.Flags.Contains("classeEq:" + c.id) && ClasseLiberada(c.id)) return c.id;
-                return "espadachim";
-            }
+            foreach (var c in CLASSES) if (Progresso.Flags.Contains("classeEq:" + c.id) && ClasseLiberada(c.id)) return c.id;
+            return "espadachim";
         }
 
         public static Classe ClasseAtual { get { var id = ClasseEquipada; foreach (var c in CLASSES) if (c.id == id) return c; return CLASSES[0]; } }
@@ -129,7 +139,7 @@ namespace Heroi
             var custo = Custo(q, atual + 1);
             if (!Mochila.TemTudo(custo)) { Jogo.Aviso("Faltam materiais: " + Mochila.Texto(custo)); return false; }
             Mochila.GastarTudo(custo);
-            Progresso.Flags.Add($"hab:{Chave(q)}:{tipo}:{atual + 1}");
+            Progresso.Flags.Add($"hab:{Chave(q)}:{tipo}:{atual + 1}"); Reler();
             Som.Tocar("nivel", 0.6f);
             Progresso.Salvar();
             return true;
@@ -149,7 +159,7 @@ namespace Heroi
         {
             if (!ClasseLiberada(id)) return;
             Progresso.Flags.RemoveWhere(f => f.StartsWith("classeEq:"));
-            Progresso.Flags.Add("classeEq:" + id);
+            Progresso.Flags.Add("classeEq:" + id); Reler();
             Progresso.Salvar();
         }
 
@@ -182,7 +192,8 @@ namespace Heroi
         // modificadores temporários do corpo do jogador (Muralha, Milagre, Ronco sonâmbulo)
         static float _protecaoAte, _protecaoFator = 1f;
         public static float FatorDanoRecebido => Time.time < _protecaoAte ? _protecaoFator : 1f;
-        public static float BonusDano => Equipamento.MultDano(Troca.Ativo);
+        /// <summary>Golpes do jogador: arma, prato e +3% por nível acima do 4 (as habilidades já crescem com o nível em DanoBase).</summary>
+        public static float BonusDano => Equipamento.MultDano(Troca.Ativo) * (1f + 0.03f * Mathf.Max(0, Jogo.Nivel - 4));
 
         static void Proteger(float segundos, float fator)
         {
@@ -285,7 +296,8 @@ namespace Heroi
             if (a == null || !a.Vivo) return;
             Vector3 dir = a.transform.position - origem; dir.y = 0;
             dir = dir.sqrMagnitude > 0.01f ? dir.normalized : Vector3.forward;
-            a.ReceberDano(dano * (critico ? 1.8f : 1f) * Equipamento.MultDano(_atacante), critico, dir * empurrao, pesado);
+            Combate.DaIA = _atacante != Troca.Ativo;
+            try { a.ReceberDano(dano * (critico ? 1.8f : 1f) * Equipamento.MultDano(_atacante), critico, dir * empurrao, pesado); } finally { Combate.DaIA = false; }
             Efeitos.Faisca(a.transform.position + Vector3.up * a.AlturaMira, critico);
         }
 

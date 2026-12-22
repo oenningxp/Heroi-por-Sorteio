@@ -36,11 +36,13 @@ namespace Heroi
             Hud.Atual.Interacao(null);
             UnityEngine.Cursor.lockState = CursorLockMode.None; UnityEngine.Cursor.visible = true;
             Som.Tocar("ui_abre", 0.6f);
+            Hud.Atual.TelaExtra(_painel, Fechar);
         }
 
         void Fechar()
         {
             _painel.style.display = DisplayStyle.None;
+            Hud.Atual?.TelaExtra(null, null);
             _aberto = false;
             Jogo.EmDialogo = false;
             UnityEngine.Cursor.lockState = CursorLockMode.Locked; UnityEngine.Cursor.visible = false;
@@ -80,7 +82,7 @@ namespace Heroi
                 linha.Add(Seta(hud, "▶", () => { ap.Mudar((Aparencia.Parte)idx, 1); _valores[idx].text = ap.NomeEscolha((Aparencia.Parte)idx); Som.Tocar("ui_seleciona", 0.5f); }));
                 _painel.Add(linha);
             }
-            var pronto = new Button(Fechar) { text = "Pronto" };
+            var pronto = new Button(Fechar) { text = "Pronto", focusable = false };
             pronto.style.height = 66; pronto.style.marginTop = 10; Arred(pronto, 33);
             pronto.style.backgroundColor = Hud.Ardosia; Fonte(pronto, hud.nunito, 24, Hud.Creme);
             Borda(pronto, 0, Color.clear);
@@ -91,7 +93,7 @@ namespace Heroi
 
         static Button Seta(Hud hud, string t, System.Action a)
         {
-            var b = new Button(a) { text = t };
+            var b = new Button(a) { text = t, focusable = false };
             b.style.width = 48; b.style.height = 48; Arred(b, 24);
             b.style.backgroundColor = Hud.Ardosia; Fonte(b, hud.nunito, 20, Hud.Creme);
             Borda(b, 0, Color.clear);

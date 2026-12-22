@@ -48,6 +48,17 @@ namespace Heroi
         public abstract IEnumerator Historia();
         public virtual void PosCapitulo() { }
 
+        /// <summary>Até que distância da borda do reino o capítulo começa (ou recomeça ao abrir o save).</summary>
+        public virtual float Folga => 60f;
+
+        // ------------------------------------------------------------ marcos: fechar o jogo no meio não repete o capítulo inteiro
+
+        string IdMarco(string m) => $"cap{cap}_m_{m}";
+        /// <summary>O trecho ainda não foi feito. Uso: if (Falta("vila")) { ...; Marcar("vila"); }</summary>
+        protected bool Falta(string marco) => !Progresso.Flags.Contains(IdMarco(marco));
+        protected void Marcar(string marco) { Progresso.Flags.Add(IdMarco(marco)); Progresso.Salvar(); }
+        protected void EsquecerMarcos() => Progresso.Flags.RemoveWhere(f => f.StartsWith($"cap{cap}_m_"));
+
         // ------------------------------------------------------------ coordenadas
 
         /// <summary>Ponto do Godot (em volta da vila do capítulo) para o mundo da Unity, no chão.</summary>
@@ -111,6 +122,7 @@ namespace Heroi
         }
 
         static string _secundaria;   // id da secundária cuja rotina está rodando agora
+        public static void Zerar() => _secundaria = null;
 
         /// <summary>Roda a rotina de uma secundária passo a passo, marcando cada passo como dela (ver ObjetivoMundo).</summary>
         static IEnumerator ComoSecundaria(IEnumerator rotina, string id)
@@ -130,7 +142,7 @@ namespace Heroi
         protected IEnumerator FimCapitulo()
         {
             Progresso.Concluir(IdPrincipal);
-            Progresso.Flags.Add($"cap{cap}_feito");
+            Progresso.Flags.Add($"cap{cap}_feito"); EsquecerMarcos();
             Progresso.GanharXp(150 + cap * 30);
             Jogo.GanharMoedas(40 + cap * 15);
             Hud.Atual?.Titulo($"FIM DO CAPÍTULO {cap}", new Color(1f, 0.86f, 0.45f), 72, 3f);
@@ -246,9 +258,6 @@ namespace Heroi
             }
         }
 
-        /// <summary>Luta que corre em paralelo (sem esperar).</summary>
-        protected void DerrotarJunto(List<Inimigo> l) { }
-
         protected T General<T>(string chave, Vector3 g, float yawGodot = 0f) where T : Chefe
         {
             var pf = host.PrefabGeneral(chave);
@@ -315,7 +324,7 @@ namespace Heroi
                 Hud.Atual?.Interacao($"Prepare-se... ({acertos}/{precisa})");
                 yield return Espera(Random.Range(1.0f, 2.4f));
                 Hud.Atual?.Interacao("AGORA!");
-                Hud.Atual?.Titulo("AGORA! (F)", new Color(1f, 0.95f, 0.6f), 64, janela);
+                Hud.Atual?.Titulo($"AGORA! ({Controles.Rotulo("Interagir")})", new Color(1f, 0.95f, 0.6f), 64, janela);
                 bool ok = false;
                 for (float t = 0; t < janela && !ok; t += Time.deltaTime)
                 {
@@ -524,8 +533,9 @@ namespace Heroi
 
         protected void DarItem(string nome, string flag)
         {
-            Progresso.Flags.Add("item_" + flag);
-            Hud.Atual?.Titulo("Ganhou: " + nome, new Color(1f, 0.86f, 0.45f), 40, 1.6f);
+            Progresso.Flags.Add("item_" + flag); Equipamento.Reler();
+            string efeito = ""; foreach (var r in Equipamento.RELIQUIAS) if (r.id == flag) efeito = " (" + r.efeito + ")";
+            Hud.Atual?.Titulo("Ganhou: " + nome + efeito, new Color(1f, 0.86f, 0.45f), 40, 2.4f);
             Som.Tocar("nivel", 0.6f);
         }
 
@@ -778,6 +788,5 @@ namespace Heroi
         // ------------------------------------------------------------ grupo
 
         protected Companheira Corpo(string nome) => Gr ? Gr.Referencia(nome) : null;
-        protected bool TemLira => Gr != null && Gr.lira != null;
     }
 }

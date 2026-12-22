@@ -30,7 +30,7 @@ namespace Heroi
             transform.Rotate(400f * Time.deltaTime, 300f * Time.deltaTime, 0);
             if (k < 1f) return;
             Efeitos.Faisca(transform.position, false);
-            foreach (IAliado v in new IAliado[] { Dario.Atual, Grupo.Atual ? Grupo.Atual.HildaIA : null })
+            foreach (var v in Combate.Aliados())
                 if (v != null && v.Vivo && Vector3.Distance(v.transform.position + Vector3.up * 0.6f, transform.position) < 1.5f)
                     v.ReceberDano(_dano, transform);
             if (_marca) Destroy(_marca);

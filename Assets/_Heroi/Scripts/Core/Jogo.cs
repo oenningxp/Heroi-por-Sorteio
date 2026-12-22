@@ -26,7 +26,9 @@ namespace Heroi
         void Awake()
         {
             Atual = this;
-            EmDialogo = false; Pausado = false; EmCena = false; Moedas = 20; Xp = 0; Nivel = 4;
+            EmDialogo = false; Pausado = false; EmCena = false; MouseSolto = false; Moedas = 20; Xp = 0; Nivel = 4;
+            // novo jogo sem fechar o programa: nada do jogo anterior pode sobrar
+            Combate.Zerar(); Culinaria.Zerar(); Clima.Hora = 9f; Equipamento.ForjaAberta = false; Grupo.Isca = null; Portal.Retorno = null; Capitulo.Zerar();
             Viajar.Recomecar();
             Controles.Garantir();
         }

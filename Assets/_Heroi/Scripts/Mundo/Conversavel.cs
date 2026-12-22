@@ -17,6 +17,7 @@ namespace Heroi
         /// <summary>Se definido (história), roda isto no lugar das falas.</summary>
         public System.Action acaoCustom;
 
+        const int CURA = 30;   // preço da cura da Celestina
         static Conversavel _perto;
         float _dist;
         Quaternion _rotInicial;
@@ -60,7 +61,11 @@ namespace Heroi
         void Responder(int i)
         {
             var lista = i == 0 ? depoisResposta0 : i == 1 ? depoisResposta1 : depoisResposta2;
-            if (i == 0 && Dario.Atual && nome == "Celestina") { Dario.Atual.Curar(9999f); Jogo.GastarMoedas(30); }
+            if (i == 0 && Dario.Atual && nome == "Celestina")
+            {
+                if (Jogo.Moedas < CURA) { Dialogo.Atual.Abrir(new[] { new Fala(nome, $"São {CURA} moedas. Você tem {Jogo.Moedas}. Fé eu aceito fiado. Cura, não.") }); return; }
+                Dario.Atual.Curar(9999f); Jogo.GastarMoedas(CURA);
+            }
             if (lista != null && lista.Count > 0) Dialogo.Atual.Abrir(lista);
         }
     }
