@@ -21,7 +21,8 @@ namespace Heroi
         float _dist;
         Quaternion _rotInicial;
 
-        void Start() { _rotInicial = transform.rotation; }
+        void Start() { _rotInicial = transform.rotation; _doGrupo = GetComponent<Companheira>(); }
+        bool _doGrupo; float _tParado;
 
         void Update()
         {
@@ -30,6 +31,11 @@ namespace Heroi
             float dist = Vector3.Distance(d.transform.position, transform.position);
             bool pertoAgora = dist < raio && !Jogo.EmDialogo && !Jogo.EmCena && (acaoCustom != null || (falas != null && falas.Count > 0));
 
+            if (_doGrupo)
+            {
+                _tParado = d.VelocidadeAtual < 0.2f && dist < 2f && !Jogo.EmCombateAgora ? _tParado + Time.deltaTime : 0f;
+                pertoAgora &= _tParado > 1.2f;
+            }
             // dois por perto: fala com o mais próximo, e quem tem assunto de missão ganha um passo de vantagem
             _dist = dist - (acaoCustom != null ? 0.9f : 0f);
             if (pertoAgora && (_perto == null || _perto == this || _dist < _perto._dist - 0.15f)) { _perto = this; Hud.Atual?.Interacao(acao + " com " + nome); }

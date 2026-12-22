@@ -86,7 +86,7 @@ namespace Heroi
         void Awake()
         {
             Atual = this;
-            Etapa = 0; Pocoes = 0; Flags.Clear(); Estatuas.Clear(); Missoes.Clear();
+            Etapa = 0; Pocoes = 0; Flags.Clear(); Estatuas.Clear(); Missoes.Clear(); SecundariaId = "";
             ObjetivoTexto = ""; ObjetivoPos = null;
             Mochila.Limpar();
             Exploracao.Limpar();
@@ -97,10 +97,21 @@ namespace Heroi
 
         void Carregar()
         {
-            if (!File.Exists(Caminho)) return;
+            // o arquivo do jogo e, se ele estiver estragado, a cópia anterior (.bak)
+            foreach (var arq in new[] { Caminho, Caminho + ".bak" })
+            {
+                if (!File.Exists(arq)) { if (arq == Caminho) return; continue; }   // sem save: jogo novo (não ressuscita uma cópia velha)
+                if (Ler(arq)) return;
+                Etapa = 0; Pocoes = 0; Flags.Clear(); Estatuas.Clear(); Missoes.Clear(); Mochila.Limpar(); Exploracao.Limpar(); _posCarregada = null;
+            }
+        }
+
+        bool Ler(string arq)
+        {
             try
             {
-                var d = JsonUtility.FromJson<Dados>(File.ReadAllText(Caminho));
+                var d = JsonUtility.FromJson<Dados>(File.ReadAllText(arq));
+                if (d == null) return false;
                 Etapa = d.etapa; Pocoes = d.pocoes;
                 Jogo.Moedas = d.moedas; Jogo.Xp = d.xp; Jogo.Nivel = Mathf.Max(1, d.nivel);
                 foreach (var f in d.flags) Flags.Add(f);
@@ -122,8 +133,10 @@ namespace Heroi
                     Exploracao.Marcar(Vector3.zero, 220f);
                 }
                 _carregou = true;
+                foreach (var m in Missoes) if (!m.principal && !m.feita) SecundariaId = m.id;   // volta a acompanhar a última em aberto
+                return true;
             }
-            catch (System.Exception e) { Debug.LogWarning("[Heroi] Save com problema, começando do zero: " + e.Message); }
+            catch (System.Exception e) { Debug.LogWarning("[Heroi] Save com problema (" + Path.GetFileName(arq) + "): " + e.Message); return false; }
         }
 
         void Start()
@@ -192,9 +205,24 @@ namespace Heroi
             if (m == null) { m = new Missao { id = id }; Missoes.Add(m); if (!principal) Jogo.Aviso("Nova missão: " + titulo); }
             m.titulo = titulo; m.texto = texto; m.principal = principal; m.feita = false;
             m.temAlvo = alvo.HasValue; m.alvo = alvo ?? Vector3.zero;
-            if (principal) Objetivo(titulo, texto, alvo);
+            if (principal) Objetivo(titulo, texto, alvo); else SecundariaId = id;
             Mudou?.Invoke();
             return m;
+        }
+
+        // ------------------------------------------------------------ secundária acompanhada (segunda estrela na tela)
+
+        /// <summary>Missão secundária que a tela acompanha: a última em que o jogador mexeu ou a escolhida no diário.</summary>
+        public static string SecundariaId = "";
+        public static Missao SecundariaAtual => string.IsNullOrEmpty(SecundariaId) ? null : Missoes.Find(m => m.id == SecundariaId && !m.feita);
+
+        /// <summary>Atualiza o texto e o lugar de uma secundária em andamento.</summary>
+        public static void Acompanhar(string id, string texto, Vector3? alvo)
+        {
+            var m = Missoes.Find(x => x.id == id); if (m == null || m.feita) return;
+            bool igual = m.texto == texto && m.temAlvo == alvo.HasValue && (!alvo.HasValue || (m.alvo - alvo.Value).sqrMagnitude < 1f) && SecundariaId == id;
+            m.texto = texto; m.temAlvo = alvo.HasValue; m.alvo = alvo ?? Vector3.zero; SecundariaId = id;
+            if (!igual) Mudou?.Invoke();
         }
 
         public static void Concluir(string id)

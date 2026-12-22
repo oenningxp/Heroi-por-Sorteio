@@ -11,6 +11,7 @@ namespace Heroi
     public class Autopiloto : MonoBehaviour
     {
         public float passo = 0.6f;
+        public bool secundaria;   // segue a secundária acompanhada em vez da principal
         float _t;
         static readonly MethodInfo _proxima = typeof(Dialogo).GetMethod("Proxima", BindingFlags.NonPublic | BindingFlags.Instance);
         static readonly MethodInfo _escolher = typeof(Dialogo).GetMethod("Escolher", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -59,6 +60,7 @@ namespace Heroi
             if (lutou) return;
 
             var alvo = Progresso.ObjetivoPos;
+            if (secundaria && Progresso.SecundariaAtual != null) alvo = Progresso.SecundariaAtual.temAlvo ? Progresso.SecundariaAtual.alvo : (Vector3?)null;
             if (!alvo.HasValue)
             {
                 // sem posição: inimigos longe?
@@ -99,7 +101,9 @@ namespace Heroi
             }
             if (dist > 2f)
             {
-                var q = p + Vector3.up * 0.5f;
+                // chega como um jogador chegaria: a um passo e meio do alvo, não em cima dele
+                var vem = d.transform.position - p; vem.y = 0f; vem = vem.sqrMagnitude > 0.01f ? vem.normalized : Vector3.back;
+                var q = p + vem * 1.6f + Vector3.up * 0.5f;
                 if (!Terreno.EhInterior(q)) q.y = Mathf.Max(q.y, Terreno.Altura(q.x, q.z) + 0.5f);
                 d.Teleportar(q + (Vector3)(Random.insideUnitCircle * 0.3f));
             }

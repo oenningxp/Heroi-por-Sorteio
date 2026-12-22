@@ -60,6 +60,9 @@ namespace Heroi
             float dist = _focoAltura * 2.4f + 3f;
             Vector3 olho = _foco.position + Vector3.up * _focoAltura * 0.6f;
             Vector3 pos = _foco.position + Quaternion.Euler(0, yaw, 0) * Vector3.forward * dist + Vector3.up * Mathf.Lerp(0.6f, _focoAltura * 1.1f, e);
+            // parede, barraca ou placa no meio do caminho: a câmera chega mais perto em vez de olhar para as costas dela
+            if (Physics.SphereCast(olho, 0.3f, (pos - olho).normalized, out var tapa, (pos - olho).magnitude, colisao, QueryTriggerInteraction.Ignore) && !tapa.transform.IsChildOf(_foco))
+                pos = olho + (pos - olho).normalized * Mathf.Max(2.2f, tapa.distance - 0.2f);
             float ch = Terreno.Altura(pos.x, pos.z) + 0.8f; if (pos.y < ch) pos.y = ch;
             transform.position = pos;
             transform.rotation = Quaternion.LookRotation(olho - pos);

@@ -165,7 +165,7 @@ namespace Heroi
             {
                 float a = i * Mathf.PI * 2f / n + Random.value * 0.5f;
                 float x = centro.x + Mathf.Cos(a) * raio, z = centro.z + Mathf.Sin(a) * raio;
-                var go = Instantiate(pf, new Vector3(x, Terreno.Altura(x, z) + 0.4f, z), Quaternion.Euler(0, Random.value * 360f, 0));
+                var go = Instantiate(pf, Espaco.Vago(new Vector3(x, Terreno.Altura(x, z), z), 0.6f, Espaco.DoHeroi) + Vector3.up * 0.4f, Quaternion.Euler(0, Random.value * 360f, 0));
                 go.SetActive(true);
                 var e = go.GetComponent<Inimigo>();
                 if (e) { e.Fortalecer(nivel); l.Add(e); }
@@ -222,7 +222,7 @@ namespace Heroi
 
         IEnumerator Prologo()
         {
-            Progresso.Missoes.Clear();
+            Progresso.Missoes.RemoveAll(m => m.principal);
             Viajar.Levar(Terreno.INICIO + Vector3.up * 0.2f, 180f);
             Jogo.EmCena = true;
             yield return Esperar(0.6f);
@@ -765,7 +765,7 @@ namespace Heroi
                     Progresso.Concluir("bolsa");
                 });
             if (!Progresso.Flags.Contains("bolsa_feito"))
-                Progresso.NovaMissao("bolsa", "A bolsa no pântano", "A Celestina perdeu a bolsa em algum lugar do pântano (oeste de Brumavale).", false);
+                Progresso.NovaMissao("bolsa", "A bolsa no pântano", "A Celestina perdeu a bolsa em algum lugar do pântano (oeste de Brumavale).", false, Terreno.PANTANO);
         }
 
         IEnumerator Depois(float s, System.Action a) { yield return new WaitForSeconds(s); a(); }
@@ -776,11 +776,12 @@ namespace Heroi
                 L("Cozinheiro Brejo", "Sem ponte, sem comida. Mas o pântano está cheio de sapo gigante...", "BRE_C1_001"),
                 L("Cozinheiro Brejo", "Me traz três e eu faço um ensopado que a vila inteira come por uma semana!", "BRE_C1_002"),
                 L("Celestina", "Ensopado de sapo. Vou cobrar a bênção da panela à parte.", "CEL_C1_001"));
-            Progresso.NovaMissao("sapos", "Sapos para o cozinheiro", "Cace 3 sapos gigantes no pântano (oeste de Brumavale)", false);
+            Progresso.NovaMissao("sapos", "Sapos para o cozinheiro", "Cace 3 sapos gigantes no pântano (oeste de Brumavale)", false, Terreno.PANTANO);
             var l = new List<Inimigo>();
             for (int i = 0; i < 3; i++) l.AddRange(Bando(sapoGigante, 1, Terreno.PANTANO + new Vector3(-10 + i * 10, 0, -8 + i * 6), 0.1f, 1));
             yield return Derrotar(l);
             Jogo.Aviso("Volte ao Cozinheiro Brejo");
+            Progresso.Acompanhar("sapos", "Volte ao Cozinheiro Brejo", cozinheiro.transform.position);
             bool falou = false;
             cozinheiro.acaoCustom = () => falou = true;
             while (!falou) yield return null;

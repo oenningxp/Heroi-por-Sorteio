@@ -107,6 +107,14 @@ namespace Heroi.Editor
         /// Onde pode nascer grama aparada dentro das vilas: fora do calçamento, das casas e dos objetos.
         /// Roda com os colisores já no lugar e antes de juntar as malhas.
         /// </summary>
+        [MenuItem("Heroi/Refazer gramados das vilas")]
+        static void RefazerGramados()
+        {
+            var g = Object.FindFirstObjectByType<Grama>(); if (!g) return;
+            GramadosDasVilas(g); EditorUtility.SetDirty(g);
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(g.gameObject.scene);
+        }
+
         static void GramadosDasVilas(Grama g)
         {
             const float P = Grama.PASSO_GRAMADO; const int CAM = 31;
@@ -129,7 +137,7 @@ namespace Heroi.Editor
                     {
                         float x = m.x0 + (ix + 0.5f) * P, z = m.z0 + (iz + 0.5f) * P;
                         if ((x - c.x) * (x - c.x) + (z - c.z) * (z - c.z) > raio * raio || Terreno.BiomaSemGrama(x, z)) continue;
-                        float h = Altura(x, z); if (h < 0.1f || h > 40f) continue;
+                        float h = Altura(x, z); if (h < -0.4f || h > 40f || Terreno.NaAgua(x, z)) continue;
                         if (Physics.Raycast(new Vector3(x, h + 3f, z), Vector3.down, 6f, 1 << CAM)) continue;
                         int k = Physics.OverlapBoxNonAlloc(new Vector3(x, h + 0.4f, z), new Vector3(0.3f, 0.7f, 0.3f), bate, Quaternion.identity, ~(1 << CAM), QueryTriggerInteraction.Ignore);
                         bool ocupado = false; for (int i = 0; i < k && !ocupado; i++) ocupado = !bate[i].name.StartsWith("Chao");

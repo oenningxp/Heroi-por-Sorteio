@@ -73,7 +73,7 @@ namespace Heroi
             var camelo = Veiculo(OASIS + V(-6, -12), new Color(0.82f, 0.65f, 0.4f), new Vector3(1.4f, 1.4f, 2.6f));
             var bichos = Bando(new[] { "escorpiao", "mumia" }, 3, V(-20, 15), 6f);
             bichos.AddRange(Bando(new[] { "escorpiao", "escorpiao", "mumia" }, 3, RUINAS + V(10, 18), 6f));
-            yield return Escolta(camelo, new[] { V(-20, 15), RUINAS + V(8, 16), RUINAS + V(4, 10) }, 3.2f);
+            yield return Escolta(camelo, new[] { V(-20, 15), RUINAS + V(7, 17) }, 3.2f);   // para antes do anel de colunas
             yield return Derrotar(bichos, "Derrote os bichos do deserto");
             yield return Falar(
                 L("Caravaneira Duna", "Chegamos às ruínas! Daqui pra frente vocês seguem sozinhos.", "DUN_C4_004"),

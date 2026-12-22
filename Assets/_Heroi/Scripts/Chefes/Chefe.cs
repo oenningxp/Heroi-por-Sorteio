@@ -45,7 +45,7 @@ namespace Heroi
         /// <summary>Entrada: faixas de cinema, cartão com nome e apelido, e só então a luta começa.</summary>
         public IEnumerator Entrada()
         {
-            parado = true;
+            parado = true; _entrando = true;   // ninguém bate no chefe enquanto ele se apresenta
             Hud.Atual?.Cinema(true);
             Hud.Atual?.CartaoChefe(nome, apelido);
             Som.Tocar("rugido", 0.9f);
@@ -54,8 +54,9 @@ namespace Heroi
             yield return new WaitForSeconds(2.8f);
             Hud.Atual?.Cinema(false);
             Hud.Atual?.BarraChefe(nome, 1f, true);
-            parado = false;
+            parado = false; _entrando = false;
         }
+        bool _entrando;
 
         /// <summary>Começa a agir sem a cena de entrada (cópias, ajudantes).</summary>
         public void Ativar() => parado = false;
@@ -110,7 +111,7 @@ namespace Heroi
 
         public virtual void ReceberDano(float qtd, bool critico, Vector3 empurrao, bool pesado)
         {
-            if (morto) return;
+            if (morto || _entrando) return;
             float real = qtd * (vulneravel ? multDentro : multFora);
             if (qtd >= 900f) real = vidaMax * 0.3f;   // o Cataclisma dói, mas não mata um general de uma vez
             vida -= real;
@@ -139,7 +140,8 @@ namespace Heroi
             Dario.Atual?.cam.Tremer(0.6f);
             Acao("Death01");
             Som.Tocar("nivel", 1f);
-            Jogo.Aviso($"{nome} foi derrotado!");
+            bool ela = nome.StartsWith("Madame") || nome.StartsWith("Condessa") || nome == "Mirabel";
+            Jogo.Aviso($"{nome} foi derrotad{(ela ? "a" : "o")}!");
             Jogo.GanharXp(200);
             Derrotado?.Invoke();
         }

@@ -44,6 +44,9 @@ namespace Heroi
             if (!quem) return;                                  // narrador ou voz de longe: mantém o quadro
             bool ehHeroi = quem == heroi;
             if (!ehHeroi) { _outro = quem; d.OlharPara(quem.position); }
+            // o grupo inteiro olha para quem fala; quem fala olha para o herói
+            for (int i = 0; i < 4; i++) { var c = Troca.CorpoIA((Quem)i); if (c) c.PrestarAtencao(c.modelo == quem ? heroi : quem); }
+            if (!ehHeroi) { var solto = quem.GetComponentInParent<Companheira>(); if (solto) solto.PrestarAtencao(heroi); }
 
             Medir(quem, out Vector3 cabeca, out float alt);
             Transform ouve = ehHeroi ? _outro : heroi;
@@ -54,21 +57,27 @@ namespace Heroi
             if (dist > 12f) dist = 3f;
             // o lado sai sempre do herói para o outro: plano e contraplano ficam do mesmo lado do eixo
             Vector3 lado = Vector3.Cross(Vector3.up, ehHeroi ? eixo : -eixo);
-            float esc = Mathf.Clamp(alt / 1.65f, 0.8f, 3.2f), perto = 2f * esc, ombro = Mathf.Clamp(dist + 0.85f, perto, 4.2f * esc);
+            float esc = Mathf.Clamp(alt / 1.65f, 0.8f, 3.2f), perto = 2f * esc, ombro = dist < 3.3f ? Mathf.Max(perto, dist + 0.85f) : 3.1f * esc;   // longe demais para o ombro: plano médio só de quem fala
+
+            // derrotado no chão: a câmera olha de cima, não pelos pés
+            bool deitado = cabeca.y - quem.position.y < 0.7f * esc && alt < 1.1f;
+            float sobe = deitado ? 1.15f : 0f; if (deitado) { ombro = 2.1f; perto = 1.9f; }
 
             var tentativas = new[]
             {
                 new Vector3(ombro, 0.78f, 0.10f), new Vector3(ombro, -0.78f, 0.10f), new Vector3(perto, 1.0f, 0.05f), new Vector3(perto, -1.0f, 0.05f),
                 new Vector3(perto * 0.8f, 1.5f, 0.12f), new Vector3(perto * 0.8f, -1.5f, 0.12f), new Vector3(ombro * 1.15f, 1.5f, 0.55f), new Vector3(ombro * 1.15f, -1.5f, 0.55f),
             };
-            foreach (var t in tentativas)
-            {
-                Vector3 p = cabeca + eixo * t.x + lado * t.y * esc + Vector3.up * t.z * esc;
-                if (!Livre(cabeca, p, quem, heroi, parede)) continue;
-                _pos = p; _tem = true;
-                _olho = cabeca - lado * Mathf.Sign(t.y) * 0.26f * esc - Vector3.up * 0.13f * esc;   // quem fala fica no terço de fora, com espaço para quem ouve
-                return;
-            }
+            // segunda volta: aceita uma grade ou balcão logo na frente de quem fala (o guichê do cartório)
+            foreach (float perdoa in new[] { 0f, 1.5f })
+                foreach (var t in tentativas)
+                {
+                    Vector3 p = cabeca + eixo * t.x + lado * t.y * esc + Vector3.up * (t.z * esc + sobe);
+                    if (!Livre(cabeca, p, quem, perdoa, parede)) continue;
+                    _pos = p; _tem = true;
+                    _olho = cabeca - lado * Mathf.Sign(t.y) * 0.26f * esc - Vector3.up * 0.13f * esc;   // quem fala fica no terço de fora, com espaço para quem ouve
+                    return;
+                }
             _tem = false;
         }
 
@@ -115,13 +124,17 @@ namespace Heroi
         }
 
         static readonly List<Transform> _gente = new();
-        static bool Livre(Vector3 cabeca, Vector3 p, Transform quem, Transform heroi, LayerMask parede)
+        static bool Livre(Vector3 cabeca, Vector3 p, Transform quem, float perdoa, LayerMask parede)
         {
             if (!Terreno.EhInterior(p) && p.y < Terreno.Altura(p.x, p.z) + 0.35f) return false;
             Vector3 v = p - cabeca; float len = v.magnitude;
+            if (perdoa > 0f && len > perdoa + 0.6f) { cabeca += v / len * perdoa; v = p - cabeca; len = v.magnitude; }
             foreach (var h in Physics.SphereCastAll(cabeca, 0.16f, v / len, len, parede, QueryTriggerInteraction.Ignore))
                 if (!h.transform.IsChildOf(quem) && !quem.IsChildOf(h.transform) && h.distance > 0f) return false;
             if (Physics.CheckSphere(p, 0.2f, parede, QueryTriggerInteraction.Ignore)) return false;
+            // a espada do herói (ele a segura de lado) não pode ficar na frente da lente
+            var esp = Dario.Atual && Dario.Atual.espada ? Dario.Atual.espada.GetComponentInChildren<Renderer>() : null;
+            if (esp && esp.enabled) { var cx = esp.bounds; cx.Expand(0.2f); if (cx.Contains(p) || (cx.IntersectRay(new Ray(p, -v.normalized), out float x) && x < 1.4f)) return false; }
             // ninguém tapando quem fala
             _gente.Clear();
             for (int i = 0; i < 4; i++) { var c = Troca.CorpoDe((Quem)i); if (c) _gente.Add(c); }

@@ -129,8 +129,8 @@ namespace Heroi
         {
             var c = Veiculo(MINA + V(-6, 10), new Color(0.4f, 0.35f, 0.3f), new Vector3(1.6f, 0.9f, 2.4f), "CarrinhoMina");
             var ondas = Bando(new[] { "golem" }, 2, MINA + V(-18, 24), 4f);
-            ondas.AddRange(Bando(new[] { "morcego", "golem" }, 3, V(25, 15), 5f));
-            yield return Escolta(c, new[] { MINA + V(-15, 20), V(25, 15), VILA + V(12, 6) }, 3f);
+            ondas.AddRange(Bando(new[] { "morcego", "golem" }, 3, V(30, 4), 5f));
+            yield return Escolta(c, new[] { MINA + V(-15, 20), V(27, 5.5f), VILA + V(12, 6) }, 3f);
             yield return Derrotar(ondas, "Derrote os golens que sobraram");
             yield return Falar(L("Mineiro Cascalho", "O carrinho chegou inteiro! E eu achando que ele ia fugir de medo.", "CAS_C2_003"));
             if (c) Object.Destroy(c.gameObject);

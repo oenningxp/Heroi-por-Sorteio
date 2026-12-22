@@ -127,10 +127,11 @@ namespace Heroi
                 float h, dx, dz;
                 if (fx + fz <= 1f) { dx = alt[b] - alt[a]; dz = alt[d] - alt[a]; h = alt[a] + dx * fx + dz * fz; }
                 else { dx = alt[e] - alt[d]; dz = alt[e] - alt[b]; h = alt[e] - dx * (1f - fx) - dz * (1f - fz); }
-                if (h < 0.1f || h > 40f) continue;
+                bool vila = Terreno.LugarSemGrama(x, z);
+                if (h > 40f || (h < 0.1f && !vila)) continue;   // beira d'água não tem grama (o chão das vilas é plano, na altura zero)
                 dx /= passo; dz /= passo;
                 if (dx * dx + dz * dz > 0.78f) continue;                          // barranco (~ normal.y < 0,75)
-                if (Terreno.LugarSemGrama(x, z)) { if (!NoGramado(x, z)) continue; altura *= 0.52f; larg *= 0.9f; }
+                if (vila) { if (!NoGramado(x, z)) continue; altura *= 0.52f; larg *= 0.9f; }
                 if (Bloqueado(x, z)) continue;
                 if (pertoEstrada && Terreno.DistEstrada(x, z) < 3.2f) continue;
                 lista.Add(Matriz(x, h - 0.03f, z, ax, ay, az, larg, altura));

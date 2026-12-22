@@ -121,7 +121,7 @@ namespace Heroi
             {
                 Vector2 r = Random.insideUnitCircle * raioArea * 0.6f;
                 float x = area.x + r.x, z = area.z + r.y;
-                var go = Instantiate(inimigo, new Vector3(x, Terreno.Altura(x, z) + 0.4f, z), Quaternion.Euler(0, Random.value * 360f, 0));
+                var go = Instantiate(inimigo, Espaco.Vago(new Vector3(x, Terreno.Altura(x, z), z), 0.6f, Espaco.DoHeroi) + Vector3.up * 0.4f, Quaternion.Euler(0, Random.value * 360f, 0));
                 go.SetActive(true);
                 var e = go.GetComponent<Inimigo>();
                 if (e) { e.Fortalecer(nivelExtra); e.Morreu += Morreu; _vivos.Add(e); }

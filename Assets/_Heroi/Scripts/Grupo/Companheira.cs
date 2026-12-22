@@ -68,7 +68,7 @@ namespace Heroi
                 Animar(0f, dt);
                 return;
             }
-            if (Parado) { _ag.isStopped = true; Animar(0f, dt); return; }
+            if (Parado) { _ag.isStopped = true; if (_olhar && Jogo.EmDialogo && Roncando <= 0f) Virar(_olhar.position - transform.position, dt); Animar(0f, dt); return; }
             _ag.isStopped = false;
 
             Vector3 destino;
@@ -101,6 +101,7 @@ namespace Heroi
 
             Vector3 v = _ag.velocity; v.y = 0;
             if (v.sqrMagnitude > 0.1f) Virar(v, dt);
+            else if (_olhar && Jogo.EmDialogo) Virar(_olhar.position - transform.position, dt);   // presta atenção em quem fala
             else if (AlvoForcado) Virar(AlvoForcado.position - transform.position, dt);
             Animar(v.magnitude, dt);
         }
@@ -119,6 +120,10 @@ namespace Heroi
             if (dir.sqrMagnitude < 0.001f) return;
             modelo.rotation = Quaternion.Slerp(modelo.rotation, Quaternion.LookRotation(dir), 1f - Mathf.Exp(-10f * dt));
         }
+
+        Transform _olhar;
+        /// <summary>Durante o diálogo, vira devagar para quem está falando.</summary>
+        public void PrestarAtencao(Transform quem) => _olhar = quem;
 
         public void OlharPara(Vector3 p)
         {

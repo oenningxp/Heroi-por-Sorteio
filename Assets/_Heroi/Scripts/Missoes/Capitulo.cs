@@ -103,7 +103,29 @@ namespace Heroi
 
         string _textoAtual = "";
         protected void Objetivo(string texto, Vector3? gAlvo = null) => Principal(texto, gAlvo);
-        protected void ObjetivoMundo(string texto, Vector3? alvoMundo) { Progresso.Objetivo($"Capítulo {cap}: {titulo}", texto, alvoMundo); _textoAtual = texto; }
+        protected void ObjetivoMundo(string texto, Vector3? alvoMundo)
+        {
+            // dentro de uma secundária o texto e a estrela são dela; a missão principal continua como estava
+            if (_secundaria != null) { Progresso.Acompanhar(_secundaria, texto, alvoMundo); return; }
+            Progresso.Objetivo($"Capítulo {cap}: {titulo}", texto, alvoMundo); _textoAtual = texto;
+        }
+
+        static string _secundaria;   // id da secundária cuja rotina está rodando agora
+
+        /// <summary>Roda a rotina de uma secundária passo a passo, marcando cada passo como dela (ver ObjetivoMundo).</summary>
+        static IEnumerator ComoSecundaria(IEnumerator rotina, string id)
+        {
+            var pilha = new Stack<IEnumerator>(); pilha.Push(rotina);
+            while (pilha.Count > 0)
+            {
+                bool anda; object atual = null; var topo = pilha.Peek(); var antes = _secundaria; _secundaria = id;
+                try { anda = topo.MoveNext(); if (anda) atual = topo.Current; }
+                finally { _secundaria = antes; }
+                if (!anda) { pilha.Pop(); continue; }
+                if (atual is IEnumerator dentro) { pilha.Push(dentro); continue; }
+                yield return atual;
+            }
+        }
 
         protected IEnumerator FimCapitulo()
         {
@@ -124,7 +146,7 @@ namespace Heroi
         {
             var p = G(g);
             if (!string.IsNullOrEmpty(texto)) ObjetivoMundo(texto, p);
-            else Progresso.ObjetivoPos = p;
+            else if (_secundaria == null) Progresso.ObjetivoPos = p;
             while (D == null || Plano(D.transform.position - p).magnitude > raio) yield return null;
         }
 
@@ -185,8 +207,7 @@ namespace Heroi
         {
             var pf = host.PrefabInimigo(tipo);
             if (pf == null) { Debug.LogWarning("[Heroi] Inimigo sem prefab: " + tipo); return null; }
-            var p = G(g) + Vector3.up * 0.4f;
-            return InimigoMundo(pf, p);
+            return InimigoMundo(pf, Espaco.Vago(G(g), 0.6f, Espaco.DoHeroi) + Vector3.up * 0.4f);
         }
 
         protected Inimigo InimigoMundo(GameObject pf, Vector3 p)
@@ -369,7 +390,8 @@ namespace Heroi
             foreach (var g in gCaminho)
             {
                 // caminho de verdade até o próximo ponto: contorna casas, muros e pedras em vez de ir em linha reta
-                var rota = Rota(alvo.position, G(g));
+                // (se o ponto cair dentro de uma casa, vale o vago mais perto)
+                var rota = Rota(alvo.position, Espaco.Vago(G(g), 1.3f, alvo.position));
                 for (int i = 0; i < rota.Count; i++)
                 {
                     var p = rota[i];
@@ -399,25 +421,34 @@ namespace Heroi
         /// <summary>Pontos do caminho pelo NavMesh, com folga das paredes para uma carroça passar. Sem caminho: linha reta.</summary>
         static List<Vector3> Rota(Vector3 de, Vector3 ate)
         {
-            const float FOLGA = 2.2f;
+            const float FOLGA = 1.9f;
             var l = new List<Vector3>();
             var todas = UnityEngine.AI.NavMesh.AllAreas;
             if (UnityEngine.AI.NavMesh.SamplePosition(de, out var a, 8f, todas) && UnityEngine.AI.NavMesh.SamplePosition(ate, out var b, 8f, todas))
             {
                 var caminho = new UnityEngine.AI.NavMeshPath();
                 if (UnityEngine.AI.NavMesh.CalculatePath(a.position, b.position, todas, caminho) && caminho.status == UnityEngine.AI.NavMeshPathStatus.PathComplete)
-                    for (int i = 1; i < caminho.corners.Length - 1; i++)
+                {
+                    // um ponto a cada 2,5 m, empurrado para longe da borda mais perto: o caminho do NavMesh raspa nas quinas
+                    var cs = caminho.corners;
+                    for (int i = 1; i < cs.Length; i++)
                     {
-                        // a quina do obstáculo fica do lado de dentro da curva: o ponto vai para fora dela
-                        var c = caminho.corners[i];
-                        var dentro = Plano(caminho.corners[i - 1] - c).normalized + Plano(caminho.corners[i + 1] - c).normalized;
-                        if (dentro.sqrMagnitude > 0.0004f)
+                        int n = Mathf.Max(1, Mathf.CeilToInt(Plano(cs[i] - cs[i - 1]).magnitude / 2.5f));
+                        for (int k = 1; k <= n; k++)
                         {
-                            var fora = c - dentro.normalized * FOLGA;
-                            c = UnityEngine.AI.NavMesh.Raycast(c, fora, out var bate, todas) ? Vector3.Lerp(c, bate.position, 0.5f) : fora;
+                            if (i == cs.Length - 1 && k == n) break;   // o último é o destino
+                            var p = Vector3.Lerp(cs[i - 1], cs[i], (float)k / n);
+                            for (int v = 0; v < 2; v++)
+                                if (UnityEngine.AI.NavMesh.FindClosestEdge(p, out var borda, todas) && borda.distance < FOLGA)
+                                {
+                                    var fora = Plano(p - borda.position); if (fora.sqrMagnitude < 0.01f) fora = Plano(borda.normal);
+                                    var alvo = p + fora.normalized * (FOLGA - borda.distance);
+                                    p = UnityEngine.AI.NavMesh.Raycast(p, alvo, out var bate, todas) ? Vector3.Lerp(p, bate.position, 0.5f) : alvo;
+                                }
+                            l.Add(p);
                         }
-                        l.Add(c);
                     }
+                }
             }
             l.Add(ate);
             return l;
@@ -462,8 +493,11 @@ namespace Heroi
                 if (Progresso.Flags.Contains(mid + "_feita")) { Dialogo.Atual.Abrir(new[] { L(n.nome, "Obrigado de novo, Herói!") }); return; }
                 if (rodando) { Dialogo.Atual.Abrir(new[] { L(n.nome, "E aí? " + texto) }); return; }
                 rodando = true;
-                host.StartCoroutine(Rodar());
+                host.StartCoroutine(ComoSecundaria(Rodar(), mid));
             };
+            // save carregado no meio: a tarefa recomeça com quem pediu
+            var guardada = Progresso.Missoes.Find(m => m.id == mid && !m.feita);
+            if (guardada != null) { guardada.texto = $"Fale de novo com {n.nome} para continuar"; guardada.temAlvo = true; guardada.alvo = n.transform.position; }
             IEnumerator Rodar()
             {
                 yield return Falar(inicio);

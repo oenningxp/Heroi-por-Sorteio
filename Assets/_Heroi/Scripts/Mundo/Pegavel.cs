@@ -14,6 +14,7 @@ namespace Heroi
         {
             var go = new GameObject("Pegavel_" + nome);
             pos.y = Terreno.Altura(pos.x, pos.z);
+            pos = Espaco.Vago(pos, 0.5f, Espaco.DoHeroi);   // nunca dentro de uma casa, pedra ou na água
             go.transform.position = pos;
             var vis = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             Destroy(vis.GetComponent<Collider>());

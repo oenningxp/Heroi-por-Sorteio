@@ -36,6 +36,8 @@ namespace Heroi
 
         readonly List<VisualElement> _itensHud = new();
         VisualElement _raiz, _seta, _lugar, _aviso, _interacao, _alvoBox, _alvoBarra, _alvoAnel, _numeros, _menu;
+        VisualElement _secBox, _estrela2; Label _secT, _secD, _estrela2Dist;
+        static readonly Color AzulSec = new(0.62f, 0.86f, 1f);
         Label _missaoT, _missaoD, _lugarT, _avisoT, _vidaT, _moedasT, _interacaoT, _alvoNome, _nivelT;
         VisualElement _vidaBarra;
         AnelVida _anelDario, _anelCarga;
@@ -136,6 +138,13 @@ namespace Heroi
             _missaoD = Rotulo(mt, missaoTexto, 19, new Color(1, 1, 1, 0.92f), nunito, false); Sombra(_missaoD);
             _missaoD.style.whiteSpace = WhiteSpace.Normal;
             missao.Add(mt);
+            // secundária acompanhada (embaixo da principal, em azul)
+            _secBox = new VisualElement(); Linha(_secBox, 14); _secBox.style.alignItems = Align.FlexStart; _secBox.style.marginTop = 16; _secBox.style.display = DisplayStyle.None;
+            var marca2 = new Icone(Icone.Tipo.Losango, 18, AzulSec) { cheio = true }; marca2.style.marginTop = 4; marca2.style.marginLeft = 2; marca2.style.marginRight = 2; _secBox.Add(marca2);
+            var st = new VisualElement(); st.style.maxWidth = 400;
+            _secT = Rotulo(st, "", 20, AzulSec, nunito, true); Sombra(_secT);
+            _secD = Rotulo(st, "", 18, new Color(1, 1, 1, 0.88f), nunito, false); Sombra(_secD); _secD.style.whiteSpace = WhiteSpace.Normal;
+            _secBox.Add(st); mt.Add(_secBox);
 
             // ícones do menu (canto de cima, direita)
             var menuIcones = Caixa(_raiz, null, 27, 45, null, -1, -1);
@@ -228,7 +237,7 @@ namespace Heroi
             _raiz.Add(_numeros);
 
             // aviso no meio da tela
-            _aviso = Caixa(_raiz, 0, 330, 0, null, -1, -1);
+            _aviso = Caixa(_raiz, 0, 256, 0, null, -1, -1);   // entre o nome do lugar e os títulos
             _aviso.style.alignItems = Align.Center;
             _avisoT = Rotulo(_aviso, "", 46, OuroClaro, cinzel, true); Sombra(_avisoT);
             _avisoT.style.unityTextOutlineColor = new Color(0.18f, 0.12f, 0.08f, 0.85f); _avisoT.style.unityTextOutlineWidth = 1.5f;
@@ -269,7 +278,7 @@ namespace Heroi
             _cartao.style.opacity = 0;
             // título grande no meio (PRÓLOGO, Nível 5!...)
             _tituloT = Rotulo(_raiz, "", 72, Color.white, cinzel, true); Sombra(_tituloT);
-            _tituloT.style.position = Position.Absolute; _tituloT.style.left = 0; _tituloT.style.right = 0; _tituloT.style.top = 330;
+            _tituloT.style.position = Position.Absolute; _tituloT.style.left = 0; _tituloT.style.right = 0; _tituloT.style.top = 340;
             _tituloT.style.unityTextAlign = TextAnchor.MiddleCenter; _tituloT.style.opacity = 0; _tituloT.pickingMode = PickingMode.Ignore;
             // quadro de pergaminho (edital, tabela, carta)
             _quadro = new VisualElement(); _quadro.pickingMode = PickingMode.Ignore;
@@ -284,6 +293,10 @@ namespace Heroi
             _estrela.Add(SombraIcone(new Icone(Icone.Tipo.Estrela, 40, new Color(1f, 0.86f, 0.4f))));
             _estrelaDist = Rotulo(_estrela, "", 18, Color.white, nunito, true); Sombra(_estrelaDist);
             _raiz.Add(_estrela);
+            _estrela2 = new VisualElement(); _estrela2.pickingMode = PickingMode.Ignore; _estrela2.style.position = Position.Absolute; _estrela2.style.alignItems = Align.Center; _estrela2.style.display = DisplayStyle.None;
+            _estrela2.Add(SombraIcone(new Icone(Icone.Tipo.Losango, 30, AzulSec) { cheio = true }));
+            _estrela2Dist = Rotulo(_estrela2, "", 16, Color.white, nunito, true); Sombra(_estrela2Dist);
+            _raiz.Add(_estrela2);
             _estrelaMapa = new Icone(Icone.Tipo.Estrela, 22, new Color(1f, 0.86f, 0.4f));
             _estrelaMapa.style.position = Position.Absolute; _mapaEl?.Add(_estrelaMapa);
             // tela preta (portas, viagem, noite)
@@ -302,7 +315,7 @@ namespace Heroi
             _fps = Rotulo(_raiz, "", 18, Color.white, nunito, true); Sombra(_fps);
             _fps.style.position = Position.Absolute; _fps.style.left = 8; _fps.style.top = 4; _fps.style.display = DisplayStyle.None;
             _raiz.Add(_preto);
-            foreach (var c in _raiz.Children()) if (c != _fps && c != _preto && c != _quadro && c != _tituloT && c != _estrela && c != _faixaCima && c != _faixaBaixo && c != _cartao && c != _chefeBox && c != _discursoBox && c != _clarao && c != _legenda && c != _numeros && c != _aviso && c != _alvoAnel) _itensHud.Add(c);
+            foreach (var c in _raiz.Children()) if (c != _fps && c != _preto && c != _quadro && c != _tituloT && c != _estrela && c != _estrela2 && c != _faixaCima && c != _faixaBaixo && c != _cartao && c != _chefeBox && c != _discursoBox && c != _clarao && c != _legenda && c != _numeros && c != _aviso && c != _alvoAnel && c != _interacao) _itensHud.Add(c);   // a dica de tecla fica: os minigames usam ela dentro da cena
             MontarMenu();
         }
 
@@ -748,9 +761,11 @@ namespace Heroi
 
         void PreencherMissoes()
         {
-            var c = _painel["Missões"]; c.Clear();
-            c.style.flexGrow = 1; c.style.paddingLeft = 40; c.style.paddingTop = 10;
-            var t = Rotulo(c, "Diário de missões", 40, Color.white, cinzel, true); Sombra(t);
+            var painel = _painel["Missões"]; var antes = painel.Q<ScrollView>(); var onde = antes != null ? antes.scrollOffset : Vector2.zero; painel.Clear();
+            painel.style.flexGrow = 1; painel.style.paddingLeft = 40; painel.style.paddingTop = 10;
+            var t = Rotulo(painel, "Diário de missões", 40, Color.white, cinzel, true); Sombra(t);
+            var c = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden }; c.style.flexGrow = 1; c.style.maxWidth = 1060; painel.Add(c);
+            c.schedule.Execute(() => c.scrollOffset = onde).ExecuteLater(20);
             if (Progresso.Missoes.Count == 0) Rotulo(c, "Nenhuma missão ainda.", 24, Creme, nunito, false);
             var lista = new List<Progresso.Missao>(Progresso.Missoes);
             lista.Sort((a, b) => (a.feita ? 1 : 0).CompareTo(b.feita ? 1 : 0) * 10 + (b.principal ? 1 : 0).CompareTo(a.principal ? 1 : 0));
@@ -761,6 +776,16 @@ namespace Heroi
                 if (m.principal && !m.feita) Borda(b, 3, Ouro);
                 var tt = Rotulo(b, (m.principal ? "★ " : "• ") + m.titulo + (m.feita ? "  (concluída)" : ""), 26, m.feita ? new Color(0.7f, 0.7f, 0.7f) : Color.white, nunito, true);
                 var dd = Rotulo(b, m.texto, 21, m.feita ? new Color(0.6f, 0.6f, 0.6f) : Creme, nunito, false); dd.style.whiteSpace = WhiteSpace.Normal;
+                if (!m.principal && !m.feita)
+                {
+                    // clicar numa secundária faz a tela acompanhar ela
+                    bool segue = Progresso.SecundariaId == m.id; string id = m.id;
+                    if (segue) Borda(b, 3, AzulSec);
+                    var ac = Rotulo(b, segue ? "Acompanhando na tela" : "Clique para acompanhar na tela", 17, segue ? AzulSec : new Color(1, 1, 1, 0.55f), nunito, true); ac.style.marginTop = 6;
+                    b.pickingMode = PickingMode.Position; var fundo = b.style.backgroundColor;
+                    b.RegisterCallback<PointerEnterEvent>(_ => b.style.backgroundColor = new Color(0.16f, 0.2f, 0.3f, 0.85f)); b.RegisterCallback<PointerLeaveEvent>(_ => b.style.backgroundColor = fundo);
+                    b.RegisterCallback<ClickEvent>(ev => { Progresso.SecundariaId = segue ? "" : id; Som.Tocar("clique", 0.6f); ev.StopPropagation(); PreencherMissoes(); });
+                }
                 c.Add(b);
             }
         }
@@ -1284,7 +1309,7 @@ namespace Heroi
             if (d && _seta != null) _seta.style.rotate = new Rotate(new Angle(d.modelo.eulerAngles.y + 180f, AngleUnit.Degree));
             if (d && cameraMapa) cameraMapa.transform.position = new Vector3(d.transform.position.x, 80f, d.transform.position.z);
 
-            float alvoOp = Jogo.EmDialogo || Jogo.Pausado || Jogo.EmCena ? 0f : 1f;   // nas cenas a tela fica limpa
+            float alvoOp = Jogo.EmDialogo || Jogo.Pausado || Jogo.EmCena || _cinema ? 0f : 1f;   // nas cenas a tela fica limpa
             foreach (var e in _itensHud)
             {
                 float o = Mathf.MoveTowards(e.resolvedStyle.opacity, alvoOp, dt * 5f);
@@ -1309,7 +1334,7 @@ namespace Heroi
             _fpsAcum += dt; _fpsQuadros++;
             if (_fpsAcum >= 0.5f) { _fps.text = $"{_fpsQuadros / _fpsAcum:0} FPS  ·  {_fpsAcum / _fpsQuadros * 1000f:0.0} ms"; _fpsAcum = 0; _fpsQuadros = 0; }
             _tLugar -= dt;
-            _lugar.style.opacity = Mathf.Clamp01(Mathf.Min(_tLugar, 4f - _tLugar) * 2f);
+            _lugar.style.opacity = _chefeBox.style.display == DisplayStyle.Flex || Jogo.EmDialogo || _cinema ? 0f : Mathf.Clamp01(Mathf.Min(_tLugar, 4f - _tLugar) * 2f);
             float alvoFaixa = _cinema ? 110f : 0f;
             _faixaCima.style.height = Mathf.MoveTowards(_faixaCima.resolvedStyle.height, alvoFaixa, dt * 500f);
             _faixaBaixo.style.height = Mathf.MoveTowards(_faixaBaixo.resolvedStyle.height, alvoFaixa, dt * 500f);
@@ -1323,7 +1348,7 @@ namespace Heroi
             _tituloT.style.opacity = _durTitulo > 0 ? Mathf.Clamp01(Mathf.Min(_tTitulo * 2f, (_durTitulo - _tTitulo) * 3f)) : 0f;
             if (_pocoesT != null) _pocoesT.text = $"{Controles.Rotulo("Pocao")} · {Progresso.Pocoes} " + (Progresso.Pocoes == 1 ? "poção" : "poções");
             if (_nivelT != null) _nivelT.text = "Nv " + Jogo.Nivel;
-            AtualizarEstrela(d);
+            AtualizarEstrela(d); AtualizarSecundaria(d);
             _tAviso -= dt;
             _aviso.style.opacity = Mathf.Clamp01(_tAviso * 2f);
 
@@ -1337,7 +1362,7 @@ namespace Heroi
         void AtualizarEstrela(Dario d)
         {
             var alvo = Progresso.ObjetivoPos;
-            bool mostra = alvo.HasValue && d && !Jogo.EmDialogo && !Jogo.Pausado && !Jogo.EmCena && !Terreno.EhInterior(d.transform.position);
+            bool mostra = alvo.HasValue && d && !Jogo.EmDialogo && !Jogo.Pausado && !Jogo.EmCena && !_cinema && !Terreno.EhInterior(d.transform.position);
             _estrela.style.display = mostra ? DisplayStyle.Flex : DisplayStyle.None;
             if (_estrelaMapa != null) _estrelaMapa.style.display = mostra ? DisplayStyle.Flex : DisplayStyle.None;
             if (!mostra || _cam == null) return;
@@ -1360,6 +1385,25 @@ namespace Heroi
                 if (o.magnitude > 88f) o = o.normalized * 88f;
                 _estrelaMapa.style.left = 105f + o.x - 11f; _estrelaMapa.style.top = 105f + o.y - 11f;
             }
+        }
+
+        /// <summary>Secundária acompanhada: texto embaixo da missão principal e um losango azul no lugar dela.</summary>
+        void AtualizarSecundaria(Dario d)
+        {
+            var m = Progresso.SecundariaAtual;
+            _secBox.style.display = m != null ? DisplayStyle.Flex : DisplayStyle.None;
+            if (m != null) { if (_secT.text != m.titulo) _secT.text = m.titulo; if (_secD.text != m.texto) _secD.text = m.texto; }
+            bool mostra = m != null && m.temAlvo && d && _cam && !Jogo.EmDialogo && !Jogo.Pausado && !Jogo.EmCena && !_cinema && !Terreno.EhInterior(d.transform.position) && !Terreno.EhInterior(m.alvo);
+            if (mostra && Progresso.ObjetivoPos.HasValue && (Progresso.ObjetivoPos.Value - m.alvo).sqrMagnitude < 9f) mostra = false;   // no mesmo lugar da principal basta uma
+            _estrela2.style.display = mostra ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!mostra) return;
+            float dist = Vector3.Distance(d.transform.position, m.alvo);
+            _estrela2Dist.text = dist > 4f ? $"{dist:0} m" : "";
+            Vector3 sp = _cam.WorldToScreenPoint(m.alvo + Vector3.up * 2.2f);
+            if (sp.z < 0f) { sp.x = Screen.width - sp.x; sp.y = 0f; }
+            sp.x = Mathf.Clamp(sp.x, 60f, Screen.width - 60f); sp.y = Mathf.Clamp(sp.y, 80f, Screen.height - 80f);
+            var pp = RuntimePanelUtils.ScreenToPanel(_raiz.panel, new Vector2(sp.x, Screen.height - sp.y));
+            _estrela2.style.left = pp.x - 15f; _estrela2.style.top = pp.y - 15f;
         }
 
         void AtualizarAlvo(Dario d)

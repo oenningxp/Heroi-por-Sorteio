@@ -56,7 +56,7 @@ namespace Heroi
                     if (!pf) return;
                     Vector2 r = Random.insideUnitCircle * raio;
                     float x = transform.position.x + r.x, z = transform.position.z + r.y;
-                    var go = Instantiate(pf, new Vector3(x, Terreno.Altura(x, z) + 0.4f, z), Quaternion.Euler(0, Random.value * 360f, 0));
+                    var go = Instantiate(pf, Espaco.Vago(new Vector3(x, Terreno.Altura(x, z), z), 0.6f) + Vector3.up * 0.4f, Quaternion.Euler(0, Random.value * 360f, 0));
                     go.SetActive(true);
                     var e = go.GetComponent<Inimigo>();
                     if (e) { e.Fortalecer(nivelExtra); _vivos.Add(e); }
