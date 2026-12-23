@@ -21,7 +21,7 @@ namespace Heroi.Editor
         [MenuItem("Heroi/Jogo pronto/Configurar (ícone, versão, abertura)")]
         public static void Configurar()
         {
-            PlayerSettings.bundleVersion = "1.0.0";
+            PlayerSettings.bundleVersion = "1.0.0-alpha";
             PlayerSettings.defaultIsNativeResolution = true;
             PlayerSettings.defaultScreenWidth = 1920; PlayerSettings.defaultScreenHeight = 1080;
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;

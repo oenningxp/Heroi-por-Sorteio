@@ -1,9 +1,10 @@
 # Herói por Sorteio (Unity)
 
-RPG de mundo aberto com visual anime e comédia de aventura: um herói escolhido por sorteio, uma curandeira que cobra, uma maga que só tem uma magia por dia e uma tanque que dorme em pé. Projeto em **Unity 6.7 LTS (6000.7.0f1)** com URP. Versão **1.0** (dezembro de 2026).
+RPG de mundo aberto com visual anime e comédia de aventura: um herói escolhido por sorteio, uma curandeira que cobra, uma maga que só tem uma magia por dia e uma tanque que dorme em pé. Projeto em **Unity 6.7 LTS (6000.7.0f1)** com URP. Versão **1.0 Alpha** (dezembro de 2026).
 
 ## Jogar
-- A build do Windows sai em `Builds/Windows/HeroiPorSorteio.exe` (não fica no Git).
+- Baixar o instalador em [Releases](https://github.com/oenningxp/Heroi-por-Sorteio/releases).
+- A build do Windows sai em `Builds/Windows/HeroiPorSorteio.exe` (não fica no Git); o instalador sai de `_ferramentas/instalador.nsi` (NSIS).
 - Teclado e mouse ou controle (Xbox e PlayStation). As teclas aparecem na tela conforme o que você usa.
 
 | Ação | Teclado | Controle (Xbox) |

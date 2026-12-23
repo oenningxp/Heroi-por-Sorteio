@@ -50,7 +50,7 @@ namespace Heroi
 
             _telaIniMenu = new VisualElement();
             col.Add(_telaIniMenu);
-            var rod = Rotulo(col, "v1.0 · " + (Progresso.TemSave ? "save encontrado" : "nenhum save ainda"), 16, new Color(1, 1, 1, 0.5f), nunito, false);
+            var rod = Rotulo(col, "v1.0 Alpha · " + (Progresso.TemSave ? "save encontrado" : "nenhum save ainda"), 16, new Color(1, 1, 1, 0.5f), nunito, false);
             rod.style.position = Position.Absolute; rod.style.bottom = 40; rod.style.left = 90;
 
             _telaIniLado = new VisualElement();
