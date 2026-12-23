@@ -13,9 +13,9 @@ RPG de mundo aberto com visual anime e comédia de aventura: um herói escolhido
 | Pular | Espaço | A |
 | Atacar (segurar: golpe carregado) | Botão esquerdo | X |
 | Esquivar | Botão direito | B |
-| Habilidade / suprema | E / Q | RB / RT |
+| Skills 1 a 3 / suprema (mirar e confirmar com o botão esquerdo) | 1, 2, 3 / 4 | RB + X, Y, B / RB + A |
 | Travar a mira | Botão do meio | R3 |
-| Trocar de personagem | Tab ou 1 a 4 | LB |
+| Trocar de personagem (toque: próximo; segurar: roda) | Q | LB |
 | Interagir | F | Y |
 | Poção | R | Direcional para cima |
 | Mapa / menu | M / Esc | Menu |

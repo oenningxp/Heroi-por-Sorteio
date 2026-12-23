@@ -901,6 +901,47 @@ namespace Heroi.Editor
             return r;
         }
 
+        /// <summary>
+        /// Andar, correr e rolar do herói e das companheiras vêm do Mixamo quando os arquivos estão na pasta
+        /// Arte/Mixamo (não vão para o GitHub: a licença não deixa redistribuir). Sem eles, valem os da UAL.
+        /// </summary>
+        static AnimationClip ClipeHeroi(string nome)
+        {
+            var (arq, ciclo) = nome == "Walk_Loop" ? ("X Bot@Standard Walk", true)
+                             : nome == "Jog_Fwd_Loop" || nome == "Sprint_Loop" ? ("X Bot@Running", true)
+                             : nome == "Roll" ? ("X Bot@Quick Roll To Run", false) : (null, false);
+            if (arq == null) return Clipe(nome);
+            string caminho = $"{ARTE}/Mixamo/{arq}.fbx";
+            if (AssetImporter.GetAtPath(caminho) is not ModelImporter imp) return Clipe(nome);
+            var atuais = imp.clipAnimations;
+            if (imp.animationType != ModelImporterAnimationType.Human || atuais.Length == 0 || atuais[0].name != arq)
+            {
+                imp.animationType = ModelImporterAnimationType.Human;
+                imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                imp.materialImportMode = ModelImporterMaterialImportMode.None;
+                var clipes = imp.defaultClipAnimations;
+                foreach (var c in clipes)
+                {
+                    c.name = arq; c.loopTime = ciclo; c.loopPose = ciclo;
+                    c.lockRootRotation = true; c.keepOriginalOrientation = true;
+                    c.lockRootHeightY = true; c.keepOriginalPositionY = true;
+                    c.lockRootPositionXZ = false;   // quem move o personagem é o código
+                }
+                imp.clipAnimations = clipes;
+                imp.SaveAndReimport();
+            }
+            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(caminho))
+                if (o is AnimationClip c && !c.name.StartsWith("__preview__")) return c;
+            return Clipe(nome);
+        }
+
+        /// <summary>A mesma corrida serve ao trote e à disparada: a da disparada toca mais rápida.</summary>
+        static void AcelerarCorrida(UnityEditor.Animations.BlendTree arvore)
+        {
+            var filhos = arvore.children;
+            if (filhos.Length == 4 && filhos[2].motion == filhos[3].motion) { filhos[3].timeScale = 1.3f; arvore.children = filhos; }
+        }
+
         static AnimatorController ControladorHeroi()
         {
             string p = ARTE + "/Animadores/Heroi.controller";
@@ -913,9 +954,10 @@ namespace Heroi.Editor
             arvore.blendParameter = "Vel";
             arvore.useAutomaticThresholds = false;
             arvore.AddChild(Clipe("Idle_Loop"), 0f);
-            arvore.AddChild(Clipe("Walk_Loop"), 1.8f);
-            arvore.AddChild(Clipe("Jog_Fwd_Loop"), 5f);
-            arvore.AddChild(Clipe("Sprint_Loop"), 8.5f);
+            arvore.AddChild(ClipeHeroi("Walk_Loop"), 1.8f);
+            arvore.AddChild(ClipeHeroi("Jog_Fwd_Loop"), 5f);
+            arvore.AddChild(ClipeHeroi("Sprint_Loop"), 8.5f);
+            AcelerarCorrida(arvore);
             sm.defaultState = loco;
             foreach (var n in new[] { "Sword_Light_A", "Sword_Light_A_Rec", "Sword_Light_B", "Sword_Light_B_Rec", "Sword_Light_C", "Sword_Light_C_Rec",
                                       "Sword_Heavy_A", "Sword_Heavy_A_Rec", "Sword_Dash", "Roll", "Hit_Chest", "Hit_Knockback", "Death01",
@@ -924,7 +966,7 @@ namespace Heroi.Editor
                                       // rios, lago e mar
                                       "Swim_Idle_Loop", "Swim_Fwd_Loop" })
             {
-                var c = Clipe(n == "OverhandThrow" && Clipe(n) == null ? "Spell_Simple_Shoot" : n);
+                var c = n == "Roll" ? ClipeHeroi(n) : Clipe(n == "OverhandThrow" && Clipe(n) == null ? "Spell_Simple_Shoot" : n);
                 if (c == null) continue;
                 var s = sm.AddState(n); s.motion = c;
             }
@@ -998,6 +1040,8 @@ namespace Heroi.Editor
                 var suporte = new GameObject("Espada").transform;
                 suporte.SetParent(mao, false);
                 NaPalma(suporte, mao, modelo.transform);
+                // o modelo do Tripo é ampliado (1,53x): sem isto a espada cresce junto com ele
+                suporte.localScale = Vector3.one / mao.lossyScale.x;
                 // 75 cm no total (antes 1,02 m num herói de 1,68); sobe 4 cm para o meio do punho cair na palma
                 var e = Kit("Props", "Sword_Bronze", suporte, new Vector3(0f, 0.04f, 0f), 0f, 0.66f, "prop");
                 if (e) { e.transform.localRotation = Quaternion.identity; foreach (var t in e.GetComponentsInChildren<Transform>()) t.gameObject.layer = _camadaPersonagem; }
@@ -1397,7 +1441,8 @@ namespace Heroi.Editor
             var sm = ac.layers[0].stateMachine;
             var loco = ac.CreateBlendTreeInController("Locomocao", out var arv, 0);
             arv.blendParameter = "Vel"; arv.useAutomaticThresholds = false;
-            arv.AddChild(Clipe("Idle_Loop"), 0f); arv.AddChild(Clipe("Walk_Loop"), 1.8f); arv.AddChild(Clipe("Jog_Fwd_Loop"), 5f); arv.AddChild(Clipe("Sprint_Loop"), 8.5f);
+            arv.AddChild(Clipe("Idle_Loop"), 0f); arv.AddChild(ClipeHeroi("Walk_Loop"), 1.8f); arv.AddChild(ClipeHeroi("Jog_Fwd_Loop"), 5f); arv.AddChild(ClipeHeroi("Sprint_Loop"), 8.5f);
+            AcelerarCorrida(arv);
             sm.defaultState = loco;
             foreach (var n in new[] { "Melee_Hook", "Spell_Double_Idle_Loop", "Spell_Simple_Shoot", "Spell_Double_Shoot_Loop", "Sword_Regular_A", "IdleToLay", "LayToIdle", "Swim_Idle_Loop", "Swim_Fwd_Loop" })
             {

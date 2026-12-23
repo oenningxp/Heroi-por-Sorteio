@@ -187,16 +187,6 @@ namespace Heroi
 
             CriarBarraSkills();
 
-            // botões de ação
-            var acoes = Caixa(_raiz, null, null, 225, 51, -1, -1);
-            Linha(acoes, 21); acoes.style.alignItems = Align.FlexEnd;
-            var esquiva = Acao(Icone.Tipo.Rolar, 69, new Color(0.16f, 0.24f, 0.43f, 0.75f), "Botão direito", false);
-            _legendaEsquiva = esquiva.Q<Label>();
-            acoes.Add(esquiva);
-            var ataque = Acao(Icone.Tipo.Espada, 90, new Color(0.84f, 0.6f, 0.25f), "Segurar: carregar", true);
-            _legendaAtaque = ataque.Q<Label>();
-            acoes.Add(ataque);
-
             // barra de vida
             var barra = Caixa(_raiz, 585, null, null, 39, 750, -1);   // centro da tela; acaba antes dos botões de ação
             Linha(barra, 15);

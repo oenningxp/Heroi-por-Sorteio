@@ -27,6 +27,7 @@ Regra do projeto: só licenças livres (CC0, MIT, OFL ou equivalentes).
 | Personagens (Dario, Celestina, Lira, Hilda, Rei, figurantes) | Feitos para o jogo no VRoid Studio (pixiv) | Próprios | `Assets/_Heroi/Arte/Personagens` |
 | Fantasy Props MegaKit (versão grátis) | Quaternius | CC0 | `Assets/_Heroi/Arte/Kits/Props` |
 | Cute Animated Monsters | Quaternius | CC0 | `Assets/_Heroi/Arte/Monstros` |
+| Animações de andar, correr e rolar (Standard Walk, Running, Quick Roll To Run) | Adobe Mixamo | Uso livre no jogo; não pode redistribuir os arquivos | `Assets/_Heroi/Arte/Mixamo` (fora do Git: baixar em mixamo.com, "FBX for Unity, Without Skin, In Place") |
 | Modelos 3D gerados no Tripo AI (24 personagens, 22 inimigos, 8 bases de figurantes com 80 variações de cor, 9 casas, poço, barraca, estátua de viagem, moinho, farol, palmeira, cacto e 3 árvores) | Gerados para o jogo no Tripo Studio (conta do Everaldo) | Próprios | `Assets/_Heroi/Arte/Tripo` |
 
 ## Efeitos
@@ -35,12 +36,14 @@ Regra do projeto: só licenças livres (CC0, MIT, OFL ou equivalentes).
 | --- | --- | --- | --- |
 | Magic Effects FREE | Hovl Studio | EULA da Unity Asset Store (pode usar no jogo, não pode redistribuir o pacote) | `Assets/Hovl Studio` (fora do Git: baixar pelo Package Manager) |
 
+| Swordsman Skills Free Icons (ícones de skill) | Unity Asset Store | EULA da Asset Store | `Assets/Swordsman Skills Free Icons Art` (fora do Git) |
+
 ## Músicas, sons e fontes
 
 | O quê | Autor | Licença | Pasta |
 | --- | --- | --- | --- |
 | RPG Orchestral Essentials (29 faixas) | Jonathan Shaw | Livre com **crédito obrigatório** | `Assets/_Heroi/Audio/Musicas` |
-| RPG Audio e Interface Sounds | Kenney | CC0 | `Assets/_Heroi/Audio/Sons` |
+| RPG Audio, Interface Sounds e Impact Sounds (passos) | Kenney | CC0 | `Assets/_Heroi/Audio/Sons` |
 | 80 CC0 RPG SFX; RPG Sound Pack | autores no OpenGameArt | CC0 | `Assets/_Heroi/Audio/Sons` |
 | Nunito | Vernon Adams e colaboradores | OFL | `Assets/_Heroi/Arte/Fontes` (não usada desde 16/12) |
 | Cinzel | Natanael Gama | OFL | `Assets/_Heroi/Arte/Fontes` (não usada desde 16/12) |
