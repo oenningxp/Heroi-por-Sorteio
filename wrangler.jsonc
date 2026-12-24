@@ -1,0 +1,9 @@
+{
+  // Worker de download do Herói por Sorteio (publicado pelo GitHub)
+  "name": "heroi-por-sorteio",
+  "main": "_worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "r2_buckets": [{ "binding": "ARQUIVOS", "bucket_name": "heroi-por-sorteio" }]
+}
